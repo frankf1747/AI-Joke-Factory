@@ -10,11 +10,14 @@ import { splitStatus } from '../../services/desk';
 
 const MONO = "'IBM Plex Mono', ui-monospace, monospace";
 
-/* Shared box model so the mirror highlight lines up exactly with the textarea. */
+/* Shared box model so the mirror highlight lines up exactly with the textarea.
+   The wide right padding is the Cut button's lane: text never reaches it, so the
+   button can sit on the caret's line without covering a word. */
+const CUT_LANE = 76;
 const BOX_STYLE: React.CSSProperties = {
   border: '1px solid var(--rule)',
   borderRadius: 'var(--r-md)',
-  padding: '12px 14px',
+  padding: `12px ${CUT_LANE}px 12px 14px`,
   minHeight: 160,
   fontSize: 15,
   lineHeight: 1.6,
@@ -73,16 +76,39 @@ export const BatchSplitter: React.FC<{
     if (taRef.current) setCaret(taRef.current.selectionStart ?? 0);
   };
 
+  // The box's width, so a resize re-fits the textarea and re-places the Cut button.
+  const [boxWidth, setBoxWidth] = useState(0);
+  React.useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(entries => setBoxWidth(entries[0]?.contentRect.width ?? 0));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  // Fit the textarea to its text. The highlight and the Cut button are drawn on an
+  // unscrolled mirror, so the textarea must never scroll or show a scrollbar: a
+  // scrolled (or scrollbar-narrowed) textarea puts them on the wrong lines.
+  React.useLayoutEffect(() => {
+    const t = taRef.current;
+    if (!t) return;
+    t.style.height = 'auto';
+    const borders = t.offsetHeight - t.clientHeight;
+    t.style.height = `${t.scrollHeight + borders}px`;
+  }, [working, boxWidth]);
+
   // Measure the caret marker (in the mirror layer) and float the cut button next to it.
   React.useLayoutEffect(() => {
     if (!canSplit || !markerRef.current || !containerRef.current) {
       setCaretPos(null);
       return;
     }
+    // The marker is 1em tall from the text's top on the caret's line; centre the
+    // button (about 22px tall) on it.
     const mr = markerRef.current.getBoundingClientRect();
     const cr = containerRef.current.getBoundingClientRect();
-    setCaretPos({ top: mr.top - cr.top, left: mr.left - cr.left });
-  }, [safeCaret, working, canSplit]);
+    setCaretPos({ top: mr.top - cr.top + mr.height / 2 - 11, left: mr.left - cr.left });
+  }, [safeCaret, working, canSplit, boxWidth]);
 
   /** Add a cut at the caret (absolute offset into `text`). Never auto-advances. */
   const doSplit = () => {
@@ -163,7 +189,7 @@ export const BatchSplitter: React.FC<{
             style={{ ...BOX_STYLE, color: 'transparent', borderColor: 'transparent' }}
           >
             <span className="rounded-sm" style={{ background: 'var(--navy-tint)' }}>{working.slice(0, safeCaret)}</span>
-            <span ref={markerRef} style={{ display: 'inline-block', width: 0 }} />
+            <span ref={markerRef} style={{ display: 'inline-block', width: 0, height: '1em' }} />
             {working.slice(safeCaret)}
             {'​'}
           </div>
@@ -187,16 +213,16 @@ export const BatchSplitter: React.FC<{
             spellCheck={false}
             aria-label="Unsplit text. Put the cursor between two jokes and press Enter."
             placeholder="All text split. Review your jokes above, then confirm."
-            className="joke-font relative block w-full resize-y whitespace-pre-wrap break-words outline-none cursor-text bg-transparent focus:border-[color:var(--navy)]"
+            className="joke-font relative block w-full resize-none overflow-hidden whitespace-pre-wrap break-words outline-none cursor-text bg-transparent focus:border-[color:var(--navy)]"
             style={{ ...BOX_STYLE, color: 'var(--ink)', caretColor: 'var(--navy)' }}
           />
 
-          {/* floating cut button — pinned to the caret, layered above the text */}
+          {/* cut button — on the caret's line, in the right-hand lane the text never enters */}
           {caretPos && canSplit && (
             <button
               type="button"
               onClick={doSplit}
-              style={{ position: 'absolute', top: caretPos.top, left: caretPos.left + 4, transform: 'translateY(-1px)', zIndex: 10 }}
+              style={{ position: 'absolute', top: caretPos.top, right: 8, zIndex: 10 }}
               className="inline-flex items-center gap-1 whitespace-nowrap rounded-md bg-[color:var(--navy)] px-2.5 py-1 text-[11px] font-semibold text-white"
               title="Cut off the text before the cursor"
             >
