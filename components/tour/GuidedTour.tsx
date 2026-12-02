@@ -16,7 +16,7 @@
    seen-flag written, the student lands on the live screen. */
 import React, { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowLeft, ArrowRight, Pause, Play } from 'lucide-react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { Button } from '../ui';
 import type { GameConfig } from '../../types';
 import { DemoStage } from './DemoStage';
@@ -227,13 +227,6 @@ export const GuidedTour: React.FC<GuidedTourProps> = ({ role, view, config, roun
               disabled={controls.backDisabled}
             >
               <ArrowLeft size={14} /> Back
-            </Button>
-            <Button
-              variant="outline"
-              className="inline-flex items-center gap-1 px-3 py-1.5 text-sm"
-              onClick={() => dispatch({ type: 'togglePause' })}
-            >
-              {state.paused ? <Play size={14} /> : <Pause size={14} />} {controls.pauseLabel}
             </Button>
             <Button
               variant="navy"

@@ -20,16 +20,17 @@ describe('stepDuration', () => {
 });
 
 describe('tourReducer', () => {
-  it('auto-advances when a step has been up for its duration', () => {
+  it('never advances on its own: each step plays out, then holds for Next', () => {
     expect(run([tick(4999)])).toMatchObject({ index: 0, elapsedMs: 4999 });
-    expect(run([tick(4999), tick(1)])).toMatchObject({ index: 1, elapsedMs: 0 });
-    // Step 2 has no duration: the 6000 ms default.
-    expect(run([tick(5000), tick(5999)])).toMatchObject({ index: 1, elapsedMs: 5999 });
-    expect(run([tick(5000), tick(6000)])).toMatchObject({ index: 2, elapsedMs: 0 });
+    expect(run([tick(4999), tick(1)])).toMatchObject({ index: 0, elapsedMs: 5000 });
+    expect(run([tick(5000), tick(60_000)])).toMatchObject({ index: 0, elapsedMs: 5000 });
+    // Step 2 has no duration: its demo runs for the 6000 ms default, then holds.
+    expect(run([{ type: 'next' }, tick(5999)])).toMatchObject({ index: 1, elapsedMs: 5999 });
+    expect(run([{ type: 'next' }, tick(6000), tick(6000)])).toMatchObject({ index: 1, elapsedMs: 6000 });
   });
 
   it('holds the last step at its end until Start, instead of closing on its own', () => {
-    const atLast = run([tick(5000), tick(6000)]);
+    const atLast = run([{ type: 'next' }, { type: 'next' }]);
     const held = run([tick(4000), tick(9000), tick(100)], atLast);
     expect(held).toMatchObject({ index: 2, elapsedMs: 4000, ended: null });
     expect(tourReducer(held, { type: 'next' }, STEPS).ended).toBe('finished');

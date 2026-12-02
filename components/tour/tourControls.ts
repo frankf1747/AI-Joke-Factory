@@ -10,7 +10,6 @@ export interface TourControls {
   stepText: string;
   progress: number;
   backDisabled: boolean;
-  pauseLabel: 'Pause' | 'Play';
   nextLabel: string;
   skipLabel: string;
   skipPrimary: boolean;
@@ -26,7 +25,6 @@ export function tourControls(
     stepText: `Step ${Math.min(state.index + 1, steps.length)} of ${steps.length}`,
     progress: tourProgress(state, steps),
     backDisabled: state.index === 0,
-    pauseLabel: state.paused ? 'Play' : 'Pause',
     nextLabel: last ? steps[steps.length - 1]?.finishLabel ?? 'Done' : 'Next',
     skipLabel: roundActive ? ROUND_STARTED_LABEL : SKIP_LABEL,
     skipPrimary: roundActive,

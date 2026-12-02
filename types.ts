@@ -249,9 +249,23 @@ export interface ApiInstructorRoundConfigResponse {
  */
 export type ApiInstructorRound = InstructorRound;
 
+/**
+ * The example ideal joke the backend writes when a round starts (backend usecase/ideal_example.go):
+ * an LLM writes a joke to the round's ideal profile, then the class's grader scores it (0-12).
+ * Title, text and true_fit are set only when READY.
+ */
+export interface ApiIdealExample {
+  status: 'WRITING' | 'READY' | 'FAILED';
+  title?: string;
+  text?: string;
+  true_fit?: number;
+}
+
 /** GET /v1/instructor/rounds/:id/config, after apiRequest has unwrapped {data}. */
 export interface ApiInstructorRoundReadResponse {
   round: ApiInstructorRound;
+  /** Absent before the round starts, and when the backend has no LLM writer (local pilots). */
+  ideal_example?: ApiIdealExample;
 }
 
 export interface ApiTeamSummaryResponse {

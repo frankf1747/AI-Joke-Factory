@@ -259,6 +259,13 @@ describe('ControlBar, the round control views and never retargets', () => {
     onStart: vi.fn(), onEnd: vi.fn(), onOpenDebrief: vi.fn(), ...over,
   });
 
+  it('locks Start while a start is in flight, so a second click cannot send another', () => {
+    const idle = buttons(ControlBar(props())).find(b => textOf(b).startsWith('Start Round 2'))!;
+    expect(idle.props.disabled).toBe(false);
+    const busy = buttons(ControlBar(props({ starting: true }))).find(b => textOf(b).startsWith('Starting Round 2'))!;
+    expect(busy.props.disabled).toBe(true);
+  });
+
   it('pressing Round 1 changes the viewed round only, and Start still targets Round 2', () => {
     const p = props({ statuses: { 1: 'ENDED', 2: 'ACTIVE' }, viewRound: 2 });
     const r1 = buttons(ControlBar(p)).find(b => textOf(b).startsWith('Round 1'))!;

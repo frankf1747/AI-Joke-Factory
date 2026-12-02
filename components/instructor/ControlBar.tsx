@@ -21,6 +21,8 @@ export type ControlBarProps = {
   showTeammates: boolean;
   onShowTeammates: (show: boolean) => void;
   onStart: () => void;
+  /** A start request is in flight: Start is locked so a second click cannot send another. */
+  starting?: boolean;
   /** Opens the End Round confirm; the parent ends the round on yes. */
   onEnd: () => void;
   onOpenDebrief: () => void;
@@ -48,7 +50,7 @@ const QUIET_BUTTON = 'inline-flex items-center gap-[7px] rounded-[var(--r-md)] p
 
 export const ControlBar = ({
   statuses, viewRound, onViewRound, arrivalWindowSeconds, teamsPlaying,
-  showTeammates, onShowTeammates, onStart, onEnd, onOpenDebrief,
+  showTeammates, onShowTeammates, onStart, starting = false, onEnd, onOpenDebrief,
 }: ControlBarProps) => {
   const phase = instructorPhase(statuses);
   const action = phaseAction(phase);
@@ -80,10 +82,10 @@ export const ControlBar = ({
     <button
       type="button"
       onClick={onStart}
-      disabled={statuses[round] !== 'CONFIGURED'}
+      disabled={statuses[round] !== 'CONFIGURED' || starting}
       className="inline-flex items-center gap-2 rounded-[var(--r-md)] px-[18px] py-2.5 text-[14.5px] font-semibold transition-colors bg-[color:var(--gold)] hover:bg-[color:var(--gold-2)] text-[color:var(--navy)] disabled:cursor-not-allowed disabled:bg-[color:var(--paper-2)] disabled:text-[color:var(--ink-4)]"
     >
-      {`Start Round ${round}`}
+      {starting ? `Starting Round ${round}…` : `Start Round ${round}`}
       <Play size={16} aria-hidden="true" />
     </button>
   );
