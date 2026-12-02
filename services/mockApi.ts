@@ -64,6 +64,14 @@ type MockRound = {
 
 /* Lean market mode fields every public round carries on newer backends. The
    mock only models Classic rounds, so it reports the Classic defaults. */
+/** The mock's example ideal joke (the real one is written and graded by the backend's LLM). */
+const MOCK_IDEAL_EXAMPLE = {
+  status: 'READY' as const,
+  title: 'Reply All',
+  text: 'Our team agreed to cut down on meetings, so we scheduled a meeting to discuss it. It ran long.',
+  true_fit: 10.5,
+};
+
 const MOCK_ROUND_MARKET_FIELDS = {
   market_mode: 'CLASSIC' as const,
   arrival_window_seconds: 900,
@@ -674,6 +682,8 @@ function route(
             ...(db.round.ideal_profile ? { ideal_profile: db.round.ideal_profile } : {}),
             ...MOCK_ROUND_MARKET_FIELDS,
           },
+          // A started round shows a fixed example, so the Setup card can be seen without the LLM.
+          ...(db.round.started_at ? { ideal_example: MOCK_IDEAL_EXAMPLE } : {}),
         },
         200,
       );

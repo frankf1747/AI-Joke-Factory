@@ -6,6 +6,7 @@ import React from 'react';
 import { Lock, RotateCcw } from 'lucide-react';
 import { useGame } from '../../context';
 import { IdealProfilePicker } from '../IdealProfilePicker';
+import { IdealExampleCard } from './IdealExampleCard';
 import { FeeConfigFields, type FeeConfigValues } from '../FeeConfigFields';
 import type { IdealDimension } from '../../config/dimensions';
 import type { GameConfig } from '../../types';
@@ -49,7 +50,8 @@ const Group: React.FC<{ title: string; first?: boolean; children: React.ReactNod
 export const SetupTab: React.FC<SetupTabProps> = ({
   local, setLocal, canEditBudget, canEditPricing, canEditLean, pending, applyBlocked, feeNotice, onApply, onReset,
 }) => {
-  const { config, roster, roundStatuses, updateConfig } = useGame();
+  const { config, roster, roundStatuses, roundIds, updateConfig } = useGame();
+  const viewedRound = config.round === 2 ? 2 : 1;
   const lockText = setupLockText(roundStatuses);
   // The lock icon shows while nothing can change; between rounds the banner only informs.
   const allLocked = config.isActive || (roundStatuses[1] === 'ENDED' && roundStatuses[2] === 'ENDED');
@@ -131,6 +133,7 @@ export const SetupTab: React.FC<SetupTabProps> = ({
         </div>
 
         <div>
+          <IdealExampleCard roundId={roundIds[viewedRound]} status={roundStatuses[viewedRound]} />
           <div style={SHEET}>
             <IdealProfilePicker
               value={config.idealProfile as Record<IdealDimension, string>}
