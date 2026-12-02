@@ -52,6 +52,9 @@ const Instructor: React.FC<{ initialTab?: ScreenTab }> = ({ initialTab }) => {
   // The End Round confirm. Its round outlives the close, so the title and the button
   // never read "End Round  now?" while the modal goes away.
   const [endConfirmOpen, setEndConfirmOpen] = useState(false);
+  // A Start request is in flight (the ref blocks a second click before React re-renders).
+  const [starting, setStarting] = useState(false);
+  const startingRef = React.useRef(false);
   const [endConfirmRound, setEndConfirmRound] = useState<1 | 2>(1);
   // The Compare tab's loaded runs, kept here so they survive a switch to another tab.
   const [compareRuns, setCompareRuns] = useState<LoadedRun[]>([]);
@@ -276,13 +279,24 @@ const Instructor: React.FC<{ initialTab?: ScreenTab }> = ({ initialTab }) => {
           teamsPlaying={productionTeamCount(roster)}
           showTeammates={config.showTeamPopup}
           onShowTeammates={show => toggleTeamPopup(show)}
+          starting={starting}
           onStart={async () => {
-            // Start acts on config.round, the round the poll sets. Starting Round 2
-            // closes the teammate popups first and syncs the switch.
-            if (config.round === 2) {
-              await toggleTeamPopup(false);
+            // One start at a time: starting takes about a second (the backend sizes
+            // the market), and a second click in that time would be refused.
+            if (startingRef.current) return;
+            startingRef.current = true;
+            setStarting(true);
+            try {
+              // Start acts on config.round, the round the poll sets. Starting Round 2
+              // closes the teammate popups first and syncs the switch.
+              if (config.round === 2) {
+                await toggleTeamPopup(false);
+              }
+              await setGameActive(true);
+            } finally {
+              startingRef.current = false;
+              setStarting(false);
             }
-            await setGameActive(true);
           }}
           onEnd={() => {
             setEndConfirmRound(config.round === 2 ? 2 : 1);

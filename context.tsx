@@ -2319,13 +2319,22 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
 
         // Send the budget only when it differs from what the round stores, so Start never overwrites it with a stale value.
-        await instructorService.start(rid, {
-          ...(customer_budget !== storedBudgetRef.current ? { customer_budget } : {}),
-          batch_size,
-          market_price,
-          cost_of_publishing,
-          ideal_profile: config.idealProfile,
-        });
+        try {
+          await instructorService.start(rid, {
+            ...(customer_budget !== storedBudgetRef.current ? { customer_budget } : {}),
+            batch_size,
+            market_price,
+            cost_of_publishing,
+            ideal_profile: config.idealProfile,
+          });
+        } catch (err) {
+          // A second Start for the same round (a double click, or a click while the
+          // first start was still sizing the market) is refused with this exact
+          // conflict (usecase/instructor.go StartRound). The round IS running, so
+          // that is success, not "Failed to start round."
+          const alreadyActive = err instanceof ApiError && err.code === 'CONFLICT' && /round already active/i.test(err.message);
+          if (!alreadyActive) throw err;
+        }
       }
       setConfig(prev => ({
         ...prev,
