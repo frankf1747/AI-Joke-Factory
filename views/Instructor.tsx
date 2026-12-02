@@ -245,12 +245,12 @@ const Instructor: React.FC<{ initialTab?: ScreenTab }> = ({ initialTab }) => {
         <Modal
           isOpen={endConfirmOpen}
           onClose={() => setEndConfirmOpen(false)}
-          title={`End Round ${endConfirmRound} now?`}
+          title={`End Round\u00a0${endConfirmRound} now?`}
         >
           <div className="space-y-4">
             <p className="text-sm [text-wrap:balance]" style={{ color: 'var(--ink-2)' }}>
               {endConfirmRound === 1
-                ? 'Students stop sending and releasing jokes. Start Round 2 when you are ready.'
+                ? 'Students stop sending and releasing jokes. Start Round\u00a02 when you are ready.'
                 : 'Students stop sending and releasing jokes. Both rounds are then over.'}
             </p>
             <div className="grid grid-cols-2 gap-3 mt-6">
