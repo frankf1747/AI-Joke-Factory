@@ -7,14 +7,13 @@ const STEPS = [{}, {}, { finishLabel: 'Start' }];
 describe('tourControls', () => {
   it('shows "Step n of N", progress, and Back disabled on the first step', () => {
     const c = tourControls(INITIAL_TOUR_STATE, STEPS, false);
-    expect(c).toMatchObject({ stepText: 'Step 1 of 3', progress: 0, backDisabled: true, pauseLabel: 'Pause', nextLabel: 'Next' });
+    expect(c).toMatchObject({ stepText: 'Step 1 of 3', progress: 0, backDisabled: true, nextLabel: 'Next' });
     const mid = tourControls({ ...INITIAL_TOUR_STATE, index: 1, elapsedMs: 3000 }, STEPS, false);
     expect(mid).toMatchObject({ stepText: 'Step 2 of 3', backDisabled: false });
     expect(mid.progress).toBeCloseTo(0.5);
   });
 
-  it('says Play while paused, and Start on the last step', () => {
-    expect(tourControls({ ...INITIAL_TOUR_STATE, paused: true }, STEPS, false).pauseLabel).toBe('Play');
+  it('says Start on the last step', () => {
     expect(tourControls({ ...INITIAL_TOUR_STATE, index: 2 }, STEPS, false).nextLabel).toBe('Start');
   });
 

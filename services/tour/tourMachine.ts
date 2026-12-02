@@ -2,8 +2,9 @@
 
    GuidedTour (components/tour/GuidedTour.tsx) owns one interval that sends
    `tick` with the milliseconds that passed; everything else is a user action.
-   A step auto-advances once its time is up, except the last step, which waits
-   for "Start" (`next`) or Skip. Back always restarts the previous step from its
+   A step's demo (typing, beats) plays out over its duration, then the step
+   holds and waits for the student: Next (`next`), or Start/Skip on the last
+   step. Nothing advances on its own, so nobody is rushed. Back always restarts the previous step from its
    beginning: elapsedMs drops to 0, and the demo state for a step is rebuilt
    from scratch from (index, elapsedMs) by services/tour/demoScript.ts, so going
    back is deterministic and replays any typing. */
@@ -24,7 +25,7 @@ export interface TourStep<S = unknown, C = unknown> {
   title: string;
   /** Caption. A function when it quotes the round's money (filled by services/tour/tourSteps.ts stepsFor). */
   body: string | ((c: C) => string);
-  /** Auto-advance after this long; TOUR_STEP_MS when absent. */
+  /** How long the step's demo plays before it holds for Next; TOUR_STEP_MS when absent. */
   durationMs?: number;
   /** Sets the demo state for this moment, applied when the step starts. */
   onEnter?: (s: S) => S;
@@ -93,9 +94,8 @@ export function tourReducer(
       const duration = stepDuration(steps[state.index]);
       const elapsedMs = state.elapsedMs + action.dtMs;
       if (elapsedMs < duration) return { ...state, elapsedMs };
-      // The last step holds at its end and waits for Start.
-      if (state.index >= last) return state.elapsedMs === duration ? state : { ...state, elapsedMs: duration };
-      return enter(state, state.index + 1);
+      // Every step holds at its end and waits for Next (Start on the last step).
+      return state.elapsedMs === duration ? state : { ...state, elapsedMs: duration };
     }
     case 'skip':
       return { ...state, ended: 'skipped' };
