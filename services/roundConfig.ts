@@ -8,13 +8,13 @@ import { DEFAULT_IDEAL_PROFILE, IDEAL_DIMENSIONS } from '../config/dimensions';
 import type { PhaseStatuses } from './instructorPhase';
 
 /** The backend's default customer budget (domain defaults), used before any round has been read. */
-export const DEFAULT_CUSTOMER_BUDGET = 3;
+export const DEFAULT_CUSTOMER_BUDGET = 5;
 
 /**
  * The budget to show: the round's stored value whenever it sends a usable one
  * (above 0), whatever the round's status. It used to be read only once a round
  * was ACTIVE or ENDED, so a CONFIGURED round kept the front end's own default
- * (10) on screen while the server held 3 — and Start then sent that 10. A
+ * (10) on screen while the server held its own — and Start then sent that 10. A
  * placeholder 0 or a missing field keeps the value already known.
  */
 export function customerBudgetFromRound(
@@ -46,14 +46,15 @@ export function listingAndDiscardFromRound(
 
 /**
  * What the stored round (GET /config) puts back on the instructor screen after a reload: the
- * hidden ideal joke and the numbers the CONFIG row shows (the screen does not show the cost of discard, so it is not read). The profile is always returned whole
+ * hidden ideal joke, the numbers the Setup tab shows (not the cost of discard, which it does not show), and the buy
+ * threshold and uncertainty, which only the instructor round carries. The profile is always returned whole
  * (a default for any dimension the round lacks, nothing for TITLE_FIT or an unknown key), so the
  * picker never shows a blank. Numbers the round does not send are left out, so a spread over the
  * current config keeps what it had.
  */
 export function configFromInstructorRound(
   round: Partial<ApiInstructorRound> | null | undefined,
-): Partial<Pick<GameConfig, 'idealProfile' | 'customerBudget' | 'marketPrice' | 'costOfPublishing'>> {
+): Partial<Pick<GameConfig, 'idealProfile' | 'customerBudget' | 'marketPrice' | 'costOfPublishing' | 'buyThreshold' | 'jitter'>> {
   const stored: Record<string, unknown> = round?.ideal_profile ?? {};
   const idealProfile: Record<string, string> = { ...DEFAULT_IDEAL_PROFILE };
   for (const dim of IDEAL_DIMENSIONS) {
@@ -67,6 +68,10 @@ export function configFromInstructorRound(
   if (round?.market_price != null && Number.isFinite(price) && price > 0) out.marketPrice = price;
   const publishing = Number(round?.cost_of_publishing);
   if (round?.cost_of_publishing != null && Number.isFinite(publishing) && publishing >= 0) out.costOfPublishing = publishing;
+  const threshold = Number(round?.buy_threshold);
+  if (round?.buy_threshold != null && Number.isFinite(threshold) && threshold >= 0) out.buyThreshold = threshold;
+  const jitter = Number(round?.jitter);
+  if (round?.jitter != null && Number.isFinite(jitter) && jitter >= 0) out.jitter = jitter;
   return out;
 }
 
@@ -139,9 +144,7 @@ export function isRouteMissing(e: { status: number; code?: string }): boolean {
   return e.status === 405 || (e.status === 404 && e.code !== 'NOT_FOUND');
 }
 
-export { arrivalSecondsFromMinutes } from './feeConfig';
-
-/** The Setup tab's edits in progress: the Classic numbers and the shared Lean settings. */
+/** The Setup tab's edits in progress: budget, price and release cost, and the shared market settings and costs. */
 export interface SetupValues {
   budget: number;
   marketPrice: number;
@@ -179,7 +182,7 @@ export function buildApplyUpdates(i: ApplyInputs): Partial<GameConfig> {
   if (i.canEditPricing && local.marketPrice !== config.marketPrice) updates.marketPrice = local.marketPrice;
   // Listing is a fee: one value for both rounds, locked with the Lean fees once the selected round starts.
   if (i.canEditLean && local.costOfPublishing !== config.costOfPublishing) updates.costOfPublishing = local.costOfPublishing;
-  // The fees, the arrival window and customers per team (shared Lean settings).
+  // The other costs and the shared market settings: arrival rate, buy threshold, uncertainty, starting balance.
   if (i.canEditLean) Object.assign(updates, changedFees(local.fees, config));
   return updates;
 }

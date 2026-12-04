@@ -152,6 +152,14 @@ export interface GameConfig {
   hostingFeePerJokeMinute: number;
   /** AI customers per team (0 = fixed count); read from the round, shared by both rounds like the fees. */
   customersPerTeam: number;
+  /** Customers per staffed team arriving each minute until the round is ended (0 = the arrival window). */
+  customersPerMinutePerTeam: number;
+  /** Each team's cash at the start; balance = this + profit. */
+  startingBalance: number;
+  /** Instructor-only: the fit (of 6) a customer needs before buying. */
+  buyThreshold: number;
+  /** Instructor-only: the spread of each customer's own threshold around buyThreshold. */
+  jitter: number;
 }
 
 // --- API shapes (schema-aligned) ---

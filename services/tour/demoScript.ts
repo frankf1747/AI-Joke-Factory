@@ -258,13 +258,14 @@ function demoUser(role: TourRole): User {
 function demoConfig(o: DemoOptions): GameConfig {
   return {
     status: 'PLAYING', round: o.roundNumber, isActive: true, showTeamPopup: false, startTime: null, elapsedTime: 0,
-    customerBudget: 3, round1BatchSize: 5, round2BatchLimit: 10,
+    customerBudget: 5, round1BatchSize: 5, round2BatchLimit: 10,
     marketPrice: o.fees.marketPrice, costOfPublishing: o.fees.costOfPublishing, costOfDiscard: o.fees.costOfDiscard,
     marketingNudge1Seconds: 60, marketingNudge2Seconds: 45, idealProfile: {},
     marketMode: 'LEAN', arrivalWindowSeconds: 900, setupCostPerBatch: 0, carryingCostPerJokeMinute: 0, wipLimit: 0,
     shippingFeeSmall: o.fees.shippingFeeSmall, shippingFeeStandard: o.fees.shippingFeeStandard,
     shippingFeeLarge: o.fees.shippingFeeLarge, storageFeePerJokeMinute: o.fees.storageFeePerJokeMinute,
-    hostingFeePerJokeMinute: o.fees.hostingFeePerJokeMinute, customersPerTeam: 18,
+    hostingFeePerJokeMinute: o.fees.hostingFeePerJokeMinute, customersPerTeam: 0,
+    customersPerMinutePerTeam: 2, startingBalance: 20, buyThreshold: 4, jitter: 0,
   };
 }
 

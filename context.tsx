@@ -64,7 +64,7 @@ export function clearLocalGameMarks(storage: Pick<Storage, 'removeItem'>): void 
 
 const DEFAULT_ROUND2_BATCH_LIMIT = 10;
 const DEFAULT_MARKET_PRICE = 1;
-const DEFAULT_COST_OF_PUBLISHING = 0.1;
+const DEFAULT_COST_OF_PUBLISHING = 0.5;
 // The two-cost defaults (jokefactory_be domain defaults): discards are free.
 const DEFAULT_COST_OF_DISCARD = 0;
 // Marketing's decision clock (see services/marketingNudge.ts). Fixed: the Setup tab has no nudge settings.

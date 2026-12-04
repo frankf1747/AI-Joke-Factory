@@ -29,36 +29,40 @@ describe('Instructor screen, the Setup tab', () => {
   const setup = (over: Parameters<typeof renderWithGame>[1] = {}) =>
     renderWithGame(onTab('setup'), { user: instructor, config: between, roundStatuses: { ...lobbyStatuses }, ...over });
 
-  it('groups the settings into Round timing, Market, Costs and Batches, with no nudge settings', () => {
+  it('groups the settings into Customers, Money, Costs and Batches, with no nudge settings', () => {
     const out = setup();
-    for (const group of ['Round timing', 'Market', 'Costs', 'Batches']) expect(out).toContain(`>${group}</h3>`);
+    for (const group of ['Customers', 'Money', 'Costs', 'Batches']) expect(out).toContain(`>${group}</h3>`);
     expect(out).not.toMatch(/nudge/i);
     expect(out).toMatch(/Round 1: exactly <b[^>]*>5<\/b> jokes/);
     expect(out).toMatch(/Round 2: up to <b[^>]*>10<\/b> jokes/);
-    for (const gone of ['Market mode', 'Lean class preset', 'WIP limit', 'Setup cost', 'Carrying cost', 'R1 Batch Size', 'Config:']) {
+    for (const gone of ['Market mode', 'Lean class preset', 'WIP limit', 'Setup cost', 'Carrying cost', 'R1 Batch Size', 'Config:',
+      'cfg-arrival-window', 'cfg-customers-per-team', 'Customers per team']) {
       expect(out).not.toContain(gone);
     }
   });
 
-  it('enters the arrival window in minutes and says rounds do not end on their own', () => {
+  it('shows the arrival rate, buy threshold, uncertainty and starting balance, and says rounds do not end on their own', () => {
     const out = text(setup());
-    expect(out).toContain('Customers arrive over');
-    expect(out).toMatch(/id="cfg-arrival-window"[^>]*value="15"/);
+    expect(out).toMatch(/id="cfg-arrival-rate"[^>]*value="2"/);
+    expect(out).toMatch(/id="cfg-buy-threshold"[^>]*value="4"/);
+    expect(out).toMatch(/id="cfg-jitter"[^>]*value="0"/);
+    expect(out).toMatch(/id="cfg-starting-balance"[^>]*value="20"/);
     expect(out).toContain("Rounds don't end on their own.");
+    expect(out).toContain('Customers keep arriving, buying and leaving until you end the round');
   });
 
   it('shows the market and the costs with their stored values', () => {
     const roster = [1, 2, 3].flatMap(t => [testUser(Role.JOKE_MAKER, t), testUser(Role.QUALITY_CONTROL, t)])
       .map((u, i) => ({ ...u, id: String(i + 10), user_id: i + 10 }));
     const out = setup({ roster, config: { ...between, customerBudget: 3, marketPrice: 1, costOfPublishing: 0.1 } });
-    expect(out).toContain('Customers per team');
-    expect(out).toContain('about 54 customers for 3 teams');
+    expect(out).toContain('About 6 a minute for 3 teams.');
     expect(out).toMatch(/id="cfg-budget"[^>]*value="3"/);
     expect(out).toMatch(/id="cfg-market-price"[^>]*value="1"/);
     expect(out).toMatch(/id="cfg-publishing"[^>]*value="0.1"/);
     expect(out).toContain('Price per sale');
-    expect(out).toContain('Listing');
+    expect(out).toContain('Release cost');
     expect(out).not.toContain('Publishing');
+    expect(out).not.toContain('Listing');
     expect(out).toContain('per joke-minute');
   });
 
@@ -77,17 +81,20 @@ describe('Instructor screen, the Setup tab', () => {
     for (const id of ['cfg-shipping-small', 'cfg-storage-fee']) expect(oldRound).toContain(`id="${id}"`);
   });
 
-  it('shows the stored customers per team (12 from the round)', () => {
-    const stored = { ...between, ...leanConfigFromRound({ market_mode: 'LEAN', customers_per_team: 12 }) };
-    expect(setup({ config: stored })).toMatch(/id="cfg-customers-per-team"[^>]*value="12"/);
+  it('shows the stored arrival rate and starting balance (3 and $25 from the round)', () => {
+    const stored = { ...between, ...leanConfigFromRound({ market_mode: 'LEAN', customers_per_minute_per_team: 3, starting_balance: 25 }) };
+    expect(setup({ config: stored })).toMatch(/id="cfg-arrival-rate"[^>]*value="3"/);
+    expect(setup({ config: stored })).toMatch(/id="cfg-starting-balance"[^>]*value="25"/);
   });
 
   it('lets the instructor edit the fees between rounds, and greys them out once the selected round has started', () => {
     expect(setup()).not.toMatch(/id="cfg-storage-fee"[^>]*disabled=""/);
     const locked = setup({ roundStatuses: { 1: 'ENDED', 2: 'CONFIGURED' } });
     expect(locked).toMatch(/id="cfg-storage-fee"[^>]*disabled=""/);
-    expect(locked).toMatch(/id="cfg-customers-per-team"[^>]*disabled=""/);
-    expect(locked).toContain('title="Lean settings lock once the round starts"');
+    for (const id of ['cfg-arrival-rate', 'cfg-buy-threshold', 'cfg-jitter', 'cfg-starting-balance']) {
+      expect(locked).toMatch(new RegExp(`id="${id}"[^>]*disabled=""`));
+    }
+    expect(locked).toContain('title="Settings lock once the round starts"');
   });
 
   it('says inline why shipping fees that fall with batch size cannot be applied', () => {
@@ -120,7 +127,7 @@ describe('Instructor screen, the Setup tab', () => {
   it('counts every change: three edits read "Apply 3 changes"', () => {
     const v = setupValuesOf(between);
     const out = renderWithGame(
-      tabWith({ ...v, marketPrice: 2, fees: { ...v.fees, arrivalWindowSeconds: 600, shippingFeeLarge: 4 } }),
+      tabWith({ ...v, marketPrice: 2, fees: { ...v.fees, buyThreshold: 4.5, shippingFeeLarge: 4 } }),
       { user: instructor, config: between, roundStatuses: { ...lobbyStatuses } },
     );
     expect(out).toContain('3 unsaved changes.');
@@ -191,11 +198,18 @@ describe('Instructor screen, the control bar', () => {
     expect(out).toMatch(/Round 2<small[^>]*>not started<\/small>/);
   });
 
-  it('while Round 1 runs: the teams playing and when customers stop arriving (900 s reads 15:00)', () => {
+  it('while Round 1 runs: the teams playing, and that customers keep arriving until the round is ended', () => {
+    const roster = [1, 2].flatMap(t => [testUser(Role.JOKE_MAKER, t), testUser(Role.QUALITY_CONTROL, t)])
+      .map((u, i) => ({ ...u, id: String(i + 10), user_id: i + 10 }));
+    const out = renderWithGame(Instructor, { user: instructor, roster, config: TEST_CONFIG, roundStatuses: { 1: 'ACTIVE', 2: 'CONFIGURED' } });
+    expect(out).toContain('2 teams playing. Customers keep arriving until you end the round.');
+  });
+
+  it('on the older arrival-window rule: when customers stop arriving (900 s reads 15:00)', () => {
     const roster = [1, 2].flatMap(t => [testUser(Role.JOKE_MAKER, t), testUser(Role.QUALITY_CONTROL, t)])
       .map((u, i) => ({ ...u, id: String(i + 10), user_id: i + 10 }));
     const out = renderWithGame(Instructor, {
-      user: instructor, roster, config: { ...TEST_CONFIG, arrivalWindowSeconds: 900 }, roundStatuses: { 1: 'ACTIVE', 2: 'CONFIGURED' },
+      user: instructor, roster, config: { ...TEST_CONFIG, customersPerMinutePerTeam: 0, arrivalWindowSeconds: 900 }, roundStatuses: { 1: 'ACTIVE', 2: 'CONFIGURED' },
     });
     expect(out).toContain('Round 1 is running');
     expect(out).toContain('2 teams playing. Customers stop arriving at 15:00; end the round around then.');
@@ -205,11 +219,15 @@ describe('Instructor screen, the control bar', () => {
     expect(out).not.toContain('Pause');
   });
 
-  it('in the lobby: Start Round 1 and the arrival window in minutes', () => {
+  it('in the lobby: Start Round 1, and when customers arrive', () => {
     const out = renderWithGame(Instructor, {
-      user: instructor, config: { ...stopped, arrivalWindowSeconds: 900 }, roundStatuses: { 1: 'CONFIGURED', 2: 'CONFIGURED' },
+      user: instructor, config: stopped, roundStatuses: { 1: 'CONFIGURED', 2: 'CONFIGURED' },
     });
-    expect(out).toContain('Seat every pair, check the setup, then start. Customers arrive over 15 minutes from Start.');
+    expect(out).toContain('Seat every pair, check the setup, then start. Customers arrive from Start until you end the round.');
+    const windowed = renderWithGame(Instructor, {
+      user: instructor, config: { ...stopped, customersPerMinutePerTeam: 0, arrivalWindowSeconds: 900 }, roundStatuses: { 1: 'CONFIGURED', 2: 'CONFIGURED' },
+    });
+    expect(windowed).toContain('Customers arrive over 15 minutes from Start.');
     expect(out).toMatch(startButton(1));
   });
 
@@ -348,11 +366,11 @@ describe('Instructor screen, the tabs', () => {
   it('shows only the open tab: the settings on Setup, the leaderboard on Live, the team cards on Teams', () => {
     const live = renderWithGame(Instructor, { user: instructor, roundStatuses: { 1: 'ACTIVE', 2: 'CONFIGURED' } });
     expect(live).toContain('Live market');
-    expect(live).not.toContain('Customers arrive over');
+    expect(live).not.toContain('cfg-arrival-rate');
     expect(live).not.toContain('Auto-assign');
     const setup = renderWithGame(onTab('setup'), { user: instructor });
     expect(selectedTab(setup)).toBe('Setup');
-    expect(setup).toContain('Customers arrive over');
+    expect(setup).toContain('cfg-arrival-rate');
     expect(setup).toContain('Reset game');
     expect(setup).not.toContain('Live market');
     const teams = renderWithGame(onTab('teams'), { user: instructor });

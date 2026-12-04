@@ -15,7 +15,10 @@ export type ControlBarProps = {
   statuses: PhaseStatuses;
   viewRound: 1 | 2;
   onViewRound: (round: 1 | 2) => void;
+  /** Used only when customersPerMinutePerTeam is 0 (the older arrival-window rule). */
   arrivalWindowSeconds: number;
+  /** Customers per team arriving each minute until the round is ended; 0 = the arrival window. */
+  customersPerMinutePerTeam?: number;
   /** Teams with at least one player seated. */
   teamsPlaying: number;
   showTeammates: boolean;
@@ -32,10 +35,15 @@ const segmentStatus = (s: RoundStatus | null) => (s === 'ACTIVE' ? 'running' : s
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-function phaseText(phase: InstructorPhase, arrivalWindowSeconds: number, teamsPlaying: number): [string, string] {
-  const running = `${plural(teamsPlaying, 'team', 'teams')} playing. Customers stop arriving at ${fmtClock(arrivalWindowSeconds)}; end the round around then.`;
+function phaseText(phase: InstructorPhase, arrivalWindowSeconds: number, perMinute: number, teamsPlaying: number): [string, string] {
+  const steady = perMinute > 0;
+  const teams = `${plural(teamsPlaying, 'team', 'teams')} playing.`;
+  const running = steady
+    ? `${teams} Customers keep arriving until you end the round.`
+    : `${teams} Customers stop arriving at ${fmtClock(arrivalWindowSeconds)}; end the round around then.`;
   switch (phase) {
     case 'lobby': {
+      if (steady) return ['Ready for Round 1', 'Seat every pair, check the setup, then start. Customers arrive from Start until you end the round.'];
       const minutes = Math.round(arrivalWindowSeconds / 60);
       return ['Ready for Round 1', `Seat every pair, check the setup, then start. Customers arrive over ${plural(minutes, 'minute', 'minutes')} from Start.`];
     }
@@ -49,12 +57,12 @@ function phaseText(phase: InstructorPhase, arrivalWindowSeconds: number, teamsPl
 const QUIET_BUTTON = 'inline-flex items-center gap-[7px] rounded-[var(--r-md)] px-3.5 py-[9px] text-sm font-medium transition-colors';
 
 export const ControlBar = ({
-  statuses, viewRound, onViewRound, arrivalWindowSeconds, teamsPlaying,
+  statuses, viewRound, onViewRound, arrivalWindowSeconds, customersPerMinutePerTeam = 0, teamsPlaying,
   showTeammates, onShowTeammates, onStart, starting = false, onEnd, onOpenDebrief,
 }: ControlBarProps) => {
   const phase = instructorPhase(statuses);
   const action = phaseAction(phase);
-  const [title, sentence] = phaseText(phase, arrivalWindowSeconds, teamsPlaying);
+  const [title, sentence] = phaseText(phase, arrivalWindowSeconds, customersPerMinutePerTeam, teamsPlaying);
   const round2Started = statuses[2] === 'ACTIVE' || statuses[2] === 'ENDED';
 
   const segment = (round: 1 | 2) => {

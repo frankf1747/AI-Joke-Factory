@@ -71,7 +71,7 @@ describe('a saved record, read back by Compare', () => {
 
   it('puts the listing fee first, marked as differing, when two runs differ only in it', () => {
     const rows = settingRows([loaded(savedText('Run A', 0.1)), loaded(savedText('Run B', 0.25))]);
-    expect(rows[0]).toMatchObject({ round: 1, key: 'cost_of_publishing', label: 'Listing', values: [0.1, 0.25], differs: true });
+    expect(rows[0]).toMatchObject({ round: 1, key: 'cost_of_publishing', label: 'Release cost', values: [0.1, 0.25], differs: true });
     expect(rows.filter(r => r.differs)).toHaveLength(1);
   });
 });
