@@ -1,13 +1,13 @@
 /**
- * CLAIM 6 — the feedback panel is the right SHAPE: five of the twelve
+ * CLAIM 6 — the feedback panel is the right SHAPE: three of the six
  * dimensions per joke, weighted toward failures, over the latest N published
  * jokes.
  *
  * WHY SHAPE IS WORTH ITS OWN CLAIM. This is the only thing a student ever sees
  * of the scoring engine. They do not see true_fit, they do not see the ideal
- * profile, and they do not see which dimensions exist — they see five labels,
- * split into "good" and "improve", and from those five they decide what to
- * write next round. If the panel returns six dimensions, or the same dimension
+ * profile, and they do not see which dimensions exist — they see three labels,
+ * split into "good" and "improve", and from those three they decide what to
+ * write next round. If the panel returns four dimensions, or the same dimension
  * in both columns, or dimensions for a joke that was never published, the round
  * still "works" end to end and the teaching is wrong.
  *
@@ -16,13 +16,13 @@
  * exactly the configured class it exists to protect, so the expected count
  * comes from evidence.round and the assertion reports which value it used.
  *
- * FIVE IS NOT A KNOB. The selection size is fixed in FeedbackService, not in
- * ConfigRequest — there is no field for it — so five is asserted literally and
+ * THREE IS NOT A KNOB. The selection size is fixed in FeedbackService, not in
+ * ConfigRequest — there is no field for it — so three is asserted literally and
  * a change to it should break this claim loudly rather than drift.
  *
  * "FAILURE-WEIGHTED" IS ASSERTED CAREFULLY, and the limit is stated rather than
  * papered over. The harness cannot see dim_fits, so it cannot verify that the
- * five dimensions chosen were the five furthest from the ideal. What it CAN
+ * three dimensions chosen were the three furthest from the ideal. What it CAN
  * catch is the weighting collapsing entirely — every joke in the class coming
  * back all-good or all-improve, which no per-joke selection over varied jokes
  * produces and which is the signature of a constant classification. The
@@ -33,7 +33,7 @@ import { DIMENSIONS } from '../../../config/dimensions';
 import { fail, pass, type Assertion } from './types';
 
 /** FeedbackService.SelectFeedbackDimensions returns this many per joke. */
-const DIMENSIONS_PER_JOKE = 5;
+const DIMENSIONS_PER_JOKE = 3;
 
 const VALID_DIMENSION_IDS = new Set(DIMENSIONS.map((d) => d.id));
 
@@ -148,13 +148,13 @@ export const feedbackShape: Assertion = (evidence) => {
     `good/improve split across ${jokesInspected} joke(s): ${mixed} mixed, ${allGood} all-good, ` +
       `${allImprove} all-improve`,
     'the harness cannot see dim_fits, so "failure-weighted" is checked only as far as the split not ' +
-      'collapsing — the exact five chosen are unverifiable from outside the backend',
+      'collapsing — the exact three chosen are unverifiable from outside the backend',
   ];
 
   if (problems.length === 0 && !collapsed && jokesInspected > 0) {
     return pass({
       id: 6,
-      name: `feedback shape — ${DIMENSIONS_PER_JOKE} of 12 dims, failure-weighted, latest ${panelSize}`,
+      name: `feedback shape — ${DIMENSIONS_PER_JOKE} of 6 dims, failure-weighted, latest ${panelSize}`,
       layer: 'async pipeline',
       summary:
         `${jokesInspected} joke(s) each carry exactly ${DIMENSIONS_PER_JOKE} distinct, valid, ` +
@@ -166,7 +166,7 @@ export const feedbackShape: Assertion = (evidence) => {
 
   return fail({
     id: 6,
-    name: `feedback shape — ${DIMENSIONS_PER_JOKE} of 12 dims, failure-weighted, latest ${panelSize}`,
+    name: `feedback shape — ${DIMENSIONS_PER_JOKE} of 6 dims, failure-weighted, latest ${panelSize}`,
     layer: 'async pipeline',
     summary:
       jokesInspected === 0
@@ -183,7 +183,7 @@ export const feedbackShape: Assertion = (evidence) => {
         : '') +
       (problems.some((p) => p.includes('expected exactly'))
         ? 'A wrong dimension COUNT is FeedbackService.SelectFeedbackDimensions, not the classifier — ' +
-          'the classifier fills twelve dimensions and the service picks five from them. '
+          'the classifier fills six dimensions and the service picks three from them. '
         : '') +
       (problems.some((p) => p.includes('never published'))
         ? 'A panel listing an unpublished joke means the feedback query is not filtering on ' +

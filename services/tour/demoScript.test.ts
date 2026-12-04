@@ -266,14 +266,14 @@ describe('buildDemoState', () => {
     expect(feedback.improve_dimensions.length).toBeGreaterThan(0);
   });
 
-  it('Marketing: the feedback rows name real demo jokes, are capped at the feedback count and carry five criteria each', () => {
+  it('Marketing: the feedback rows name real demo jokes, are capped at the feedback count and carry three criteria each', () => {
     const o = opts('QUALITY_CONTROL');
     for (const id of ['mk-welcome', 'mk-feedback', 'mk-expand']) {
       const s = at(o, id);
       const rows = toFeedbackRows(s.game.teamFeedback);
       expect(rows.length).toBeGreaterThan(0);
       expect(rows.length).toBeLessThanOrEqual(DEMO_FEEDBACK_JOKE_COUNT);
-      for (const r of rows) expect(r.good.length + r.improve.length).toBe(5);
+      for (const r of rows) expect(r.good.length + r.improve.length).toBe(3);
       const joined = feedbackJokeContext(rows, s.game.batches);
       // Every column of the pop-out matrix can be headed "B-{id} #{position}" and has its text for the key.
       for (const j of joined) {

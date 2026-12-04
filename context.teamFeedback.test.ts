@@ -37,8 +37,8 @@ const FEEDBACK: Wrapped<TeamFeedbackResponse> = {
   data: {
     jokes: [{
       joke_id: 9101, joke_title: 'Corporate Comedy', was_bought: true,
-      good_dimensions: ['LENGTH', 'TOPIC'],
-      improve_dimensions: ['WORDPLAY', 'CLARITY', 'ENERGY'],
+      good_dimensions: ['LENGTH'],
+      improve_dimensions: ['WORDPLAY', 'TIMELINESS'],
     }],
   },
 };
@@ -78,7 +78,7 @@ describe('pollTeamFeedback', () => {
     const res = await pollTeamFeedback(Role.QUALITY_CONTROL, 7, 3, { current: false });
     expect(urls(spy)).toEqual(['http://api.test/v1/rounds/7/teams/3/feedback']);
     // The {data} envelope is unwrapped by teamApi.feedback, not by the caller.
-    expect(res?.jokes[0].good_dimensions).toEqual(['LENGTH', 'TOPIC']);
+    expect(res?.jokes[0].good_dimensions).toEqual(['LENGTH']);
   });
 
   it('never asks as the JOKE_MAKER — the Joke Maker hears from Marketing instead', async () => {

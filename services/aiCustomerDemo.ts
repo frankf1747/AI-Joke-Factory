@@ -6,9 +6,9 @@
    so it doubles as a visual spec for that backend.
 
    What it mirrors:
-   1. Every published joke is classified on 12 dimensions. Length is computed by
-      rule; the other 11 come from one LLM call per batch. All 12 are scored, so
-      true_fit lands in [0, 12].
+   1. Every published joke is classified on six dimensions. Length is computed
+      by rule; the other five come from one LLM call per batch. All six are
+      scored, so true_fit lands in [0, 6].
    2. dim_fit vs the round's hidden ideal profile — see config/dimensions.ts,
       which is the single source of truth for the rubric:
         - ordinal     → 1 exact, 0.5 one step away, 0 beyond (a cliff, not a ramp)
@@ -138,7 +138,7 @@ export function buyFraction(fit: number, tau: number, jitter: number): number {
 }
 
 /**
- * Score one joke against the ideal profile. true_fit = sum of all 12 dim fits.
+ * Score one joke against the ideal profile. true_fit = sum of all six dim fits.
  *
  * The rows come from config/dimensions' shared dimRows — the same loop trueFit
  * sums — so the table this renders and the canonical total can't drift apart.
@@ -285,7 +285,7 @@ export function simulateMarket(
 /* ---- Demo data: one batch of 5 sample jokes with assigned categories ---- */
 
 export const DEMO_CONFIG: EngineConfig = {
-  tau: 7,
+  tau: 4,
   jitter: 0.3,
   swapMargin: 0.5,
   customerCount: 100,
@@ -298,13 +298,13 @@ export const DEMO_CONFIG: EngineConfig = {
 };
 
 /* The batch is tuned to show the whole range under the 3-tier rule:
-   #1 a flawless 12, #2 a borderline 7.25 (the jitter story), #3 a strong 11,
-   #4 a 0.75 that nobody touches, #5 a 10.75 that demonstrates the swap — it
-   arrives with the budget already full for the 92 customers whose bar let #2
-   in, and beats #2 by far more than the margin, so it swaps #2 back out.
-   (Measured: #5 is BUY 8 / SWAP 92.) Note that SKIP_FULL never occurs in this
-   batch: every joke that clears a bar here also clears the swap margin, so the
-   hold branch is described on the Customer page but not demonstrated by it. */
+   #1 a flawless 6, #2 a borderline 4.25 (the jitter story), #3 a strong 5,
+   #4 a 1.25 that nobody touches, #5 a 5.25 that demonstrates the swap — it
+   arrives with the budget already full for the customers whose bar let #2
+   in, and beats #2 by more than the margin, so it swaps #2 back out. Note
+   that SKIP_FULL never occurs in this batch: every joke that clears a bar
+   here also clears the swap margin, so the hold branch is described on the
+   Customer page but not demonstrated by it. */
 export const DEMO_JOKES: DemoJoke[] = [
   {
     id: 'j1',
@@ -314,60 +314,47 @@ export const DEMO_JOKES: DemoJoke[] = [
   },
   {
     id: 'j2',
-    // 1 + 1 + 0 + 0.5 + 1 + 0 + 0.5 + 0.5 + 0.5 + 0.5 + 1 + 0.75 = 7.25
+    // 1 + 1 + 0.5 + 0.5 + 0.5 + 0.75 = 4.25
     title: 'Anti-Gravity',
     text: "I'm reading a book about anti-gravity at my desk. It's impossible to put down, which is why the quarterly report is late.",
     dims: {
       LENGTH: 'Medium',
       TOPIC: 'Work',
-      HUMOR_STYLE: 'Pun',
       COMPLEXITY: 'Simple',
-      EDGINESS: 'Clean',
-      STRUCTURE: 'One-liner',
-      WORDPLAY: 'Moderate',
-      FRESHNESS: 'Slightly current',
-      SETUP_PAYOFF: 'Quick',
-      CLARITY: 'Mostly clear',
-      ENERGY: 'Conversational',
+      WORDPLAY: 'Heavy',
+      TIMELINESS: 'Moderate',
       TITLE_FIT: 'Strong',
     },
   },
   {
     id: 'j3',
-    // 12 − 0.5 (Complexity) − 0.5 (Title Fit) = 11
+    // 6 − 0.5 (Complexity) − 0.5 (Title Fit) = 5
     title: 'Scarecrow of the Year',
     text: 'My colleague won an award for being outstanding in his field. He is a scarecrow, and frankly the competition was thin.',
     dims: { ...DEFAULT_IDEAL_PROFILE, COMPLEXITY: 'Thoughtful', TITLE_FIT: 'Moderate' },
   },
   {
     id: 'j4',
-    // 0.5 (Length adjacent) + 0.25 (Title Fit Weak) = 0.75
+    // 0.5 (Length adjacent) + 0.5 (Wordplay adjacent) + 0.25 (Title Fit Weak) = 1.25
     title: 'Thoughts',
     text: 'Consider, if you will, the profound and frankly upsetting possibility that every single spreadsheet ever opened in the history of this company has been quietly judging us all, row by row, column by column, waiting patiently for the day it finally decides to speak, and when it does, it will simply say: recalculate.',
     dims: {
       LENGTH: 'Long',
       TOPIC: 'Technology',
-      HUMOR_STYLE: 'Absurdity',
       COMPLEXITY: 'Expert',
-      EDGINESS: 'Slightly edgy',
-      STRUCTURE: 'Short story',
       WORDPLAY: 'Heavy',
-      FRESHNESS: 'Time-sensitive',
-      SETUP_PAYOFF: 'Very long build',
-      CLARITY: 'Ambiguous',
-      ENERGY: 'High-energy',
+      TIMELINESS: 'Current events',
       TITLE_FIT: 'Weak',
     },
   },
   {
     id: 'j5',
-    // 12 − 0.5 (Wordplay) − 0.5 (Clarity) − 0.25 (Title Fit) = 10.75
+    // 6 − 0.5 (Wordplay) − 0.25 (Title Fit) = 5.25
     title: 'Math Book Blues',
     text: 'The new hire asked why the math book looked so sad. I said it had too many problems, and then I gave it a project plan.',
     dims: {
       ...DEFAULT_IDEAL_PROFILE,
-      WORDPLAY: 'Moderate',
-      CLARITY: 'Mostly clear',
+      WORDPLAY: 'Heavy',
       TITLE_FIT: 'Strong',
     },
   },

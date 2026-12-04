@@ -23,6 +23,6 @@ describe('GRADED_JOKES', () => {
   it('leaves room to learn toward the default ideal: the best jokes fit far better than the average one', () => {
     const fits = GRADED_JOKES.jokes.map(j => traitFit(j, DEFAULT_IDEAL_PROFILE)).sort((a, b) => b - a);
     const mean = fits.reduce((a, x) => a + x, 0) / fits.length;
-    expect(fits[0] - mean).toBeGreaterThan(2);
+    expect(fits[0] - mean).toBeGreaterThan(1);
   });
 });

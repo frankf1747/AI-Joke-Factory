@@ -80,7 +80,7 @@ describe('captions (spec §4, verbatim)', () => {
       ['Follow your batches.', 'Each row is a batch and each square is a joke. Outline means with Marketing, green is selling, amber is waiting for a buyer, pale green sold before but lost its buyer, and grey was not released. Open a row to see each joke.'],
       ["Read Marketing's note.", 'Open a batch and Marketing\'s note sits above its jokes. It says what customers liked and what to change. Read it before you write the next batch.'],
       ['Your scoreboard.', 'Team rank, by profit, is your place among all teams. "Found a buyer" counts the jokes that have sold, so you can see which batches worked.'],
-      ['How customers buy.', 'AI customers are picky: they judge every joke on 12 criteria and only buy the ones that fit what they like. Better-aimed jokes beat lots of random ones.'],
+      ['How customers buy.', 'AI customers are picky: they judge every joke on 6 criteria and only buy the ones that fit what they like. Better-aimed jokes beat lots of random ones.'],
       ['Your goal.', 'Keep the line moving, learn from each batch, and improve the next one.'],
     ]);
   });
@@ -106,7 +106,7 @@ describe('captions (spec §4, verbatim)', () => {
       ['Release.', 'Release to market puts the jokes you ticked on the market, where customers start buying. The tally beside it shows what it costs.'],
       ['Your scoreboard.', 'Your team rank, by profit, sits beside your profit and sales. "Found a buyer" shows how many of your released jokes have sold so far.'],
       ['Fees add up.', 'Every joke you release costs $0.10 to list, and 5¢ a minute while it sits unsold. Release jokes that will sell.'],
-      ['What customers said.', 'For your latest jokes: which criteria landed and which missed. A miss can say which way to move, like "Energy: calmer", but never how far.'],
+      ['What customers said.', 'For your latest jokes: which criteria landed and which missed. A miss can say which way to move, like "Length: shorter", but never how far.'],
       ['Keep it in view.', 'Pop out opens a window that stays on top while you work. It groups the criteria into "Fix next" and "Keep doing".'],
       ['Your goal.', 'Ship what sells, tell your Joke Maker why, and improve every batch.'],
     ]);
@@ -196,7 +196,7 @@ describe('captions (spec §4, verbatim)', () => {
     expect(captionText(JOKE_MAKER_STEPS[0], R1)).toBe(JOKE_MAKER_STEPS[0].body);
   });
 
-  it('"12 criteria" is still the number of criteria the customers judge', () => {
-    expect(DIMENSIONS).toHaveLength(12);
+  it('"6 criteria" is still the number of criteria the customers judge', () => {
+    expect(DIMENSIONS).toHaveLength(6);
   });
 });

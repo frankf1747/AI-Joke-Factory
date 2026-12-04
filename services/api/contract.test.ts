@@ -482,14 +482,14 @@ describe('team', () => {
       data: {
         jokes: [{
           joke_id: 9101, joke_title: 'Corporate Comedy', was_bought: true,
-          good_dimensions: ['LENGTH', 'TOPIC'],
-          improve_dimensions: ['WORDPLAY', 'CLARITY', 'ENERGY'],
+          good_dimensions: ['LENGTH'],
+          improve_dimensions: ['WORDPLAY', 'TIMELINESS'],
         }],
       },
     };
     stub(body);
     const res = await teamApi.feedback(1, 3);
-    expect(res.jokes[0].good_dimensions).toEqual(['LENGTH', 'TOPIC']);
+    expect(res.jokes[0].good_dimensions).toEqual(['LENGTH']);
     // The contract carries no categories and no numbers. If either ever appears,
     // it is a privacy regression, not a feature.
     expect(res.jokes[0]).not.toHaveProperty('dim_fit');
@@ -557,10 +557,8 @@ describe('team', () => {
    tests, so both shapes are spelled out once here. */
 
 const idealProfile: Record<IdealDimension, string> = {
-  LENGTH: 'Medium', TOPIC: 'Work', HUMOR_STYLE: 'Observational',
-  COMPLEXITY: 'Moderate', EDGINESS: 'Clean', STRUCTURE: 'Setup–punchline',
-  WORDPLAY: 'Light', FRESHNESS: 'Timeless', SETUP_PAYOFF: 'Balanced',
-  CLARITY: 'Crystal clear', ENERGY: 'Conversational',
+  LENGTH: 'Medium', TOPIC: 'Work', COMPLEXITY: 'Moderate',
+  WORDPLAY: 'Medium', TIMELINESS: 'Timeless',
 };
 
 describe('instructor', () => {

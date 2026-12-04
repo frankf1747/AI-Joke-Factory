@@ -23,13 +23,13 @@ describe('summarizeFeedback', () => {
 
   it('puts a criterion on the side it fell on more often; a tie goes to Fix next', () => {
     const s = summarizeFeedback([
-      row(1, ['TOPIC', 'ENERGY'], ['CLARITY']),
-      row(2, ['TOPIC'], ['ENERGY']),
-      row(3, ['CLARITY'], ['TOPIC']),
+      row(1, ['TOPIC', 'TIMELINESS'], ['WORDPLAY']),
+      row(2, ['TOPIC'], ['TIMELINESS']),
+      row(3, ['WORDPLAY'], ['TOPIC']),
     ]);
-    // TOPIC landed 2, missed 1 → keep ×2. ENERGY 1–1 → fix ×1. CLARITY 1–1 → fix ×1.
+    // TOPIC landed 2, missed 1 → keep ×2. TIMELINESS 1–1 → fix ×1. WORDPLAY 1–1 → fix ×1.
     expect(s.keep).toEqual([{ id: 'TOPIC', label: 'Topic', count: 2 }]);
-    expect(s.fix).toEqual([{ id: 'CLARITY', label: 'Clarity', count: 1 }, { id: 'ENERGY', label: 'Energy', count: 1 }]);
+    expect(s.fix).toEqual([{ id: 'TIMELINESS', label: 'Timeliness', count: 1 }, { id: 'WORDPLAY', label: 'Wordplay', count: 1 }]);
     // Never on both sides.
     const ids = [...s.keep, ...s.fix].map(i => i.id);
     expect(new Set(ids).size).toBe(ids.length);

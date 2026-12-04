@@ -746,10 +746,11 @@ async function waitForAllClassification(
  * Wait for at least one purchase to land on the market board.
  *
  * THE BUDGET IS SHORTENED WHEN CLASSIFICATION ALREADY SMELLS LIKE THE STUB.
- * Under StubClassifier every joke gets an identical constant fit that cannot
- * clear the default buy_threshold, so NOTHING WILL EVER SELL and the full
- * three-minute budget would be three minutes spent confirming something the
- * latency already said. The shortening is recorded on the result so claim 5's
+ * Under StubClassifier a joke's fit depends only on its length (4 for a
+ * Medium joke, 3.5 otherwise, against the default buy_threshold of 4), so
+ * whether anything sells says nothing about the classifier, and the full
+ * three-minute budget would be three minutes spent on a reading the latency
+ * already gave. The shortening is recorded on the result so claim 5's
  * diagnosis can say the wait was cut and why — a shorter wait must never be
  * able to masquerade as a fair one.
  */
@@ -773,8 +774,8 @@ async function waitForSales(
     budgetMs = Math.min(budgetMs, 20_000);
     shortenedBecause =
       `classification converged in ${fmtMs(p50)}, which judgeClassifier reads as LIKELY_STUB. Under ` +
-      'StubClassifier every joke gets a constant fit that cannot clear the buy threshold, so no sale ' +
-      `can ever arrive; the budget was cut to ${fmtMs(budgetMs)} rather than spent confirming it.`;
+      'StubClassifier a joke\'s fit depends only on its length, so sales say nothing about the ' +
+      `classifier; the budget was cut to ${fmtMs(budgetMs)} rather than spent waiting on them.`;
   }
 
   try {

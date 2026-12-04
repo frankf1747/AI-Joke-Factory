@@ -167,7 +167,7 @@ describe('how the Joke Maker reads notes', () => {
     await until(() => teamBatches(world, on).length >= 1, 'a first batch');
     const foreign = corpus.jokes[corpus.jokes.length - 1].title;
     inject(world, on, [
-      `On "${foreign}": Keep: Topic, Humor Style. Change: Length. Length: shorter.`,
+      `On "${foreign}": Keep: Topic, Wordplay. Change: Length. Length: shorter.`,
       'Great batch, keep going!',
       'On "Something a human typed": Change: Topic.',
     ].join('\n'));
@@ -186,7 +186,7 @@ describe('how the Joke Maker reads notes', () => {
     const [on] = engine.status().teams.map(t => t.teamId);
     await until(() => teamBatches(world, on).length >= 1, 'a first batch');
     const mine = textsOf(teamBatches(world, on)[0]).map(titleOf);
-    inject(world, on, `On "${mine[0]}": Keep: Topic. Change: Humor Style.`);
+    inject(world, on, `On "${mine[0]}": Keep: Topic. Change: Wordplay.`);
     await until(() => teamBatches(world, on).filter(b => b.rawText || b.jokes.length).length >= 7, 'seven batches');
     engine.stop();
     expect(reads(logs)).toEqual([1]);
@@ -199,8 +199,8 @@ describe('how the Joke Maker reads notes', () => {
     await until(() => teamBatches(world, on).length >= 2, 'two batches');
     const [first, second] = teamBatches(world, on).slice(0, 2).map(b => textsOf(b).map(titleOf)[0]);
     // Both land in the same tick: whichever draw reads them sees two unread notes.
-    inject(world, on, `On "${first}": Keep: Topic. Change: Humor Style.`);
-    inject(world, on, `On "${second}": Keep: Energy. Change: Length. Length: shorter.`);
+    inject(world, on, `On "${first}": Keep: Topic. Change: Wordplay.`);
+    inject(world, on, `On "${second}": Keep: Timeliness. Change: Length. Length: shorter.`);
     await until(() => teamBatches(world, on).filter(b => b.rawText || b.jokes.length).length >= 7, 'seven batches');
     engine.stop();
     expect(reads(logs).reduce((a, n) => a + n, 0)).toBe(2);

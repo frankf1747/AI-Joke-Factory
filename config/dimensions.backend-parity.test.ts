@@ -8,9 +8,9 @@
      jokefactory_be/src/core/domain/scoring/fit_test.go
      jokefactory_be/src/core/domain/scoring/length_test.go
 
-   Ported 2026-09-13 from backend commit 8f9dfff. Go's enum constants are
-   mapped to our string ids (domain.DimComplexity -> 'COMPLEXITY'); the inputs
-   and the expected outputs are otherwise untouched.
+   Re-ported 2026-12-04 for the six-dimension rubric (backend commit 0d1255b).
+   Go's enum constants are mapped to our string ids (domain.DimComplexity ->
+   'COMPLEXITY'); the inputs and the expected outputs are otherwise untouched.
 
    These are the backend author's assertions about what joke scoring must do.
    If one of them fails here, it does not mean the test is wrong — it means
@@ -19,18 +19,16 @@
 
    Do not "improve" an expectation to make a run go green.
 
-   NOT PORTED — Go's TestValidateIdealProfile (dimensions_test.go:41) exercises
+   NOT PORTED — the error paths of Go's TestValidateIdealProfile exercise
    scoring.ValidateIdealProfile, a server-side request validator. The frontend
    has no counterpart: it builds ideal profiles from a constrained picker
-   rather than validating arbitrary input. The catalog invariants that
-   validator relies on are covered below; its four error paths are not.
+   rather than validating arbitrary input. Its `good` profile is ported below.
 ============================================================================ */
 
 import { describe, it, expect } from 'vitest';
 import {
   DIMENSIONS,
   IDEAL_DIMENSIONS,
-  CATCH_ALL,
   dimById,
   categoryIndex,
   dimFit,
@@ -47,8 +45,7 @@ import {
 /* -- fit_test.go:10  TestDimFitOrdinal ------------------------------------ */
 
 describe('go: TestDimFitOrdinal (fit_test.go:10)', () => {
-  // dim := domain.DimComplexity
-  //   Very simple, Simple, Moderate, Thoughtful, Expert
+  // dim := domain.DimComplexity // Simple, Moderate, Thoughtful, Expert
   const dim = 'COMPLEXITY';
 
   const cases: Array<[name: string, ideal: string, joke: string, want: number]> = [
@@ -56,7 +53,8 @@ describe('go: TestDimFitOrdinal (fit_test.go:10)', () => {
     ['adjacent_up', 'Moderate', 'Thoughtful', 0.5],
     ['adjacent_down', 'Moderate', 'Simple', 0.5],
     ['two_steps', 'Moderate', 'Expert', 0.0],
-    ['far', 'Very simple', 'Expert', 0.0],
+    ['far', 'Simple', 'Expert', 0.0],
+    ['dropped_category', 'Simple', 'Very simple', 0.0],
     ['invalid_joke', 'Moderate', 'Nope', 0.0],
     ['empty', 'Moderate', '', 0.0],
   ];
@@ -66,30 +64,27 @@ describe('go: TestDimFitOrdinal (fit_test.go:10)', () => {
   });
 });
 
-/* -- fit_test.go:38  TestDimFitOrdinalCatchAll ---------------------------- */
+/* -- fit_test.go:39  TestDimFitTimeliness --------------------------------- */
 
-describe('go: TestDimFitOrdinalCatchAll (fit_test.go:38)', () => {
-  // Energy has a catch-all at the end of an otherwise ordinal list.
-  const dim = 'ENERGY';
+describe('go: TestDimFitTimeliness (fit_test.go:39)', () => {
+  // dim := domain.DimTimeliness // Current events, Moderate, Timeless
+  const dim = 'TIMELINESS';
 
   const cases: Array<[name: string, ideal: string, joke: string, want: number]> = [
-    ['catch_vs_normal', 'Conversational', CATCH_ALL, 0.0],
-    ['normal_vs_catch', CATCH_ALL, 'Conversational', 0.0],
-    ['both_catch', CATCH_ALL, CATCH_ALL, 1.0],
-    // Catch-all must NOT be treated as adjacent to High-energy.
-    ['high_energy_vs_catch', 'High-energy', CATCH_ALL, 0.0],
-    ['exact_normal', 'Conversational', 'Conversational', 1.0],
-    ['adjacent_normal', 'Conversational', 'Animated', 0.5],
+    ['exact', 'Timeless', 'Timeless', 1.0],
+    ['adjacent', 'Timeless', 'Moderate', 0.5],
+    ['opposite_ends', 'Timeless', 'Current events', 0.0],
+    ['middle_is_adjacent_to_both', 'Moderate', 'Current events', 0.5],
   ];
 
-  it.each(cases)('%s: dimFit(ENERGY, %j, %j) === %d', (_name, ideal, joke, want) => {
+  it.each(cases)('%s: dimFit(TIMELINESS, %j, %j) === %d', (_name, ideal, joke, want) => {
     expect(dimFit(dim, ideal, joke)).toBe(want);
   });
 });
 
-/* -- fit_test.go:67  TestDimFitCategorical -------------------------------- */
+/* -- fit_test.go:63  TestDimFitCategorical -------------------------------- */
 
-describe('go: TestDimFitCategorical (fit_test.go:67)', () => {
+describe('go: TestDimFitCategorical (fit_test.go:63)', () => {
   it('exact match = 1.0', () => {
     expect(dimFit('TOPIC', 'Work', 'Work')).toBe(1.0);
   });
@@ -97,19 +92,11 @@ describe('go: TestDimFitCategorical (fit_test.go:67)', () => {
   it('mismatch = 0.0', () => {
     expect(dimFit('TOPIC', 'Work', 'Food')).toBe(0.0);
   });
-
-  it('catch-all vs normal = 0.0', () => {
-    expect(dimFit('HUMOR_STYLE', 'Pun', CATCH_ALL)).toBe(0.0);
-  });
-
-  it('both catch-all = 1.0', () => {
-    expect(dimFit('HUMOR_STYLE', CATCH_ALL, CATCH_ALL)).toBe(1.0);
-  });
 });
 
-/* -- fit_test.go:85  TestDimFitTitleFitGraded ----------------------------- */
+/* -- fit_test.go:75  TestDimFitTitleFitGraded ----------------------------- */
 
-describe('go: TestDimFitTitleFitGraded (fit_test.go:85)', () => {
+describe('go: TestDimFitTitleFitGraded (fit_test.go:75)', () => {
   const grades: Array<[cat: string, want: number]> = [
     ['Perfect', 1.0],
     ['Strong', 0.75],
@@ -128,86 +115,58 @@ describe('go: TestDimFitTitleFitGraded (fit_test.go:85)', () => {
   });
 });
 
-/* -- fit_test.go:103  TestWorkedExample_TrueFit975 ------------------------ */
+/* -- fit_test.go:93  TestWorkedExample_TrueFit425 ------------------------- */
 
-describe('go: TestWorkedExample_TrueFit975 (fit_test.go:103)', () => {
-  // Sandbox / REFACTOR_PLAN worked example -> 9.75 / 12.
+describe('go: TestWorkedExample_TrueFit425 (fit_test.go:93)', () => {
   const profile: IdealProfile = {
     LENGTH: 'Medium',
     TOPIC: 'Work',
-    HUMOR_STYLE: 'Observational',
     COMPLEXITY: 'Moderate',
-    EDGINESS: 'Clean',
-    STRUCTURE: 'Setup–punchline',
-    WORDPLAY: 'Light',
-    FRESHNESS: 'Timeless',
-    SETUP_PAYOFF: 'Balanced',
-    CLARITY: 'Crystal clear',
-    ENERGY: 'Conversational',
+    WORDPLAY: 'Medium',
+    TIMELINESS: 'Timeless',
   };
   const classification: Classification = {
-    LENGTH: 'Medium',                 // 1.0 exact
-    TOPIC: 'Work',                    // 1.0 match
-    HUMOR_STYLE: 'Observational',     // 1.0 match
-    COMPLEXITY: 'Thoughtful',         // 0.5 adjacent
-    EDGINESS: 'Clean',                // 1.0 match
-    STRUCTURE: 'Setup–punchline',     // 1.0 match
-    WORDPLAY: 'Moderate',             // 0.5 adjacent
-    FRESHNESS: 'Slightly current',    // 0.5 adjacent
-    SETUP_PAYOFF: 'Balanced',         // 1.0 exact
-    CLARITY: 'Mostly clear',          // 0.5 adjacent
-    ENERGY: 'Conversational',         // 1.0 exact
-    TITLE_FIT: 'Strong',              // 0.75 graded
+    LENGTH: 'Medium',         // 1.0 exact
+    TOPIC: 'Work',            // 1.0 match
+    COMPLEXITY: 'Thoughtful', // 0.5 adjacent
+    WORDPLAY: 'Heavy',        // 0.5 adjacent
+    TIMELINESS: 'Moderate',   // 0.5 adjacent
+    TITLE_FIT: 'Strong',      // 0.75 graded
   };
 
   const wantDims: Array<[dim: string, want: number]> = [
-    ['LENGTH', 1.0], ['TOPIC', 1.0], ['HUMOR_STYLE', 1.0],
-    ['COMPLEXITY', 0.5], ['EDGINESS', 1.0], ['STRUCTURE', 1.0],
-    ['WORDPLAY', 0.5], ['FRESHNESS', 0.5], ['SETUP_PAYOFF', 1.0],
-    ['CLARITY', 0.5], ['ENERGY', 1.0], ['TITLE_FIT', 0.75],
+    ['LENGTH', 1.0], ['TOPIC', 1.0], ['COMPLEXITY', 0.5],
+    ['WORDPLAY', 0.5], ['TIMELINESS', 0.5], ['TITLE_FIT', 0.75],
   ];
 
   it.each(wantDims)('dim_fit[%s] = %d', (dim, want) => {
     expect(dimFit(dim, profile[dim] ?? '', classification[dim])).toBe(want);
   });
 
-  it('TrueFit = 9.75', () => {
+  it('TrueFit = 4.25', () => {
     // Go: math.Abs(got-want) > 1e-9
-    expect(trueFit(classification, profile)).toBeCloseTo(9.75, 9);
+    expect(trueFit(classification, profile)).toBeCloseTo(4.25, 9);
   });
 });
 
-/* -- fit_test.go:154  TestOppositeJoke_NearZero --------------------------- */
+/* -- fit_test.go:129  TestOppositeJoke_Zero ------------------------------- */
 
-describe('go: TestOppositeJoke_NearZero (fit_test.go:154)', () => {
-  // Ideal at one extreme of each ordinal so an opposite can land at distance >=2
-  // (Length only has 3 buckets — Short<->Long is the only zero-scoring pair).
+describe('go: TestOppositeJoke_Zero (fit_test.go:129)', () => {
+  // Ideal at one end of each ordered scale so the opposite end scores 0.
   const profile: IdealProfile = {
     LENGTH: 'Short',
     TOPIC: 'Work',
-    HUMOR_STYLE: 'Observational',
     COMPLEXITY: 'Expert',
-    EDGINESS: 'Clean',
-    STRUCTURE: 'Setup–punchline',
     WORDPLAY: 'None',
-    FRESHNESS: 'Timeless',
-    SETUP_PAYOFF: 'Immediate',
-    CLARITY: 'Crystal clear',
-    ENERGY: 'Deadpan',
+    TIMELINESS: 'Timeless',
   };
   const classification: Classification = {
-    LENGTH: 'Long',                 // Short<->Long -> 0
-    TOPIC: 'Politics',              // categorical miss -> 0
-    HUMOR_STYLE: CATCH_ALL,         // catch-all -> 0
-    COMPLEXITY: 'Very simple',      // Expert<->Very simple -> 0
-    EDGINESS: 'Slightly edgy',      // categorical miss -> 0
-    STRUCTURE: 'List/build-up',     // categorical miss -> 0
-    WORDPLAY: 'Heavy',              // None<->Heavy -> 0
-    FRESHNESS: 'Time-sensitive',    // Timeless<->Time-sensitive -> 0
-    SETUP_PAYOFF: 'Very long build',// Immediate<->Very long -> 0
-    CLARITY: 'Reinterpretation',    // Crystal clear<->Reinterpretation -> 0
-    ENERGY: CATCH_ALL,              // catch-all -> 0
-    TITLE_FIT: 'Mismatch',          // graded 0
+    LENGTH: 'Long',               // Short<->Long -> 0
+    TOPIC: 'Politics',            // categorical miss -> 0
+    COMPLEXITY: 'Simple',         // Expert<->Simple -> 0
+    WORDPLAY: 'Heavy',            // None<->Heavy -> 0
+    TIMELINESS: 'Current events', // Timeless<->Current events -> 0
+    TITLE_FIT: 'Mismatch',        // graded 0
   };
 
   it('opposite TrueFit = 0', () => {
@@ -215,39 +174,20 @@ describe('go: TestOppositeJoke_NearZero (fit_test.go:154)', () => {
   });
 });
 
-/* -- fit_test.go:192  TestPerfectMatch_TrueFit12 -------------------------- */
+/* -- fit_test.go:153  TestPerfectMatch_TrueFit6 --------------------------- */
 
-describe('go: TestPerfectMatch_TrueFit12 (fit_test.go:192)', () => {
+describe('go: TestPerfectMatch_TrueFit6 (fit_test.go:153)', () => {
   const profile: IdealProfile = {
     LENGTH: 'Medium',
     TOPIC: 'Work',
-    HUMOR_STYLE: 'Observational',
     COMPLEXITY: 'Moderate',
-    EDGINESS: 'Clean',
-    STRUCTURE: 'Setup–punchline',
-    WORDPLAY: 'Light',
-    FRESHNESS: 'Timeless',
-    SETUP_PAYOFF: 'Balanced',
-    CLARITY: 'Crystal clear',
-    ENERGY: 'Conversational',
+    WORDPLAY: 'Medium',
+    TIMELINESS: 'Timeless',
   };
-  const classification: Classification = {
-    LENGTH: 'Medium',
-    TOPIC: 'Work',
-    HUMOR_STYLE: 'Observational',
-    COMPLEXITY: 'Moderate',
-    EDGINESS: 'Clean',
-    STRUCTURE: 'Setup–punchline',
-    WORDPLAY: 'Light',
-    FRESHNESS: 'Timeless',
-    SETUP_PAYOFF: 'Balanced',
-    CLARITY: 'Crystal clear',
-    ENERGY: 'Conversational',
-    TITLE_FIT: 'Perfect',
-  };
+  const classification: Classification = { ...profile, TITLE_FIT: 'Perfect' };
 
-  it('perfect TrueFit = 12.0', () => {
-    expect(trueFit(classification, profile)).toBe(12.0);
+  it('perfect TrueFit = 6.0', () => {
+    expect(trueFit(classification, profile)).toBe(6.0);
   });
 });
 
@@ -294,8 +234,8 @@ describe('go: TestClassifyLength (length_test.go:29)', () => {
 /* -- dimensions_test.go:9  TestIdealDimensions_ExcludesTitleFit ----------- */
 
 describe('go: TestIdealDimensions_ExcludesTitleFit (dimensions_test.go:9)', () => {
-  it('IdealDimensions len = 11', () => {
-    expect(IDEAL_DIMENSIONS.length).toBe(11);
+  it('IdealDimensions len = 5', () => {
+    expect(IDEAL_DIMENSIONS.length).toBe(5);
   });
 
   it('Title Fit must not appear in IdealDimensions', () => {
@@ -326,44 +266,41 @@ describe('go: TestIsValidCategory (dimensions_test.go:25)', () => {
     expect(isValidCategory('TOPIC', 'Workplace')).toBe(false);
   });
 
-  it('Setup–punchline should be valid (en-dash)', () => {
-    expect(isValidCategory('STRUCTURE', 'Setup–punchline')).toBe(true);
+  it('Current events should be valid for Timeliness', () => {
+    expect(isValidCategory('TIMELINESS', 'Current events')).toBe(true);
   });
 
-  it('None of the above should be valid for Humor Style', () => {
-    expect(isValidCategory('HUMOR_STYLE', CATCH_ALL)).toBe(true);
+  it('Very simple was dropped from Complexity', () => {
+    expect(isValidCategory('COMPLEXITY', 'Very simple')).toBe(false);
+  });
+
+  it('Light was dropped from Wordplay', () => {
+    expect(isValidCategory('WORDPLAY', 'Light')).toBe(false);
   });
 });
 
-/* -- dimensions_test.go:41  TestValidateIdealProfile ---------------------- */
+/* -- dimensions_test.go:44  TestValidateIdealProfile ---------------------- */
 
-/* The four error paths are not portable (see the header). What is portable is
-   the `good` profile the Go test declares valid — it is byte-for-byte the
-   profile our picker ships as its default, so the same catalog rules that let
-   Go accept it must hold here. */
+/* The error paths are not portable (see the header). What is portable is the
+   `good` profile the Go test declares valid — it is the profile our picker
+   ships as its default, so the same catalog rules that let Go accept it must
+   hold here. */
 
-describe('go: TestValidateIdealProfile — the `good` profile (dimensions_test.go:41)', () => {
+describe('go: TestValidateIdealProfile — the `good` profile (dimensions_test.go:44)', () => {
   const good: IdealProfile = {
     LENGTH: 'Medium',
     TOPIC: 'Work',
-    HUMOR_STYLE: 'Observational',
     COMPLEXITY: 'Moderate',
-    EDGINESS: 'Clean',
-    STRUCTURE: 'Setup–punchline',
-    WORDPLAY: 'Light',
-    FRESHNESS: 'Timeless',
-    SETUP_PAYOFF: 'Balanced',
-    CLARITY: 'Crystal clear',
-    ENERGY: 'Conversational',
+    WORDPLAY: 'Medium',
+    TIMELINESS: 'Timeless',
   };
 
-  it('covers exactly the 11 ideal dimensions, Title Fit excluded', () => {
+  it('covers exactly the five ideal dimensions, Title Fit excluded', () => {
     expect(Object.keys(good).sort()).toEqual(IDEAL_DIMENSIONS.map(d => d.id).sort());
   });
 
-  it.each(Object.entries(good))('%s: %j is an allowed category and not the catch-all', (dim, cat) => {
+  it.each(Object.entries(good))('%s: %j is an allowed category', (dim, cat) => {
     expect(isValidCategory(dim, cat)).toBe(true);
-    expect(cat).not.toBe(CATCH_ALL);
   });
 
   it('is the profile our picker defaults to', () => {
@@ -371,11 +308,11 @@ describe('go: TestValidateIdealProfile — the `good` profile (dimensions_test.g
   });
 });
 
-/* -- dimensions_test.go:84  TestAllDimensionsHaveSpecs -------------------- */
+/* -- dimensions_test.go:81  TestAllDimensionsHaveSpecs -------------------- */
 
-describe('go: TestAllDimensionsHaveSpecs (dimensions_test.go:84)', () => {
-  it('AllDimensions len = 12', () => {
-    expect(DIMENSIONS.length).toBe(12);
+describe('go: TestAllDimensionsHaveSpecs (dimensions_test.go:81)', () => {
+  it('AllDimensions len = 6', () => {
+    expect(DIMENSIONS.length).toBe(6);
   });
 
   it.each(DIMENSIONS.map(d => d.id))('%s has a spec, non-empty Categories, and a matching key', id => {
@@ -390,15 +327,15 @@ describe('go: TestAllDimensionsHaveSpecs (dimensions_test.go:84)', () => {
  *
  * Everything above is the backend's own assertions. This last block is ours,
  * and it exists because the dimension vocabulary now has THREE copies that
- * must agree: the Go enum (core/domain/enums.go:76-103), the DIMENSIONS
+ * must agree: the Go enum (core/domain/enums.go), the DIMENSIONS
  * catalog below it, and the `Dimension` union that types/api.ts re-exports and
  * sends in `ideal_profile` payloads.
  *
  * The union is the copy a test cannot see directly, and the drift that matters
  * is silent: `IdealDimension = Exclude<Dimension, 'TITLE_FIT'>` quietly becomes
  * a no-op if TITLE_FIT is ever renamed out of `Dimension`, widening the ideal
- * profile back to all 12 and re-admitting the one dimension the backend 400s
- * on (scoring.ValidateIdealProfile, dimensions.go:201-205).
+ * profile back to all six and re-admitting the one dimension the backend 400s
+ * on (scoring.ValidateIdealProfile).
  *
  * The two Record<> literals below are the bridge: they are exhaustive over the
  * union at COMPILE time (a renamed member makes them fail to type-check), and
@@ -410,16 +347,12 @@ describe('local: dimension union <-> catalog linkage', () => {
   // Exhaustive over Dimension: TS requires every member as a key, and rejects
   // any key that is not one. Renaming a union member breaks this literal.
   const DIMENSION_MEMBERS: Record<Dimension, true> = {
-    LENGTH: true, TOPIC: true, HUMOR_STYLE: true, COMPLEXITY: true,
-    EDGINESS: true, STRUCTURE: true, WORDPLAY: true, FRESHNESS: true,
-    SETUP_PAYOFF: true, CLARITY: true, ENERGY: true, TITLE_FIT: true,
+    LENGTH: true, TOPIC: true, COMPLEXITY: true, WORDPLAY: true, TIMELINESS: true, TITLE_FIT: true,
   };
 
-  // Exhaustive over IdealDimension — the 11 an ideal_profile must cover.
+  // Exhaustive over IdealDimension — the five an ideal_profile must cover.
   const IDEAL_MEMBERS: Record<IdealDimension, true> = {
-    LENGTH: true, TOPIC: true, HUMOR_STYLE: true, COMPLEXITY: true,
-    EDGINESS: true, STRUCTURE: true, WORDPLAY: true, FRESHNESS: true,
-    SETUP_PAYOFF: true, CLARITY: true, ENERGY: true,
+    LENGTH: true, TOPIC: true, COMPLEXITY: true, WORDPLAY: true, TIMELINESS: true,
   };
 
   it('every member of the Dimension union appears in DIMENSIONS', () => {

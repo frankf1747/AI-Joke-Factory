@@ -31,7 +31,7 @@ import { dimById } from '../config/dimensions';
 import type { TeamFeedbackResponse } from '../types/api';
 
 export interface FeedbackDim {
-  /** The backend enum id, e.g. 'HUMOR_STYLE'. */
+  /** The backend enum id, e.g. 'WORDPLAY'. */
   id: string;
   /** Display label from the dimension catalog, falling back to the raw id so a
       dimension added upstream renders as itself rather than vanishing. */
@@ -47,10 +47,7 @@ export const DIRECTION_WORDS: Record<string, { LOWER: string; HIGHER: string }> 
   LENGTH: { LOWER: 'shorter', HIGHER: 'longer' },
   COMPLEXITY: { LOWER: 'simpler', HIGHER: 'more complex' },
   WORDPLAY: { LOWER: 'less wordplay', HIGHER: 'more wordplay' },
-  FRESHNESS: { LOWER: 'more timeless', HIGHER: 'more topical' },
-  SETUP_PAYOFF: { LOWER: 'quicker payoff', HIGHER: 'longer build-up' },
-  CLARITY: { LOWER: 'clearer', HIGHER: 'less obvious' },
-  ENERGY: { LOWER: 'calmer', HIGHER: 'more energy' },
+  TIMELINESS: { LOWER: 'more topical', HIGHER: 'more timeless' },
 };
 
 /** "Length: shorter", or just the label when there is no direction. */

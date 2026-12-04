@@ -20,7 +20,7 @@ const fixtures = JSON.parse(readFileSync(new URL('./fit-fixtures.json', import.m
 };
 
 describe('shared fit fixtures', () => {
-  it('lists every one of the 12 dimensions in each case', () => {
+  it('lists every one of the six dimensions in each case', () => {
     expect(fixtures.cases.length).toBeGreaterThanOrEqual(6);
     for (const c of fixtures.cases) {
       expect(Object.keys(c.dim_fit).sort()).toEqual(DIMENSIONS.map(d => d.id).sort());

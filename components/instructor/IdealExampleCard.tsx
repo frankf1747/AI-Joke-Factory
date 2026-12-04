@@ -8,6 +8,7 @@
 import React, { useEffect, useState } from 'react';
 import { instructorService } from '../../services/instructorService';
 import type { ApiIdealExample, RoundId, RoundStatus } from '../../types';
+import { MAX_FIT } from '../../config/dimensions';
 
 /** How often the card asks again while the example is being written. */
 export const IDEAL_EXAMPLE_POLL_MS = 5000;
@@ -92,7 +93,7 @@ export const IdealExampleCard: React.FC<{ roundId: RoundId | null; status: Round
           <p className="joke-font mt-1 text-[15px] leading-relaxed" style={{ color: 'var(--ink)' }}>{view.text}</p>
           {view.fitText !== null && (
             <p className="mt-2 text-[13px]" style={{ color: 'var(--ink-3)' }}>
-              The grader scores it <b className="font-mono font-semibold" style={{ color: 'var(--ink)' }}>{view.fitText} of 12</b> against these settings.
+              The grader scores it <b className="font-mono font-semibold" style={{ color: 'var(--ink)' }}>{view.fitText} of {MAX_FIT}</b> against these settings.
             </p>
           )}
         </>

@@ -245,7 +245,7 @@ describe('pilot settings', () => {
   it('scales storage and hosting by the bot speed, never shipping, with batch 5 then up to 10', () => {
     const t = parseTuning({});
     expect(pilotConfig(t, 10, 1)).toEqual({
-      market_mode: 'LEAN', arrival_window_seconds: 90, wip_limit: 0, batch_size: 5,
+      market_mode: 'LEAN', arrival_window_seconds: 90, customers_per_minute_per_team: 0, wip_limit: 0, batch_size: 5,
       shipping_fee_small: 1, shipping_fee_standard: 2, shipping_fee_large: 3,
       storage_fee_per_joke_minute: 0.5, hosting_fee_per_joke_minute: 0.5,
     });

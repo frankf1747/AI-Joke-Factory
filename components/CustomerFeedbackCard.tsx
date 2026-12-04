@@ -102,12 +102,12 @@ export const CustomerFeedbackCardView: React.FC<CustomerFeedbackCardViewProps> =
   );
 };
 
-/** The 12 criteria, static: the 11 matched ones in three columns, then Title Fit
+/** The six criteria, static: the five matched ones in three columns, then Title Fit
     set apart, because the title Marketing writes decides it. No tallies here. */
 export const WhatCustomersJudge: React.FC = () => (
   <Card
     title="What customers judge"
-    subtitle="12 criteria. Pop out the feedback to see which ones keep landing or missing."
+    subtitle="6 criteria. Pop out the feedback to see which ones keep landing or missing."
   >
     <ul className="grid grid-cols-3 gap-x-3 gap-y-0.5 text-[13.5px]" style={{ color: 'var(--ink-2)' }}>
       {DIMENSIONS.filter(d => d.hasIdeal).map(d => <li key={d.id} className="py-[3px]">{d.label}</li>)}

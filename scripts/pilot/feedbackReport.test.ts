@@ -37,7 +37,7 @@ describe('classTeams', () => {
 describe('pilotConfig', () => {
   it('charges the two costs only: listing unscaled, hosting × speed; batches of 5, then up to 10', () => {
     expect(pilotConfig({ listing: 0.25, hosting: 0.05 }, 10, 90, 1)).toEqual({
-      market_mode: 'LEAN', arrival_window_seconds: 90, wip_limit: 0, batch_size: 5,
+      market_mode: 'LEAN', arrival_window_seconds: 90, customers_per_minute_per_team: 0, wip_limit: 0, batch_size: 5,
       cost_of_publishing: 0.25, cost_of_discard: 0, hosting_fee_per_joke_minute: 0.5,
       shipping_fee_small: 0, shipping_fee_standard: 0, shipping_fee_large: 0, storage_fee_per_joke_minute: 0,
     });
@@ -47,7 +47,7 @@ describe('pilotConfig', () => {
 
 describe('batchFits', () => {
   const good = corpus.jokes.find(j => traitFit(j, DEFAULT_IDEAL_PROFILE) >= CUSTOMERS_BAR)!;
-  const bad = corpus.jokes.find(j => traitFit(j, DEFAULT_IDEAL_PROFILE) < 6)!;
+  const bad = corpus.jokes.find(j => traitFit(j, DEFAULT_IDEAL_PROFILE) < 3)!;
   it('scores each batch\'s released corpus jokes in send order, and marks the batches that clear the bar', () => {
     const fits = batchFits([
       { batch_id: 9, submitted_at: '2026-11-10T10:02:00Z', jokes: [{ joke_text: good.text, publish_status: 'PUBLISHED' }, { joke_text: bad.text, publish_status: 'PUBLISHED' }] },
@@ -397,7 +397,7 @@ describe('teamProblems', () => {
 
 describe('the trait-classifier sanity check', () => {
   const good = corpus.jokes.find(j => traitFit(j, DEFAULT_IDEAL_PROFILE) >= CUSTOMERS_BAR)!;
-  const bad = corpus.jokes.find(j => traitFit(j, DEFAULT_IDEAL_PROFILE) < 6)!;
+  const bad = corpus.jokes.find(j => traitFit(j, DEFAULT_IDEAL_PROFILE) < 3)!;
   const batchOf = (id: number, jokes: Array<{ text: string; sold: boolean; status?: string }>) => ({
     batch_id: id, submitted_at: '2026-11-10T10:00:00Z',
     jokes: jokes.map(j => ({ joke_text: j.text, publish_status: j.status ?? 'PUBLISHED', first_sold_at: j.sold ? '2026-11-10T10:00:30Z' : null })),

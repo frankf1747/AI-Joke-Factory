@@ -161,7 +161,7 @@
 
 import type { Dimension, IdealDimension } from '../config/dimensions';
 
-/* The 12 dimension ids and the 11 that take an instructor ideal. Declared in
+/* The six dimension ids and the five that take an instructor ideal. Declared in
    config/dimensions.ts — the Phase-1 mirror of core/domain/scoring — rather
    than duplicated here, so the wire types and the scoring catalog cannot drift
    apart. Re-exported so consumers of this module get them without a second
@@ -343,6 +343,13 @@ export interface PublicRound {
   hosting_fee_per_joke_minute?: number;
   /** Customers per team (0 = fixed customer_count). Absent on a backend that predates it. */
   customers_per_team?: number;
+  /** Steady arrivals: customers per staffed team arriving every minute until the
+      round ends (0 = the arrival window). Absent on a backend that predates it. */
+  customers_per_minute_per_team?: number;
+  /** Staffed teams the arrival rate was sized for at start (0 before the start). */
+  market_teams?: number;
+  /** Each team's cash at the start of the round; balance = this + profit. */
+  starting_balance?: number;
 }
 
 /**
@@ -558,6 +565,8 @@ export interface TeamSummaryResponse {
   rank: number;
   points: number;
   profit: number;
+  /** starting_balance + profit. Absent on a backend that predates it. */
+  balance?: number;
   total_sales: number;
   performance_label: string;
   unsold_jokes: number;
@@ -603,8 +612,8 @@ export interface TeamSummaryResponse {
  * pointer), and both dimension arrays are always allocated
  * (core/usecase/feedback.go:83-84), so they are [] and never null.
  *
- * The arrays carry string(domain.Dimension) enum ids — 'HUMOR_STYLE', not the
- * label 'Humor Style' (core/usecase/feedback.go:127-132).
+ * The arrays carry string(domain.Dimension) enum ids — 'TIMELINESS', not the
+ * label 'Timeliness' (core/usecase/feedback.go). One landed and two missed.
  */
 export interface FeedbackJoke {
   joke_id: number;
@@ -983,6 +992,10 @@ export interface ConfigRequest {
   preference_base?: number;
   /** Integer 0-1000 (else 400 VALIDATION_ERROR); locked once the round starts. */
   customers_per_team?: number;
+  /** 0-60 customers per staffed team per minute (0 = the arrival window); locked once the round starts. */
+  customers_per_minute_per_team?: number;
+  /** >= 0, each team's cash at the start; locked once the round starts. */
+  starting_balance?: number;
   /** Lean fees: each >= 0, and shipping small <= standard <= large, or 400 on the field. Locked once the round starts. */
   shipping_fee_small?: number;
   shipping_fee_standard?: number;
@@ -1042,6 +1055,8 @@ export interface TeamStats {
   total_jokes: number;
   unsold_jokes: number;
   profit: number;
+  /** starting_balance + profit. Absent on a backend that predates it. */
+  balance?: number;
   /** Lean market mode only (newer backends): absent for CLASSIC rounds. */
   lean?: LeanTeamStats;
 }
@@ -1122,9 +1137,13 @@ export interface LeanIdleSample {
 export interface LeanChartsBatch {
   seq: number;
   sent_s: number;
+  /** Seconds from the start to Marketing's decision; null while it waits. Absent on an older backend. */
+  processed_s?: number | null;
   /** Joke rows, or the round's batch_size while Marketing has not split it. */
   jokes: number;
   published: number;
+  /** Jokes Marketing discarded. Absent on an older backend. */
+  discarded?: number;
   sold: number;
   /** Seconds from sending to the first sale; null while none of its jokes sold. */
   first_sale_s: number | null;
