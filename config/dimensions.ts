@@ -1,5 +1,5 @@
 /* ============================================================================
-   The 12-dimension joke rubric.
+   The six-dimension joke rubric.
 
    This module is a direct mirror of the Go backend's scoring package:
      jokefactory_be/src/core/domain/scoring/{dimensions,fit,length}.go
@@ -15,9 +15,9 @@
 export type ScoringType = 'ordinal' | 'categorical' | 'graded';
 
 /**
- * The 12 dimension ids, mirroring domain.Dimension
- * (core/domain/enums.go:76-103). This module owns the vocabulary; types/api.ts
- * imports this union rather than keeping a second copy of the same 12 strings.
+ * The six dimension ids, mirroring domain.Dimension (core/domain/enums.go).
+ * This module owns the vocabulary; types/api.ts imports this union rather than
+ * keeping a second copy of the same strings.
  *
  * DIMENSIONS below is typed by it, so adding, renaming or dropping a member
  * here without updating the catalog is a compile error — and
@@ -27,33 +27,23 @@ export type ScoringType = 'ordinal' | 'categorical' | 'graded';
 export type Dimension =
   | 'LENGTH'
   | 'TOPIC'
-  | 'HUMOR_STYLE'
   | 'COMPLEXITY'
-  | 'EDGINESS'
-  | 'STRUCTURE'
   | 'WORDPLAY'
-  | 'FRESHNESS'
-  | 'SETUP_PAYOFF'
-  | 'CLARITY'
-  | 'ENERGY'
+  | 'TIMELINESS'
   | 'TITLE_FIT';
 
 /**
- * The 11 dimensions an instructor picks an ideal category for.
+ * The five dimensions an instructor picks an ideal category for.
  *
  * TITLE_FIT is excluded because it is self-scoring — it grades how well a
  * title matches its own joke, so there is no class-wide ideal to compare
- * against. It is the only spec with HasIdeal:false
- * (core/domain/scoring/dimensions.go:133-138).
+ * against. It is the only spec with HasIdeal:false (core/domain/scoring/dimensions.go).
  *
  * This is the type an `ideal_profile` payload must satisfy: the backend's
- * scoring.ValidateIdealProfile demands a category for every one of the 11 and
- * rejects TITLE_FIT outright (dimensions.go:182-207).
+ * scoring.ValidateIdealProfile demands a category for every one of the five and
+ * rejects TITLE_FIT outright.
  */
 export type IdealDimension = Exclude<Dimension, 'TITLE_FIT'>;
-
-/** The classifier's escape hatch when a joke fits no listed category. */
-export const CATCH_ALL = 'None of the above';
 
 export interface DimensionSpec {
   /** Backend enum value, e.g. 'HUMOR_STYLE'. */
@@ -85,67 +75,31 @@ export const DIMENSIONS: DimensionSpec[] = [
     hasIdeal: true, defaultIdeal: 'Work',
   },
   {
-    id: 'HUMOR_STYLE', label: 'Humor Style', scoring: 'categorical', classifiedBy: 'llm',
-    categories: [
-      'Pun', 'Observational', 'Irony', 'Absurdity', 'Exaggeration',
-      'Self-deprecating', 'Anti-joke', 'Callback', CATCH_ALL,
-    ],
-    hasIdeal: true, defaultIdeal: 'Observational',
-  },
-  {
     id: 'COMPLEXITY', label: 'Complexity', scoring: 'ordinal', classifiedBy: 'llm',
-    categories: ['Very simple', 'Simple', 'Moderate', 'Thoughtful', 'Expert'],
+    categories: ['Simple', 'Moderate', 'Thoughtful', 'Expert'],
     hasIdeal: true, defaultIdeal: 'Moderate',
   },
   {
-    id: 'EDGINESS', label: 'Edginess', scoring: 'categorical', classifiedBy: 'llm',
-    categories: ['Clean', 'Slightly edgy', CATCH_ALL],
-    hasIdeal: true, defaultIdeal: 'Clean',
-  },
-  {
-    id: 'STRUCTURE', label: 'Structure', scoring: 'categorical', classifiedBy: 'llm',
-    categories: [
-      'One-liner', 'Setup–punchline', 'Question–answer', 'Short story',
-      'Dialogue/conversation', 'List/build-up', CATCH_ALL,
-    ],
-    hasIdeal: true, defaultIdeal: 'Setup–punchline',
-  },
-  {
     id: 'WORDPLAY', label: 'Wordplay', scoring: 'ordinal', classifiedBy: 'llm',
-    categories: ['None', 'Light', 'Moderate', 'Heavy'],
-    hasIdeal: true, defaultIdeal: 'Light',
+    categories: ['None', 'Medium', 'Heavy'],
+    hasIdeal: true, defaultIdeal: 'Medium',
   },
   {
-    id: 'FRESHNESS', label: 'Freshness', scoring: 'ordinal', classifiedBy: 'llm',
-    categories: ['Timeless', 'Slightly current', 'Current', 'Very topical', 'Time-sensitive'],
+    id: 'TIMELINESS', label: 'Timeliness', scoring: 'ordinal', classifiedBy: 'llm',
+    categories: ['Current events', 'Moderate', 'Timeless'],
     hasIdeal: true, defaultIdeal: 'Timeless',
-  },
-  {
-    id: 'SETUP_PAYOFF', label: 'Setup→Payoff', scoring: 'ordinal', classifiedBy: 'llm',
-    categories: ['Immediate', 'Quick', 'Balanced', 'Long', 'Very long build'],
-    hasIdeal: true, defaultIdeal: 'Balanced',
-  },
-  {
-    id: 'CLARITY', label: 'Clarity', scoring: 'ordinal', classifiedBy: 'llm',
-    categories: ['Crystal clear', 'Mostly clear', 'Slightly ambiguous', 'Ambiguous', 'Reinterpretation'],
-    hasIdeal: true, defaultIdeal: 'Crystal clear',
-  },
-  {
-    id: 'ENERGY', label: 'Energy', scoring: 'ordinal', classifiedBy: 'llm',
-    categories: ['Deadpan', 'Low', 'Conversational', 'Animated', 'High-energy', CATCH_ALL],
-    hasIdeal: true, defaultIdeal: 'Conversational',
   },
   {
     id: 'TITLE_FIT', label: 'Title Fit', scoring: 'graded', classifiedBy: 'llm',
     categories: ['Perfect', 'Strong', 'Moderate', 'Weak', 'Mismatch'],
     hasIdeal: false,
   },
-];
+]
 
-/** Every dimension contributes to true_fit, so the ceiling is 12. */
+/** Every dimension contributes to true_fit, so the ceiling is 6. */
 export const MAX_FIT = DIMENSIONS.length;
 
-/** The 11 the instructor picks an ideal for. Title Fit is graded intrinsically. */
+/** The five the instructor picks an ideal for. Title Fit is graded intrinsically. */
 export const IDEAL_DIMENSIONS: DimensionSpec[] = DIMENSIONS.filter(d => d.hasIdeal);
 
 /* Keyed by plain string, not Dimension, so dimById/categoryIndex can keep
@@ -162,10 +116,6 @@ export function categoryIndex(dimId: string, category: string): number {
   return byId.get(dimId)?.categories.indexOf(category) ?? -1;
 }
 
-export function isCatchAll(category: string): boolean {
-  return category === CATCH_ALL;
-}
-
 /**
  * The sandbox's starting profile — a sensible default for any picker, and the
  * payload the instructor config path actually sends.
@@ -175,7 +125,7 @@ export function isCatchAll(category: string): boolean {
  * which silently satisfies any required key set.
  *
  * The cast is load-bearing and deliberate: this is built by filtering
- * DIMENSIONS at runtime, and no compiler can prove a filter yields all 11
+ * DIMENSIONS at runtime, and no compiler can prove a filter yields all five
  * keys. dimensions.backend-parity.test.ts asserts the constructed key set
  * against IdealDimension, which is what actually holds this honest.
  */
@@ -199,9 +149,6 @@ export const TITLE_FIT_GRADES: Record<string, number> = {
  *                 two steps off is worth exactly as much as being wrong.
  *   categorical → 1 on an exact match, else 0.
  *   graded      → Title Fit's own scale; the ideal is ignored.
- *
- * The catch-all short-circuits ordinal adjacency: "None of the above" is not
- * near anything, so it only ever matches itself.
  *
  * Unknown dimensions, unknown categories and empty strings score 0 rather than
  * throwing — a mis-classified joke should cost points, not crash the page.
@@ -234,11 +181,6 @@ function categoricalFit(ideal: string, joke: string): number {
 
 function ordinalFit(spec: DimensionSpec, ideal: string, joke: string): number {
   if (!joke || !ideal) return 0;
-
-  // "None of the above" is not near anything — it only matches itself.
-  if (isCatchAll(joke) || isCatchAll(ideal)) {
-    return joke === ideal ? 1 : 0;
-  }
 
   const ji = spec.categories.indexOf(joke);
   const ii = spec.categories.indexOf(ideal);
@@ -301,8 +243,8 @@ export function dimRows(classification: Classification, profile: IdealProfile): 
 }
 
 /**
- * Sum of dim_fit across all 12 dimensions — the number the market buys on.
- * Range [0, 12]. Rounded to 2dp so a run of 0.5s doesn't drift in float.
+ * Sum of dim_fit across all six dimensions — the number the market buys on.
+ * Range [0, 6]. Rounded to 2dp so a run of 0.5s doesn't drift in float.
  * Mirrors scoring.TrueFit.
  */
 export function trueFit(classification: Classification, profile: IdealProfile): number {

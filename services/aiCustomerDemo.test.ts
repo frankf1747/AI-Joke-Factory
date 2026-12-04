@@ -15,7 +15,7 @@ import { DEFAULT_IDEAL_PROFILE, DIMENSIONS, trueFit } from '../config/dimensions
 
 const CFG: EngineConfig = { ...DEMO_CONFIG };
 
-/** A joke that matches the ideal on all 11 ideal-bearing dims and nails its title. */
+/** A joke that matches the ideal on all five ideal-bearing dims and nails its title. */
 const mk = (id: string, overrides: Record<string, string> = {}): DemoJoke => ({
   id,
   title: `Joke ${id}`,
@@ -28,45 +28,39 @@ const worst = () =>
   mk('W', {
     LENGTH: 'Long',
     TOPIC: 'Technology',
-    HUMOR_STYLE: 'Absurdity',
     COMPLEXITY: 'Expert',
-    EDGINESS: 'Slightly edgy',
-    STRUCTURE: 'Short story',
     WORDPLAY: 'None',
-    FRESHNESS: 'Time-sensitive',
-    SETUP_PAYOFF: 'Very long build',
-    CLARITY: 'Reinterpretation',
-    ENERGY: 'High-energy',
+    TIMELINESS: 'Current events',
     TITLE_FIT: 'Mismatch',
   });
 
-describe('scoreJoke — true_fit is a SUM over all 12 dims', () => {
+describe('scoreJoke — true_fit is a SUM over all six dims', () => {
   it('the ideal joke scores the maximum', () => {
     const s = scoreJoke(mk('ideal'), CFG);
     expect(s.trueFit).toBeCloseTo(MAX_FIT, 6);
-    expect(s.maxFit).toBe(12); // every dimension is scored — no placeholders
+    expect(s.maxFit).toBe(6); // every dimension is scored — no placeholders
   });
 
   it('the worst joke scores near zero and lands far below τ', () => {
     const f = scoreJoke(worst(), CFG).trueFit;
-    // Only LENGTH (Long↔Medium) and WORDPLAY (None↔Light) are one step away, so
+    // Only LENGTH (Long↔Medium) and WORDPLAY (None↔Medium) are one step away, so
     // they keep half credit each. Everything else is two-plus steps off, or a
     // categorical miss, and the 3-tier rule pays those exactly 0.
     expect(f).toBeCloseTo(1, 6);
     expect(f).toBeLessThan(CFG.tau - CFG.jitter);
   });
 
-  it('lists all 12 dims and counts every one of them in the sum', () => {
+  it('lists all six dims and counts every one of them in the sum', () => {
     const s = scoreJoke(mk('x'), CFG);
-    expect(s.dims).toHaveLength(12);
+    expect(s.dims).toHaveLength(6);
     expect(s.dims.reduce((a, d) => a + d.fit, 0)).toBeCloseTo(s.trueFit, 6);
-    expect(s.passedCount + s.failedCount).toBe(12);
+    expect(s.passedCount + s.failedCount).toBe(6);
   });
 
-  it('only Length is rule-scored; the other 11 need the LLM', () => {
+  it('only Length is rule-scored; the other five need the LLM', () => {
     const s = scoreJoke(mk('x'), CFG);
     expect(s.dims.filter(d => d.source === 'rule').map(d => d.id)).toEqual(['LENGTH']);
-    expect(s.dims.filter(d => d.source === 'llm')).toHaveLength(11);
+    expect(s.dims.filter(d => d.source === 'llm')).toHaveLength(5);
   });
 });
 
@@ -152,22 +146,22 @@ describe('buyFraction — share of a uniform band a fit clears', () => {
 });
 
 describe('scoreJoke against the new rubric', () => {
-  it('scores a flawless joke the full 12 out of 12', () => {
+  it('scores a flawless joke the full 6 out of 6', () => {
     const s = scoreJoke(DEMO_JOKES[0], DEMO_CONFIG);
-    expect(s.trueFit).toBe(12);
-    expect(s.maxFit).toBe(12);
+    expect(s.trueFit).toBe(6);
+    expect(s.maxFit).toBe(6);
   });
 
-  it('reports one row per dimension, all 12', () => {
-    expect(scoreJoke(DEMO_JOKES[0], DEMO_CONFIG).dims).toHaveLength(12);
+  it('reports one row per dimension, all six', () => {
+    expect(scoreJoke(DEMO_JOKES[0], DEMO_CONFIG).dims).toHaveLength(6);
   });
 
-  it('counts Structure as a real scored dimension', () => {
+  it('counts Timeliness as a real scored dimension', () => {
     const off = {
       ...DEMO_JOKES[0],
-      dims: { ...DEMO_JOKES[0].dims, STRUCTURE: 'Short story' },
+      dims: { ...DEMO_JOKES[0].dims, TIMELINESS: 'Current events' },
     };
-    expect(scoreJoke(off, DEMO_CONFIG).trueFit).toBe(11);
+    expect(scoreJoke(off, DEMO_CONFIG).trueFit).toBe(5);
   });
 });
 
@@ -187,9 +181,9 @@ describe('simulateCustomer — buy / skip / swap', () => {
   });
 
   it('respects the personal bar — the same joke sells to a lenient customer but not a strict one', () => {
-    const borderline = [DEMO_JOKES[1]]; // 7.25
-    expect(simulateCustomer(borderline, CFG, 6.8)[0].verdict).toBe('BUY');
-    expect(simulateCustomer(borderline, CFG, 7.3)[0].verdict).toBe('SKIP_LOW');
+    const borderline = [DEMO_JOKES[1]]; // 4.25
+    expect(simulateCustomer(borderline, CFG, 4.1)[0].verdict).toBe('BUY');
+    expect(simulateCustomer(borderline, CFG, 4.3)[0].verdict).toBe('SKIP_LOW');
   });
 
   it('fills the budget then holds when the gain is inside the swap margin', () => {
@@ -202,7 +196,7 @@ describe('simulateCustomer — buy / skip / swap', () => {
   });
 
   it('swaps out the weakest held joke when the gain exceeds the margin', () => {
-    // 'A' is the weakest (loses 0.75 on Title Fit); D is a perfect 12, so the
+    // 'A' is the weakest (loses 0.75 on Title Fit); D is a perfect 6, so the
     // gain is 0.75 > M = 0.5 → swap.
     const jokes = [mk('A', { TITLE_FIT: 'Weak' }), mk('B'), mk('C'), mk('D')];
     const steps = simulateCustomer(jokes, CFG, CFG.tau);
@@ -222,7 +216,7 @@ describe('simulateCustomer — buy / skip / swap', () => {
 describe('DEMO_JOKES — fits are tuned on purpose (guards against silent drift)', () => {
   it('spans flawless, borderline and far-below-threshold', () => {
     const fits = DEMO_JOKES.map(j => scoreJoke(j, CFG).trueFit);
-    expect(fits).toEqual([12, 7.25, 11, 0.75, 10.75]);
+    expect(fits).toEqual([6, 4.25, 5, 1.25, 5.25]);
   });
 
   it('agrees with the shared trueFit() — the demo must not drift from the rubric', () => {
@@ -242,7 +236,7 @@ describe('DEMO_JOKES — fits are tuned on purpose (guards against silent drift)
 });
 
 describe('demo fixtures use real backend categories', () => {
-  it('classifies every joke on all 12 dimensions with valid categories', () => {
+  it('classifies every joke on all six dimensions with valid categories', () => {
     for (const joke of DEMO_JOKES) {
       for (const dim of DIMENSIONS) {
         const level = joke.dims[dim.id];

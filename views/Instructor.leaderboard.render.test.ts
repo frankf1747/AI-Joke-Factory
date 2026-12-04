@@ -33,10 +33,10 @@ const headers = (out: string) => {
   const head = out.slice(out.indexOf('<thead'), out.indexOf('</thead>'));
   return [...head.matchAll(/<th[^>]*>(?:<button[^>]*>)?([^<]+)/g)].map(m => m[1]);
 };
-const LEAN_HEADERS = ['#', 'Team', 'Profit', 'Sales', 'Released', 'Discarded', 'Never sold', 'Fees', 'Sent to released', 'To first sale'];
+const LEAN_HEADERS = ['#', 'Team', 'Balance', 'Profit', 'Sales', 'Released', 'Discarded', 'Never sold', 'Costs'];
 
 describe('Instructor Live tab, the leaderboard', () => {
-  it('heads a Lean board with the ten columns, sorted by profit', () => {
+  it('heads a Lean board with the nine columns, sorted by profit', () => {
     const out = renderWithGame(Instructor, {
       user: instructor,
       instructorStatsRound1: { round_id: 1, leaderboard: [row(1, { shipping_cost: 8, storage_cost: 1.5, hosting_cost: 0.2 })] },
@@ -45,11 +45,11 @@ describe('Instructor Live tab, the leaderboard', () => {
     expect(headers(out)).toEqual(LEAN_HEADERS);
     expect(out).toMatch(/<th[^>]*aria-sort="descending"[^>]*><button[^>]*>Profit/);
     // An old round charges all five: listing 8 × $0.10 and discard 1 × $0.01 join the Lean fees.
-    expect(out).toContain('title="Listing $0.80, Hosting $0.20, Shipping $8.00, Storage $1.50, Discard $0.01"');
+    expect(out).toContain('title="Release $0.80, Hosting $0.20, Shipping $8.00, Storage $1.50, Discard $0.01"');
     expect(out).toContain('$10.51');
-    // Sent to released and to first sale read m:ss.
-    expect(out).toContain('0:42');
-    expect(out).toContain('1:30');
+    // The waits are no longer on the board.
+    expect(out).not.toContain('Sent to released');
+    expect(out).not.toContain('To first sale');
   });
 
   it('leaves out a team with no members and no activity, from the board and the class totals', () => {
@@ -75,12 +75,12 @@ describe('Instructor Live tab, the leaderboard', () => {
     expect(out).not.toContain('$0.00');
   });
 
-  it('drops never sold, fees and the two waits in a Classic round', () => {
+  it('drops never sold and costs in a Classic round', () => {
     const out = renderWithGame(Instructor, {
       user: instructor, config: { ...TEST_CONFIG, marketMode: 'CLASSIC' },
       instructorStatsRound1: { round_id: 1, leaderboard: [classic(1, 1, 5)] },
     });
-    expect(headers(out)).toEqual(LEAN_HEADERS.slice(0, 6));
+    expect(headers(out)).toEqual(LEAN_HEADERS.slice(0, 7));
     // The Classic chart cards are gone: the charts area is one notice.
     expect(out).toContain('Lean charts appear in Lean rounds.');
     for (const gone of ['Cumulative Sales', 'Batch Sequence', 'Wasted Jokes', 'Scatter Plots', 'Unrated Jokes']) {
@@ -94,7 +94,7 @@ describe('Instructor Live tab, the leaderboard', () => {
     }));
     expect(out).not.toContain('$0.00');
     const body = out.slice(out.indexOf('<tbody'));
-    expect(body.match(/>–</g)).toHaveLength(4);
+    expect(body.match(/>–</g)).toHaveLength(3); // balance, never sold and costs
   });
 
   it('reads an older backend\'s setup and carrying costs without showing NaN', () => {
@@ -102,7 +102,7 @@ describe('Instructor Live tab, the leaderboard', () => {
       user: instructor,
       instructorStatsRound1: { round_id: 1, leaderboard: [row(1, { setup_cost: 4, carrying_cost: 2.5 })] },
     });
-    expect(out).toContain('title="Listing $0.80, Hosting $0.00, Shipping $4.00, Storage $2.50, Discard $0.01"');
+    expect(out).toContain('title="Release $0.80, Hosting $0.00, Shipping $4.00, Storage $2.50, Discard $0.01"');
     expect(out).toContain('$7.31');
     expect(out).not.toContain('NaN');
   });
@@ -134,7 +134,7 @@ describe('Instructor Live tab, the leaderboard', () => {
       instructorStatsRound1: { round_id: 1, leaderboard: [row(1, lean)] },
       instructorStatsRound2: { round_id: 2, leaderboard: [row(1, lean)] },
     });
-    expect(out).toContain('Same rules and fees in both rounds, per team');
+    expect(out).toContain('Same rules and costs in both rounds, per team');
     expect(out).not.toContain('Push rules vs lean rules');
   });
 });
@@ -152,12 +152,12 @@ describe('Instructor Live tab, class totals', () => {
         ],
       },
     });
-    for (const text of ['Sales, all teams', 'Profit, all teams', 'Released, never sold', 'Fees paid']) expect(out).toContain(text);
+    for (const text of ['Sales, all teams', 'Profit, all teams', 'Released, never sold', 'Costs paid']) expect(out).toContain(text);
     expect(out).toContain('16 jokes released');
     expect(out).toContain('best $4.00, worst −$1.50');
     // 6 of the 8 jokes the batches released never sold (published_jokes says 16).
     expect(out).toContain('75% of released jokes');
-    expect(out).toContain('listing, hosting, shipping, storage and discard');
+    expect(out).toContain('release, hosting, shipping, storage and discard');
   });
 
   it('at the two-cost defaults: Fees = listing + hosting, named so, with a two-segment fee bar', () => {
@@ -165,8 +165,8 @@ describe('Instructor Live tab, class totals', () => {
       user: instructor, config: TWO_COST_CONFIG,
       instructorStatsRound1: { round_id: 1, leaderboard: [row(1, { shipping_cost: 0, storage_cost: 0, hosting_cost: 0.2 })] },
     });
-    expect(out).toContain('listing and hosting');
-    expect(out).toContain('title="Listing $0.80, Hosting $0.20"');
+    expect(out).toContain('release and hosting');
+    expect(out).toContain('title="Release $0.80, Hosting $0.20"');
     expect(out).toContain('$1.00');
     for (const gone of ['Shipping $', 'Storage $', 'shipping, storage', 'var(--chart-shipping)']) expect(out).not.toContain(gone);
   });
@@ -178,7 +178,7 @@ describe('Instructor Live tab, class totals', () => {
     });
     expect(out).toContain('Sales, all teams');
     expect(out).not.toContain('Released, never sold');
-    expect(out).not.toContain('Fees paid');
+    expect(out).not.toContain('Costs paid');
   });
 });
 

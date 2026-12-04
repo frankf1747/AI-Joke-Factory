@@ -31,7 +31,7 @@ describe('CompareTab', () => {
     expect(html).toContain('Run B');
     expect(html).toContain('Students · 2026-11-20 · 2 teams');
     expect(html).toContain('Remove');
-    const listing = html.indexOf('Round 1 · Listing');
+    const listing = html.indexOf('Round 1 · Release cost');
     const fold = html.indexOf('Same in every run');
     expect(listing).toBeGreaterThan(-1);
     expect(fold).toBeGreaterThan(listing);

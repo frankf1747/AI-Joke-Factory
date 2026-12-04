@@ -3,21 +3,23 @@
    committed file is exactly what this builds.
 
    Each joke gets a hidden "quality" q = u^QUALITY_EXPONENT (u uniform), and on
-   each of the 11 matched criteria lands on PILOT_IDEAL's category with
-   probability q, else on a uniformly drawn category (never the catch-all). So
-   most jokes sit far from the pilot's ideal and a few sit close: about 4 % clear
-   the customers' bar of 8 (buildTraitCorpus.test.ts pins 2–6 %). Fit means
+   each of the five matched criteria lands on PILOT_IDEAL's category with
+   probability q, else on a uniformly drawn category. So most jokes sit away
+   from the pilot's ideal and some sit close: about 1 in 6 clears the
+   customers' default bar of 4 of 6 (buildTraitCorpus.test.ts pins 12–22 %).
+   With only five criteria, uniform draws alone clear it about 11 % of the
+   time, so the share cannot be pushed much lower. Fit means
    something only against PILOT_IDEAL (config/dimensions DEFAULT_IDEAL_PROFILE,
    the ideal the pilot starts both rounds with; the backend's llm.PilotIdeal).
 
    The text is whole sentences of plain synthetic prose from a small word bank
    for the joke's topic, with a word count inside its Length category
    (scoring/length.go: Short ≤ 15 words, Medium 16–40, Long ≥ 41). */
-import { DEFAULT_IDEAL_PROFILE, IDEAL_DIMENSIONS, isCatchAll, type IdealDimension } from '../../config/dimensions';
+import { DEFAULT_IDEAL_PROFILE, IDEAL_DIMENSIONS, type IdealDimension } from '../../config/dimensions';
 import { seededRng } from '../../services/shared/jokes';
 import { TRAIT_CORPUS_VERSION, type TraitCorpus, type TraitJoke, type Traits } from '../../services/shared/traitCorpus';
 
-export const TRAIT_CORPUS_SEED = 'trait-corpus-v1';
+export const TRAIT_CORPUS_SEED = 'trait-corpus-v2';
 export const TRAIT_CORPUS_SIZE = 1000;
 export const QUALITY_EXPONENT = 20;
 /** The ideal the corpus is aligned to: the pilot's ideal. */
@@ -86,7 +88,7 @@ export function buildTraitCorpus(size = TRAIT_CORPUS_SIZE, seed = TRAIT_CORPUS_S
     for (const d of IDEAL_DIMENSIONS) {
       traits[d.id as IdealDimension] = rand() < q
         ? PILOT_IDEAL[d.id as IdealDimension]
-        : pick(d.categories.filter(c => !isCatchAll(c)), rand);
+        : pick(d.categories, rand);
     }
     let text = prose(traits.TOPIC, WORD_RANGES[traits.LENGTH], rand);
     // A repeated text gets a fresh draw.

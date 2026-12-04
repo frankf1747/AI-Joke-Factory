@@ -11,7 +11,7 @@ const measure = (id: string) => MEASURES.find(m => m.id === id)!;
 describe('settingRows', () => {
   it('puts the one differing setting first and marks every other row the same', () => {
     const rows = settingRows(listingPair());
-    expect(rows[0]).toMatchObject({ round: 1, key: 'cost_of_publishing', label: 'Listing', values: [0.1, 0.25], differs: true });
+    expect(rows[0]).toMatchObject({ round: 1, key: 'cost_of_publishing', label: 'Release cost', values: [0.1, 0.25], differs: true });
     expect(rows.slice(1).every(r => !r.differs)).toBe(true);
   });
 

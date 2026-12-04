@@ -29,7 +29,7 @@ export const GROUPS: ReadonlyArray<{ id: GroupId; label: string; round2BatchSize
 ];
 
 /** The customers' bar: the backend's default buy threshold (domain.DefaultBuyThreshold); the pilot never changes it. */
-export const CUSTOMERS_BAR = 8;
+export const CUSTOMERS_BAR = 4;
 /** A mean fit "rises" from the first to the last Round 2 batch when it gains at least this much. */
 export const RISE = 0.5;
 /** "About half of teams or more" finish Round 2 in profit. */
@@ -70,7 +70,10 @@ export interface Costs { listing: number; hosting: number }
  */
 export function pilotConfig(costs: Costs, speed: number, windowS: number, round: PilotRound): ConfigRequest {
   return {
-    market_mode: 'LEAN', arrival_window_seconds: windowS, wip_limit: 0, batch_size: round === 1 ? 5 : 10,
+    // The bots play faster than real time, so customers keep the scaled
+    // arrival window rather than the steady per-minute rate.
+    market_mode: 'LEAN', arrival_window_seconds: windowS, customers_per_minute_per_team: 0,
+    wip_limit: 0, batch_size: round === 1 ? 5 : 10,
     cost_of_publishing: costs.listing, cost_of_discard: 0,
     hosting_fee_per_joke_minute: Number((costs.hosting * speed).toFixed(4)),
     shipping_fee_small: 0, shipping_fee_standard: 0, shipping_fee_large: 0, storage_fee_per_joke_minute: 0,

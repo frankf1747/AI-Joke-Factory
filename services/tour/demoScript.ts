@@ -81,7 +81,7 @@ export const DEMO_KEEP: ReadonlyArray<{ index: number; topic: string; title: str
 export const EARLIER_BATCH_ID = 101;
 /** The batch the tour sends (Joke Maker) or receives (Marketing). */
 export const SENT_BATCH_ID = 102;
-/** The batch that lands on Marketing's desk during "Fees add up". */
+/** The batch that lands on Marketing's desk during "Costs add up". */
 export const NEXT_BATCH_ID = 103;
 
 /** Joke id of the n-th joke (0-based) of a demo batch. */
@@ -108,6 +108,8 @@ export interface TourMoney {
   shippingFeeLarge: number;
   storageFeePerJokeMinute: number;
   hostingFeePerJokeMinute: number;
+  /** Each team's cash at the start; the Scoreboard shows it plus profit. Absent: profit is shown. */
+  startingBalance?: number;
 }
 
 /** The round a tour is played for: its number (the shipping copy differs) and its money. */
@@ -148,6 +150,7 @@ export function demoOptionsFor(role: TourRole, config: GameConfig): DemoOptions 
       shippingFeeStandard: amount(config.shippingFeeStandard, 0),
       shippingFeeLarge: amount(config.shippingFeeLarge, 0),
       storageFeePerJokeMinute: amount(config.storageFeePerJokeMinute, 0),
+      startingBalance: amount(config.startingBalance, 0),
       hostingFeePerJokeMinute: amount(config.hostingFeePerJokeMinute, 0),
     },
   };
@@ -218,13 +221,15 @@ export function settle(s: DemoState): DemoState {
     avg_publish_to_first_sale_s: 75,
     batch_series: [],
   };
+  const profit = classic - lean.shipping - lean.storage - lean.hosting;
   const summary: ApiTeamSummaryResponse = {
     team: { id: DEMO_TEAM_ID, name: DEMO_TEAM_NAME },
     round_id: 1,
     rank: 2,
     points: sales,
     total_sales: sales,
-    profit: classic - lean.shipping - lean.storage - lean.hosting,
+    profit,
+    ...(fees.startingBalance != null ? { balance: fees.startingBalance + profit } : {}),
     batches_created: s.game.batches.length,
     batches_processed: decided.length,
     published_jokes: published,
@@ -258,38 +263,39 @@ function demoUser(role: TourRole): User {
 function demoConfig(o: DemoOptions): GameConfig {
   return {
     status: 'PLAYING', round: o.roundNumber, isActive: true, showTeamPopup: false, startTime: null, elapsedTime: 0,
-    customerBudget: 3, round1BatchSize: 5, round2BatchLimit: 10,
+    customerBudget: 5, round1BatchSize: 5, round2BatchLimit: 10,
     marketPrice: o.fees.marketPrice, costOfPublishing: o.fees.costOfPublishing, costOfDiscard: o.fees.costOfDiscard,
     marketingNudge1Seconds: 60, marketingNudge2Seconds: 45, idealProfile: {},
     marketMode: 'LEAN', arrivalWindowSeconds: 900, setupCostPerBatch: 0, carryingCostPerJokeMinute: 0, wipLimit: 0,
     shippingFeeSmall: o.fees.shippingFeeSmall, shippingFeeStandard: o.fees.shippingFeeStandard,
     shippingFeeLarge: o.fees.shippingFeeLarge, storageFeePerJokeMinute: o.fees.storageFeePerJokeMinute,
-    hostingFeePerJokeMinute: o.fees.hostingFeePerJokeMinute, customersPerTeam: 18,
+    hostingFeePerJokeMinute: o.fees.hostingFeePerJokeMinute, customersPerTeam: 0,
+    customersPerMinutePerTeam: 2, startingBalance: 20, buyThreshold: 4, jitter: 0,
   };
 }
 
 /** The round's `feedback_joke_count` (its default): the feedback card never lists more jokes than this. */
 export const DEMO_FEEDBACK_JOKE_COUNT = 3;
 
-/* Each joke's customer read is 5 of the 12 criteria, pass or fail; a missed one on an ordered
+/* Each joke's customer read is 3 of the 6 criteria, pass or fail; a missed one on an ordered
    scale says which way to move (improve_hints), as the backend's feedback does. The ids are jokes of the demo
    batches, so the pop-out matrix can head each column "B-{id} #{position}". */
 const EARLIER_FEEDBACK: TeamFeedbackResponse = {
   jokes: [
     {
       joke_id: demoJokeId(EARLIER_BATCH_ID, 3), joke_title: 'Desk Plant Solidarity', was_bought: true,
-      good_dimensions: ['TOPIC', 'LENGTH', 'CLARITY'], improve_dimensions: ['WORDPLAY', 'ENERGY'],
-      improve_hints: { WORDPLAY: 'HIGHER', ENERGY: 'LOWER' },
+      good_dimensions: ['TOPIC'], improve_dimensions: ['WORDPLAY', 'TIMELINESS'],
+      improve_hints: { WORDPLAY: 'HIGHER', TIMELINESS: 'HIGHER' },
     },
     {
       joke_id: demoJokeId(EARLIER_BATCH_ID, 2), joke_title: 'Coffee Confidential', was_bought: true,
-      good_dimensions: ['TOPIC', 'STRUCTURE', 'LENGTH'], improve_dimensions: ['FRESHNESS', 'WORDPLAY'],
-      improve_hints: { FRESHNESS: 'LOWER', WORDPLAY: 'HIGHER' },
+      good_dimensions: ['LENGTH'], improve_dimensions: ['TIMELINESS', 'WORDPLAY'],
+      improve_hints: { TIMELINESS: 'HIGHER', WORDPLAY: 'HIGHER' },
     },
     {
       joke_id: demoJokeId(EARLIER_BATCH_ID, 0), joke_title: 'Reaction Overload', was_bought: false,
-      good_dimensions: ['LENGTH', 'CLARITY'], improve_dimensions: ['TOPIC', 'SETUP_PAYOFF', 'TITLE_FIT'],
-      improve_hints: { SETUP_PAYOFF: 'LOWER' },
+      good_dimensions: ['LENGTH'], improve_dimensions: ['TOPIC', 'COMPLEXITY'],
+      improve_hints: { COMPLEXITY: 'LOWER' },
     },
   ],
 };
@@ -397,7 +403,7 @@ export function topicsAndTitles(s: DemoState): DemoState {
 /** The note box holds Marketing's note (typed in by the stage). */
 export const writeNote = (s: DemoState) => withUi(s, { mkNote: DEMO_NOTE });
 
-/** "Fees and wait times" opens, showing the sales chart (shipping, storage, hosting) and the waits. */
+/** "Costs and wait times" opens, showing the sales chart (shipping, storage, hosting) and the waits. */
 export const openFees = (s: DemoState) => withUi(s, { feesOpen: true });
 
 /** The next batch, #103, has been waiting on Marketing's desk for 52 s. */
@@ -441,8 +447,8 @@ export function customersReport(s: DemoState): DemoState {
   const rest = (s.game.teamFeedback?.jokes ?? []).filter(j => j.joke_id !== id);
   const newest: FeedbackJoke = {
     joke_id: id, joke_title: DEMO_KEEP[0].title, was_bought: true,
-    good_dimensions: ['TOPIC', 'LENGTH', 'STRUCTURE'], improve_dimensions: ['WORDPLAY', 'ENERGY'],
-    improve_hints: { WORDPLAY: 'HIGHER', ENERGY: 'LOWER' },
+    good_dimensions: ['TOPIC'], improve_dimensions: ['WORDPLAY', 'COMPLEXITY'],
+    improve_hints: { WORDPLAY: 'HIGHER', COMPLEXITY: 'LOWER' },
   };
   return withGame(s, { teamFeedback: { jokes: [newest, ...rest].slice(0, DEMO_FEEDBACK_JOKE_COUNT) } });
 }

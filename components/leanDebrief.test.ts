@@ -19,10 +19,9 @@ describe('debriefRows', () => {
     expect(rows[0].r1?.profit).toBe(23.2);
     expect(rows[0].r2?.profit).toBe(30.8);
     expect(rows[0].profitChange).toBeCloseTo(7.6);
-    expect(rows[0].r1?.sentToReleased).toBe(360);
-    expect(rows[0].r2?.sentToReleased).toBe(120);
+    expect(rows[0].r1).not.toHaveProperty('sentToReleased');
   });
-  it('counts listing at the round\'s price in the fees, as the Live board does', () => {
+  it('counts the release cost at the round\'s price in the costs, as the Live board does', () => {
     const rows = debriefRows(r1 as any, r2 as any, {}, { costOfPublishing: 0.1, costOfDiscard: 0 });
     expect(rows[0].r1?.fees).toBeCloseTo(24 + 8.8 + 40 * 0.1);
     expect(rows[0].r2?.fees).toBeCloseTo(4 + 1.2 + 10 * 0.1);

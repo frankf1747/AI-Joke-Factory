@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { IDEAL_DIMENSIONS, classifyLength, isCatchAll, wordCount } from '../../config/dimensions';
+import { IDEAL_DIMENSIONS, classifyLength, wordCount } from '../../config/dimensions';
 import { asRawBlob } from '../../services/shared/jokes';
 import { splitBlob } from '../../services/bots/engine';
 import { parseTraitCorpus, traitFit } from '../../services/shared/traitCorpus';
@@ -16,10 +16,10 @@ describe('buildTraitCorpus', () => {
     expect(parseTraitCorpus(JSON.parse(serializeTraitCorpus(built))).jokes).toHaveLength(1000);
   });
 
-  it('uses every category but the catch-all on each of the 11 matched criteria', () => {
+  it('uses every category on each of the five matched criteria', () => {
     for (const d of IDEAL_DIMENSIONS) {
       const seen = new Set(built.jokes.map(j => j.traits[d.id as keyof typeof j.traits]));
-      expect([...seen].sort(), d.id).toEqual(d.categories.filter(c => !isCatchAll(c)).sort());
+      expect([...seen].sort(), d.id).toEqual([...d.categories].sort());
     }
   });
 
@@ -32,12 +32,12 @@ describe('buildTraitCorpus', () => {
     }
   });
 
-  it('puts about 4 % of jokes over the customers\' bar of 8 for the pilot ideal, most far below it', () => {
+  it('puts about 1 in 6 jokes over the customers\' default bar of 4 for the pilot ideal, most below it', () => {
     const fits = built.jokes.map(j => traitFit(j, PILOT_IDEAL)).sort((a, b) => a - b);
-    const share = fits.filter(f => f >= 8).length / fits.length;
-    expect(share).toBeGreaterThanOrEqual(0.02);
-    expect(share).toBeLessThanOrEqual(0.06);
-    expect(fits[fits.length / 2]).toBeLessThan(6);
+    const share = fits.filter(f => f >= 4).length / fits.length;
+    expect(share).toBeGreaterThanOrEqual(0.12);
+    expect(share).toBeLessThanOrEqual(0.22);
+    expect(fits[fits.length / 2]).toBeLessThan(3.5);
   });
 
   it('survives the Joke Maker blob and the bots\' blank-line split', () => {

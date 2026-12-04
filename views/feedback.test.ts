@@ -11,16 +11,16 @@ const payload = {
     joke_id: 1,
     joke_title: 'The Other IDE',
     was_bought: false,
-    good_dimensions: ['TOPIC', 'EDGINESS'],
-    improve_dimensions: ['LENGTH', 'HUMOR_STYLE', 'COMPLEXITY'],
+    good_dimensions: ['TOPIC'],
+    improve_dimensions: ['LENGTH', 'TIMELINESS'],
   }],
 };
 
 describe('toFeedbackRows', () => {
   it('maps dimension ids to their display labels', () => {
     const [row] = toFeedbackRows(payload as never);
-    expect(row.good.map(d => d.label)).toEqual(['Topic', 'Edginess']);
-    expect(row.improve.map(d => d.label)).toContain('Humor Style');
+    expect(row.good.map(d => d.label)).toEqual(['Topic']);
+    expect(row.improve.map(d => d.label)).toEqual(['Length', 'Timeliness']);
   });
 
   it('carries no numeric score anywhere', () => {
@@ -43,7 +43,7 @@ describe('toFeedbackRows', () => {
     const rows = toFeedbackRows({
       jokes: [
         payload.jokes[0],
-        { joke_id: 2, joke_title: 'Second', was_bought: true, good_dimensions: ['CLARITY'], improve_dimensions: ['ENERGY'] },
+        { joke_id: 2, joke_title: 'Second', was_bought: true, good_dimensions: ['WORDPLAY'], improve_dimensions: ['COMPLEXITY', 'TITLE_FIT'] },
       ],
     } as never);
     expect(rows).toHaveLength(2);
@@ -69,8 +69,8 @@ describe('direction hints on missed dimensions', () => {
     jokes: [{
       joke_id: 2, joke_title: 'Long One', was_bought: false,
       good_dimensions: ['TOPIC'],
-      improve_dimensions: ['LENGTH', 'HUMOR_STYLE', 'ENERGY', 'WORDPLAY'],
-      improve_hints: { LENGTH: 'LOWER', ENERGY: 'HIGHER', HUMOR_STYLE: 'LOWER', WORDPLAY: 'SIDEWAYS' },
+      improve_dimensions: ['LENGTH', 'TOPIC', 'TIMELINESS', 'WORDPLAY'],
+      improve_hints: { LENGTH: 'LOWER', TIMELINESS: 'HIGHER', TOPIC: 'LOWER', WORDPLAY: 'SIDEWAYS' },
     }],
   } as unknown as Parameters<typeof toFeedbackRows>[0];
 
@@ -78,11 +78,11 @@ describe('direction hints on missed dimensions', () => {
     const [row] = toFeedbackRows(hinted);
     expect(row.improve.map(d => [d.id, d.direction])).toEqual([
       ['LENGTH', 'shorter'],
-      ['HUMOR_STYLE', undefined], // not an ordered scale: no word even if a hint arrives
-      ['ENERGY', 'more energy'],
+      ['TOPIC', undefined], // not an ordered scale: no word even if a hint arrives
+      ['TIMELINESS', 'more timeless'],
       ['WORDPLAY', undefined], // unknown hint value is ignored
     ]);
-    expect(row.improve.map(dimWithDirection)).toEqual(['Length: shorter', 'Humor Style', 'Energy: more energy', 'Wordplay']);
+    expect(row.improve.map(dimWithDirection)).toEqual(['Length: shorter', 'Topic', 'Timeliness: more timeless', 'Wordplay']);
   });
 
   it('works with an older backend that sends no hints', () => {

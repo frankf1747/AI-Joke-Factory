@@ -1,9 +1,11 @@
 /* A typed lean-charts response shared by the frontend tests
    (services/leanCharts.test.ts, services/useLeanCharts.test.ts,
    components/leanCharts/*.test.ts). One sample a minute over three minutes:
-     Team 1 — batch 1: 5 jokes sent at 10 s, 4 published, 2 sold, first sale after 95 s;
-              batch 2: 3 jokes sent at 130 s, nothing published.
-     Team 2 — batch 1: 5 jokes sent at 20 s, all 5 published and sold, first sale after 30 s.
+     Team 1 — batch 1: 5 jokes sent at 10 s, decided at 40 s: 4 published, 1 discarded,
+              2 sold, first sale after 95 s;
+              batch 2: 3 jokes sent at 130 s, decided at 150 s: all 3 discarded.
+     Team 2 — batch 1: 5 jokes sent at 20 s, decided at 50 s: all 5 published and sold,
+              first sale after 30 s.
      Team 3 — nothing. */
 import type { LeanChartsResponse, LeanWaste } from '../types/api';
 
@@ -25,8 +27,8 @@ export function leanChartsFixture(over: Partial<LeanChartsResponse> = {}): LeanC
           { t: 120, waiting: 0, shelf: 3 }, { t: 180, waiting: 0, shelf: 2 },
         ],
         batches: [
-          { seq: 1, sent_s: 10, jokes: 5, published: 4, sold: 2, first_sale_s: 95 },
-          { seq: 2, sent_s: 130, jokes: 3, published: 0, sold: 0, first_sale_s: null },
+          { seq: 1, sent_s: 10, processed_s: 40, jokes: 5, published: 4, discarded: 1, sold: 2, first_sale_s: 95 },
+          { seq: 2, sent_s: 130, processed_s: 150, jokes: 3, published: 0, discarded: 3, sold: 0, first_sale_s: null },
         ],
       },
       {
@@ -36,7 +38,7 @@ export function leanChartsFixture(over: Partial<LeanChartsResponse> = {}): LeanC
           { t: 0, waiting: 0, shelf: 0 }, { t: 60, waiting: 0, shelf: 0 },
           { t: 120, waiting: 2, shelf: 4 }, { t: 180, waiting: 5, shelf: 1 },
         ],
-        batches: [{ seq: 1, sent_s: 20, jokes: 5, published: 5, sold: 5, first_sale_s: 30 }],
+        batches: [{ seq: 1, sent_s: 20, processed_s: 50, jokes: 5, published: 5, discarded: 0, sold: 5, first_sale_s: 30 }],
       },
       {
         team_id: 3, team_name: 'Team 3',

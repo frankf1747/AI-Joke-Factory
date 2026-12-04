@@ -22,8 +22,8 @@ describe('parseTraitCorpus', () => {
 
   it.each([
     ['a wrong version', corpus([joke()], { version: 2 }), /version/],
-    ['a missing criterion', corpus([joke({ traits: { ...IDEAL_TRAITS, ENERGY: undefined } as unknown as TraitJoke['traits'] })]), /ENERGY/],
-    ['a catch-all category', corpus([joke({ traits: { ...IDEAL_TRAITS, ENERGY: 'None of the above' } })]), /ENERGY/],
+    ['a missing criterion', corpus([joke({ traits: { ...IDEAL_TRAITS, WORDPLAY: undefined } as unknown as TraitJoke['traits'] })]), /WORDPLAY/],
+    ['a dropped category', corpus([joke({ traits: { ...IDEAL_TRAITS, WORDPLAY: 'Light' } })]), /WORDPLAY/],
     ['an unknown category', corpus([joke({ traits: { ...IDEAL_TRAITS, TOPIC: 'Weather' } })]), /TOPIC/],
     ['Title Fit among the traits', corpus([joke({ traits: { ...IDEAL_TRAITS, TITLE_FIT: 'Strong' } as TraitJoke['traits'] })]), /exactly/],
     ['a LENGTH the text does not have', corpus([joke({ traits: { ...IDEAL_TRAITS, LENGTH: 'Short' } })]), /LENGTH Short/],
@@ -40,9 +40,9 @@ describe('trait fit', () => {
     expect(traitClassification(joke())).toEqual({ ...IDEAL_TRAITS, TITLE_FIT: 'Strong' });
   });
 
-  it('scores a joke on the ideal at 11.75 and one off it lower', () => {
-    expect(traitFit(joke(), DEFAULT_IDEAL_PROFILE)).toBe(11.75);
-    expect(traitFit(joke({ traits: { ...IDEAL_TRAITS, TOPIC: 'Food', COMPLEXITY: 'Expert' } }), DEFAULT_IDEAL_PROFILE)).toBe(9.75);
+  it('scores a joke on the ideal at 5.75 and one off it lower', () => {
+    expect(traitFit(joke(), DEFAULT_IDEAL_PROFILE)).toBe(5.75);
+    expect(traitFit(joke({ traits: { ...IDEAL_TRAITS, TOPIC: 'Food', COMPLEXITY: 'Expert' } }), DEFAULT_IDEAL_PROFILE)).toBe(3.75);
   });
 });
 

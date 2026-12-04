@@ -46,7 +46,7 @@ const Instructor: React.FC<{ initialTab?: ScreenTab }> = ({ initialTab }) => {
 
   // The Setup tab's edits in progress: the Classic numbers, the Lean fees and arrival window.
   const [setupLocal, setSetupLocal] = useState<SetupValues>(() => setupValuesOf(config));
-  /** After Apply: which rounds the fees were written to, e.g. "Fees applied to Rounds 1 and 2". */
+  /** After Apply: which rounds the fees were written to, e.g. "Settings applied to Rounds 1 and 2". */
   const [feeNotice, setFeeNotice] = useState<string | null>(null);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   // The End Round confirm. Its round outlives the close, so the title and the button
@@ -89,8 +89,8 @@ const Instructor: React.FC<{ initialTab?: ScreenTab }> = ({ initialTab }) => {
   useEffect(() => setSetupLocal(l => ({ ...l, costOfPublishing: config.costOfPublishing })), [config.costOfPublishing]);
   useEffect(
     () => setSetupLocal(l => ({ ...l, fees: feeValuesOf(config) })),
-    [config.arrivalWindowSeconds, config.shippingFeeSmall, config.shippingFeeStandard, config.shippingFeeLarge,
-      config.storageFeePerJokeMinute, config.hostingFeePerJokeMinute, config.customersPerTeam],
+    [config.shippingFeeSmall, config.shippingFeeStandard, config.shippingFeeLarge, config.storageFeePerJokeMinute,
+      config.hostingFeePerJokeMinute, config.customersPerMinutePerTeam, config.buyThreshold, config.jitter, config.startingBalance],
   );
 
   // Config edit rules:
@@ -277,6 +277,7 @@ const Instructor: React.FC<{ initialTab?: ScreenTab }> = ({ initialTab }) => {
           viewRound={viewRound}
           onViewRound={setViewRound}
           arrivalWindowSeconds={config.arrivalWindowSeconds}
+          customersPerMinutePerTeam={config.customersPerMinutePerTeam}
           teamsPlaying={productionTeamCount(roster)}
           showTeammates={config.showTeamPopup}
           onShowTeammates={show => toggleTeamPopup(show)}
@@ -327,7 +328,7 @@ const Instructor: React.FC<{ initialTab?: ScreenTab }> = ({ initialTab }) => {
 
         {/* Only the open tab is mounted. Every poll and all screen state live above
             (context, useLeanCharts, the state here), so switching tabs neither stops
-            nor repeats a fetch; only an opened team in Jokes standing still closes. */}
+            nor repeats a fetch; only an opened team in Work-in-process inventory closes. */}
         <div role="tabpanel" id="instructor-tabpanel" aria-labelledby={tab ? `instructor-tab-${tab}` : undefined} className="space-y-8">
           {tab == null && (
             <p className="py-6 text-center text-sm" style={{ color: 'var(--ink-3)' }}>Waiting for the round status.</p>

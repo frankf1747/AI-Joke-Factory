@@ -75,6 +75,9 @@ describe('the "Uses feedback" persona', () => {
       return fits.reduce((a, x) => a + x, 0) / fits.length;
     };
     const late = (team: number | null) => teamBatches(world, team).slice(3, 7).map(fitOf).reduce((a, x) => a + x, 0) / 4;
-    expect(late(fb)).toBeGreaterThan(late(bal) + 1);
+    // Fit is out of 6, and each joke's feedback names three of the six
+    // criteria, so learning is slower than on the old rubric: about 0.5
+    // better per joke by batches 4 to 7 (seeded, so this is deterministic).
+    expect(late(fb)).toBeGreaterThan(late(bal) + 0.4);
   });
 });

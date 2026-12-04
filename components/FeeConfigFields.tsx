@@ -1,13 +1,13 @@
-/* The Lean settings on the instructor's Setup tab: the arrival window (Round
-   timing), customers per team (Market) and the per-minute and shipping fees
-   (Costs). One rule set for both rounds, so there is no market mode, preset or
-   WIP limit to choose. Apply writes them to every round still being configured
-   (both rounds before the class starts); a round that has started is locked.
-   Costs shows hosting always; shipping and storage only while the round charges
-   them (spec 2026-11-10 §2.2: two costs, listing and hosting, by default). */
-import React, { useState } from 'react';
-import { customersHint } from '../services/leanMode';
-import { arrivalBoxText, arrivalSecondsFromMinutes, shippingOrderError, type FeeConfigValues } from '../services/feeConfig';
+/* The shared settings on the instructor's Setup tab: how customers arrive and
+   decide (Customers), each team's starting balance (Money) and the costs other
+   than the release cost (Costs). One rule set for both rounds: Apply writes them
+   to every round still being configured, and a round that has started is locked.
+   A cost appears only while the round charges it (the default round charges the
+   release cost alone, which SetupTab shows itself). */
+import React from 'react';
+import { MAX_FIT } from '../config/dimensions';
+import { arrivalsHint } from '../services/leanMode';
+import { shippingOrderError, type FeeConfigValues } from '../services/feeConfig';
 import { SetupField, SetupInput } from './instructor/SetupField';
 
 export {
@@ -20,52 +20,61 @@ const SHIPPING_TIERS = [
   { key: 'shippingFeeLarge', id: 'cfg-shipping-large', size: '6–10 jokes' },
 ] as const;
 
+/** Which costs besides the release cost the round charges. */
+export interface ShownCosts { hosting: boolean; shipping: boolean; storage: boolean }
+
 export const FeeConfigFields: React.FC<{
   /** Which group of the Setup tab these fields sit in. */
-  part: 'timing' | 'market' | 'costs';
+  part: 'customers' | 'money' | 'costs';
   values: FeeConfigValues;
   onChange: (next: FeeConfigValues) => void;
   /** True once the selected round has started (or while one runs). */
   disabled: boolean;
   /** Tooltip while locked. */
   lockHint: string;
-  /** Teams with a Joke Maker or Marketing in the lobby, for the customers hint. */
+  /** Teams with a Joke Maker or Marketing in the lobby, for the arrivals hint. */
   teamCount?: number;
   /** The settings Apply would send, each outlined in amber. */
   changed?: ReadonlySet<keyof FeeConfigValues>;
-  /** Costs only: whether the round charges shipping and storage (stored above 0); both shown when not given. */
-  shown?: { shipping: boolean; storage: boolean };
-}> = ({ part, values, onChange, disabled, lockHint, teamCount, changed, shown = { shipping: true, storage: true } }) => {
-  // The arrival box's text while it is being typed in; null once it is left.
-  const [arrivalDraft, setArrivalDraft] = useState<string | null>(null);
+  /** Costs only: which costs the round charges (stored above 0); all shown when not given. */
+  shown?: ShownCosts;
+}> = ({ part, values, onChange, disabled, lockHint, teamCount, changed, shown = { hosting: true, shipping: true, storage: true } }) => {
   const set = (k: keyof FeeConfigValues) => (v: number) => onChange({ ...values, [k]: v });
   const common = (k: keyof FeeConfigValues) => ({
     disabled, changed: changed?.has(k) ?? false, title: disabled ? lockHint : undefined,
   });
 
-  if (part === 'timing') {
+  if (part === 'customers') {
     return (
-      <SetupField label="Customers arrive over" htmlFor="cfg-arrival-window" hint="From the moment you press Start. After this, no new customers come.">
-        <SetupInput
-          id="cfg-arrival-window" label="Arrival window in minutes" value={arrivalBoxText(arrivalDraft, values.arrivalWindowSeconds)}
-          step="1" min="0" suffix="min" {...common('arrivalWindowSeconds')}
-          onChange={(min, raw) => {
-            setArrivalDraft(raw);
-            onChange({ ...values, arrivalWindowSeconds: arrivalSecondsFromMinutes(min) });
-          }}
-          onBlur={() => setArrivalDraft(null)}
-        />
-      </SetupField>
+      <>
+        <SetupField label="Customers arriving each minute" htmlFor="cfg-arrival-rate" hint={arrivalsHint(values.customersPerMinutePerTeam, teamCount ?? 0)}>
+          <SetupInput
+            id="cfg-arrival-rate" label="Customers arriving each minute, per team" value={values.customersPerMinutePerTeam}
+            step="0.5" min="0" suffix="per team" {...common('customersPerMinutePerTeam')} onChange={set('customersPerMinutePerTeam')}
+          />
+        </SetupField>
+        <SetupField label="Buy threshold" htmlFor="cfg-buy-threshold" hint="The fit a customer needs before buying a joke.">
+          <SetupInput
+            id="cfg-buy-threshold" label="Buy threshold" value={values.buyThreshold}
+            step="0.25" min="0" suffix={`of ${MAX_FIT}`} {...common('buyThreshold')} onChange={set('buyThreshold')}
+          />
+        </SetupField>
+        <SetupField label="Uncertainty" htmlFor="cfg-jitter" hint="Each customer's threshold may differ by up to this much. 0 means all use the buy threshold.">
+          <SetupInput
+            id="cfg-jitter" label="Uncertainty around the buy threshold" value={values.jitter}
+            step="0.25" min="0" prefix="±" {...common('jitter')} onChange={set('jitter')}
+          />
+        </SetupField>
+      </>
     );
   }
 
-  if (part === 'market') {
-    const hint = customersHint(values.customersPerTeam, teamCount ?? 0);
+  if (part === 'money') {
     return (
-      <SetupField label="Customers per team" htmlFor="cfg-customers-per-team" hint={hint ?? undefined}>
+      <SetupField label="Starting balance" htmlFor="cfg-starting-balance" hint="Each team's cash at the start. Balance is this plus profit.">
         <SetupInput
-          id="cfg-customers-per-team" label="Customers per team" value={values.customersPerTeam}
-          step="1" min="0" suffix="each" {...common('customersPerTeam')} onChange={set('customersPerTeam')}
+          id="cfg-starting-balance" label="Starting balance per team" value={values.startingBalance}
+          step="1" min="0" prefix="$" suffix="per team" {...common('startingBalance')} onChange={set('startingBalance')}
         />
       </SetupField>
     );
@@ -74,12 +83,14 @@ export const FeeConfigFields: React.FC<{
   const orderError = disabled || !shown.shipping ? null : shippingOrderError(values);
   return (
     <>
+      {shown.hosting && (
       <SetupField label="Hosting, unsold on the market" htmlFor="cfg-hosting-fee" hint="Every minute a released joke has not sold.">
         <SetupInput
-          id="cfg-hosting-fee" label="Hosting fee per joke-minute" value={values.hostingFeePerJokeMinute}
+          id="cfg-hosting-fee" label="Hosting cost per joke-minute" value={values.hostingFeePerJokeMinute}
           step="0.01" min="0" prefix="$" suffix="per joke-minute" {...common('hostingFeePerJokeMinute')} onChange={set('hostingFeePerJokeMinute')}
         />
       </SetupField>
+      )}
       {shown.shipping && (
       <SetupField label="Shipping per batch, by size" wide hint={orderError ? undefined : 'Must rise with batch size.'}>
         <div className="grid grid-cols-3 gap-2">
@@ -87,7 +98,7 @@ export const FeeConfigFields: React.FC<{
             <div key={t.key}>
               <small className="mb-[3px] block text-[12px]" style={{ color: 'var(--ink-3)' }}>{t.size}</small>
               <SetupInput
-                id={t.id} label={`Shipping fee for ${t.size}`} value={values[t.key]}
+                id={t.id} label={`Shipping cost for ${t.size}`} value={values[t.key]}
                 step="0.5" min="0" prefix="$" {...common(t.key)} onChange={set(t.key)}
               />
             </div>
@@ -99,7 +110,7 @@ export const FeeConfigFields: React.FC<{
       {shown.storage && (
       <SetupField label="Storage, waiting on Marketing" htmlFor="cfg-storage-fee">
         <SetupInput
-          id="cfg-storage-fee" label="Storage fee per joke-minute" value={values.storageFeePerJokeMinute}
+          id="cfg-storage-fee" label="Storage cost per joke-minute" value={values.storageFeePerJokeMinute}
           step="0.01" min="0" prefix="$" suffix="per joke-minute" {...common('storageFeePerJokeMinute')} onChange={set('storageFeePerJokeMinute')}
         />
       </SetupField>

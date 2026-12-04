@@ -5,7 +5,7 @@ import {
   fmtCents, fmtFee, fmtMoney, fmtPerMinute, isLeanRound, isMarketModeLocked, isWipLimitReached,
   leanConfigFromRound, leanConfigToBody, leanFeesOf, learningCurvePoints, neverSold, shippingFeeFor,
   CONFIG_NOT_SAVED_TEXT, configBodies, configSaveErrorText, feeRoundsText, leanTargetRounds, saveRoundConfig,
-  LEAN_DEFAULTS, customersHint, productionTeamCount,
+  LEAN_DEFAULTS, arrivalsHint, productionTeamCount,
 } from './leanMode';
 
 const classic = { market_mode: 'CLASSIC', arrival_window_seconds: 900, setup_cost_per_batch: 0, carrying_cost_per_joke_minute: 0, wip_limit: 0 };
@@ -159,10 +159,10 @@ describe('fee edits go to every round still being configured', () => {
   });
 
   it('says which rounds were updated', () => {
-    expect(feeRoundsText([1, 2])).toBe('Fees applied to Rounds 1 and 2');
-    expect(feeRoundsText([2, 1])).toBe('Fees applied to Rounds 1 and 2');
-    expect(feeRoundsText([2])).toBe('Fees applied to Round 2');
-    expect(feeRoundsText([])).toBe('Fees applied');
+    expect(feeRoundsText([1, 2])).toBe('Settings applied to Rounds 1 and 2');
+    expect(feeRoundsText([2, 1])).toBe('Settings applied to Rounds 1 and 2');
+    expect(feeRoundsText([2])).toBe('Settings applied to Round 2');
+    expect(feeRoundsText([])).toBe('Settings applied');
   });
 });
 
@@ -234,7 +234,7 @@ describe('saving settings to the rounds', () => {
       { id: 11, body: { market_price: 2, cost_of_publishing: 0.25, cost_of_discard: 0.05 } },
       { id: 12, body: { cost_of_publishing: 0.25, cost_of_discard: 0.05 } },
     ]);
-    expect(feeRoundsText(out.feeRounds)).toBe('Fees applied to Rounds 1 and 2');
+    expect(feeRoundsText(out.feeRounds)).toBe('Settings applied to Rounds 1 and 2');
   });
 
   it('never writes listing to a round that has started (the backend locks it too)', async () => {
@@ -275,9 +275,29 @@ describe('saving settings to the rounds', () => {
   });
 });
 
+describe('the market settings defaults', () => {
+  it('match the backend: 2 customers a minute per team, a $20 balance, threshold 4, no uncertainty', () => {
+    expect(LEAN_DEFAULTS).toMatchObject({
+      customersPerTeam: 0, customersPerMinutePerTeam: 2, startingBalance: 20, buyThreshold: 4, jitter: 0, hostingFeePerJokeMinute: 0,
+    });
+  });
+
+  it('reads each one off the round only when it carries it, so a poll keeps what was known', () => {
+    const full = { ...lean, customers_per_minute_per_team: 3, starting_balance: 25, buy_threshold: 4.5, jitter: 0.25 };
+    expect(leanConfigFromRound(full)).toMatchObject({ customersPerMinutePerTeam: 3, startingBalance: 25, buyThreshold: 4.5, jitter: 0.25 });
+    const got = leanConfigFromRound(lean);
+    for (const k of ['customersPerMinutePerTeam', 'startingBalance', 'buyThreshold', 'jitter']) expect(k in got).toBe(false);
+  });
+
+  it('sends each one under its backend name', () => {
+    expect(leanConfigToBody({ customersPerMinutePerTeam: 0, startingBalance: 20, buyThreshold: 4, jitter: 0.5 }))
+      .toEqual({ customers_per_minute_per_team: 0, starting_balance: 20, buy_threshold: 4, jitter: 0.5 });
+  });
+});
+
 describe('customers per team', () => {
-  it('defaults to 18 and is read off the instructor round only when the backend sends it', () => {
-    expect(LEAN_DEFAULTS.customersPerTeam).toBe(18);
+  it('defaults to 0 and is read off the round only when the backend sends it', () => {
+    expect(LEAN_DEFAULTS.customersPerTeam).toBe(0);
     expect(leanConfigFromRound({ ...lean, customers_per_team: 12 })).toMatchObject({ customersPerTeam: 12 });
     // Absent (the public round, an older backend): the key is left out so a polled config keeps what it knew.
     expect('customersPerTeam' in leanConfigFromRound(lean)).toBe(false);
@@ -295,10 +315,10 @@ describe('customers per team', () => {
     expect(productionTeamCount([r('1', 'JOKE_MAKER'), r('1', 'QUALITY_CONTROL'), r('2', 'QUALITY_CONTROL'),
       r('N/A', 'UNASSIGNED'), r('3', 'UNASSIGNED'), r('N/A', 'INSTRUCTOR')])).toBe(2);
     expect(productionTeamCount([])).toBe(0);
-    expect(customersHint(18, 20)).toBe('about 360 customers for 20 teams');
-    expect(customersHint(18, 1)).toBe('about 18 customers for 1 team');
-    expect(customersHint(0, 20)).toBe('Fixed customer count, not scaled by teams');
-    expect(customersHint(18, 0)).toBeNull();
-    expect(customersHint(Number.NaN, 5)).toBeNull();
+    expect(arrivalsHint(2, 20)).toBe('About 40 a minute for 20 teams. They keep coming until you end the round.');
+    expect(arrivalsHint(1.5, 1)).toBe('About 1.5 a minute for 1 team. They keep coming until you end the round.');
+    expect(arrivalsHint(2, 0)).toBe('They keep coming until you end the round.');
+    expect(arrivalsHint(0, 20)).toContain('arrival window');
+    expect(arrivalsHint(Number.NaN, 5)).toContain('arrival window');
   });
 });

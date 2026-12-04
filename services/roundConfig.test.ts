@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_CUSTOMER_BUDGET, listingAndDiscardFromRound, arrivalSecondsFromMinutes, buildApplyUpdates, setupLockText, customerBudgetFromRound, configFromInstructorRound, storedConfigPatch, storedConfigSettled, isRouteMissing, needsRound1Config } from './roundConfig';
+import { DEFAULT_CUSTOMER_BUDGET, listingAndDiscardFromRound, buildApplyUpdates, setupLockText, customerBudgetFromRound, configFromInstructorRound, storedConfigPatch, storedConfigSettled, isRouteMissing, needsRound1Config } from './roundConfig';
 import { DEFAULT_IDEAL_PROFILE } from '../config/dimensions';
 import { feeValuesOf } from '../components/FeeConfigFields';
 import { TEST_CONFIG } from '../views/testing/renderWithGame';
@@ -19,8 +19,8 @@ describe('customerBudgetFromRound (the CONFIG "Cust. Budget" box)', () => {
     expect(customerBudgetFromRound({}, 3)).toBe(3);
   });
 
-  it('starts from the backend default of 3', () => {
-    expect(DEFAULT_CUSTOMER_BUDGET).toBe(3);
+  it('starts from the backend default of 5', () => {
+    expect(DEFAULT_CUSTOMER_BUDGET).toBe(5);
   });
 });
 
@@ -56,16 +56,16 @@ describe('buildApplyUpdates (what Apply sends)', () => {
 
   it('sends only the field that was edited', () => {
     expect(buildApplyUpdates({ local: local({ budget: 5 }), config, ...all })).toEqual({ customerBudget: 5 });
-    const fees = { ...feeValuesOf(config), customersPerTeam: 20 };
+    const fees = { ...feeValuesOf(config), startingBalance: 30 };
     const u = buildApplyUpdates({ local: local({ fees }), config, ...all });
-    expect(u).toEqual({ customersPerTeam: 20 });
+    expect(u).toEqual({ startingBalance: 30 });
     expect(u).not.toHaveProperty('customerBudget');
     expect(u).not.toHaveProperty('customerCount');
   });
 
   it('leaves out fields the screen has locked', () => {
     expect(buildApplyUpdates({ local: local({ budget: 9 }), config, ...all, canEditBudget: false })).toEqual({});
-    const fees = { ...feeValuesOf(config), customersPerTeam: 20 };
+    const fees = { ...feeValuesOf(config), startingBalance: 30 };
     expect(buildApplyUpdates({ local: local({ fees }), config, ...all, canEditLean: false })).toEqual({});
   });
 
@@ -81,18 +81,15 @@ describe('buildApplyUpdates (what Apply sends)', () => {
     expect(Object.keys(u).some(k => k.toLowerCase().includes('nudge'))).toBe(false);
   });
 
-  it('sends the arrival window entered in minutes as whole seconds', () => {
-    const fees = { ...feeValuesOf(config), arrivalWindowSeconds: arrivalSecondsFromMinutes(12) };
-    expect(buildApplyUpdates({ local: local({ fees }), config, ...all })).toEqual({ arrivalWindowSeconds: 720 });
+  it('sends the market settings that changed, held to the server ranges', () => {
+    const fees = { ...feeValuesOf(config), buyThreshold: 7, jitter: 0.5, startingBalance: 25, customersPerMinutePerTeam: 3 };
+    expect(buildApplyUpdates({ local: local({ fees }), config, ...all }))
+      .toEqual({ buyThreshold: 6, jitter: 0.5, startingBalance: 25, customersPerMinutePerTeam: 3 });
   });
-});
 
-describe('arrivalSecondsFromMinutes (the arrival window is entered in minutes)', () => {
-  it('turns minutes into whole seconds, as the backend requires an integer', () => {
-    expect(arrivalSecondsFromMinutes(15)).toBe(900);
-    expect(arrivalSecondsFromMinutes(1.5)).toBe(90);
-    expect(arrivalSecondsFromMinutes(0.0167)).toBe(1);
-    expect(Number.isInteger(arrivalSecondsFromMinutes(0.0167))).toBe(true);
+  it('never sends the market settings while they are locked', () => {
+    const fees = { ...feeValuesOf(config), buyThreshold: 5 };
+    expect(buildApplyUpdates({ local: local({ fees }), config, ...all, canEditLean: false })).toEqual({});
   });
 });
 
@@ -136,6 +133,11 @@ describe('configFromInstructorRound (the stored config read back after a reload)
     expect(configFromInstructorRound(stored)).not.toHaveProperty('costOfDiscard');
     const bare = configFromInstructorRound({ id: 1, round_number: 1, status: 'CONFIGURED', customer_budget: 0 } as any);
     expect(Object.keys(bare).sort()).toEqual(['idealProfile']);
+  });
+
+  it('reads the buy threshold and uncertainty, which only the instructor round carries', () => {
+    expect(configFromInstructorRound({ ...stored, buy_threshold: 4.5, jitter: 0 })).toMatchObject({ buyThreshold: 4.5, jitter: 0 });
+    expect(configFromInstructorRound({ ...stored, buy_threshold: -1 })).not.toHaveProperty('buyThreshold');
   });
 });
 

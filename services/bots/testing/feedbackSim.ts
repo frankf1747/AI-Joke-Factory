@@ -3,18 +3,21 @@
  * The backend's customer feedback for one joke, for the fake backend and the
  * learning tests: a port of jokefactory_be core/usecase/feedback.go
  * (SelectFeedbackDimensionsFrom from FeedbackStart, DirectionHint). Pass =
- * dim_fit ≥ 0.75; up to 2 landed and 3 missed, backfilled to 5, walking the 12
- * dimensions from joke id mod 12; a missed ordered dimension says LOWER or
+ * dim_fit ≥ 0.75; up to 1 landed and 2 missed, backfilled to 3, walking the
+ * dimensions from joke id mod their count; a missed ordered dimension says LOWER or
  * HIGHER.
  */
-import { DIMENSIONS, dimFit, isCatchAll, type Classification, type IdealProfile } from '../../../config/dimensions';
+import { DIMENSIONS, dimFit, type Classification, type IdealProfile } from '../../../config/dimensions';
 import type { FeedbackJoke } from '../../../types/api';
 
 export const FEEDBACK_PASS = 0.75;
+/** Dimensions per joke the backend names as landed and as missed (feedback.go). */
+export const FEEDBACK_GOOD = 1;
+export const FEEDBACK_IMPROVE = 2;
 
 export function directionHint(dim: string, ideal: string, joke: string): 'LOWER' | 'HIGHER' | undefined {
   const spec = DIMENSIONS.find(d => d.id === dim);
-  if (!spec || spec.scoring !== 'ordinal' || !ideal || !joke || isCatchAll(ideal) || isCatchAll(joke)) return undefined;
+  if (!spec || spec.scoring !== 'ordinal' || !ideal || !joke) return undefined;
   const ii = spec.categories.indexOf(ideal);
   const ji = spec.categories.indexOf(joke);
   if (ii < 0 || ji < 0 || ii === ji) return undefined;
@@ -33,11 +36,11 @@ export function simulateFeedback(
     const fit = dimFit(d.id, d.hasIdeal ? ideal[d.id] ?? '' : '', classification[d.id] ?? '');
     (fit >= FEEDBACK_PASS ? pass : fail).push(d.id);
   }
-  const improve = fail.slice(0, 3);
-  const good = pass.slice(0, 2);
+  const improve = fail.slice(0, FEEDBACK_IMPROVE);
+  const good = pass.slice(0, FEEDBACK_GOOD);
   let fi = improve.length;
   let pi = good.length;
-  while (improve.length + good.length < 5) {
+  while (improve.length + good.length < FEEDBACK_GOOD + FEEDBACK_IMPROVE) {
     if (fi < fail.length) improve.push(fail[fi++]);
     else if (pi < pass.length) good.push(pass[pi++]);
     else break;

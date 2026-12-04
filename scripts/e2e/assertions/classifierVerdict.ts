@@ -43,9 +43,9 @@
  *                         two because it survives a round where nothing sells.
  *
  * Under the stub the first proxy is degenerate in a specific way worth knowing:
- * the constant stub fit works out to 6.5 or 6.0 against a default buy_threshold
- * of 7, so EVERY sold_count is 0 and the sales spread collapses to a single
- * value. That is why the signature test carries the verdict when sales are
+ * the constant stub fit works out to 4 (Medium) or 3.5 against a default
+ * buy_threshold of 4, so sold_count depends on length alone and the sales
+ * spread collapses to at most two values. That is why the signature test carries the verdict when sales are
  * silent, and why claim 5 failing with zero sales is corroboration rather than
  * a second independent fault.
  */
@@ -299,7 +299,7 @@ export const classifierVerdict: Assertion = (evidence) => {
           `the varied corpus is FLAT while the control clusters as expected — ${varied.distinctSignatures} ` +
           `distinct signature(s) across ${varied.jokes.length} deliberately varied joke(s)`,
         diagnosis:
-          '55 jokes scattered across all 12 dimensions — one-liners and 40-word stories, puns and ' +
+          '55 jokes scattered across all six dimensions — one-liners and 40-word stories, puns and ' +
           'anti-jokes, 15 topics — came back indistinguishable. The classifier is answering, but not ' +
           'from the joke. Most likely the prompt is not carrying the joke text (infra/llm/prompt.go ' +
           'sends the joke and the Marketing title and nothing else, so a truncation there is silent), ' +

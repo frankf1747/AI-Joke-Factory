@@ -28,7 +28,7 @@ export const DebriefTab: React.FC<DebriefTabProps> = ({ statsR1, statsR2, round2
   return (
     <Card
       title="Round 1 vs Round 2"
-      subtitle="Same rules and fees in both rounds, per team. Sorted by Round 2 profit."
+      subtitle="Same rules and costs in both rounds, per team. Sorted by Round 2 profit."
       action={
         <Button variant="secondary" disabled={!canSave} title={canSave ? undefined : 'End Round 1 first'} onClick={() => setSaveOpen(true)}>
           Save run record

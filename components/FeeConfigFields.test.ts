@@ -4,14 +4,15 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { FeeConfigFields, SHIPPING_ORDER_TEXT, changedFees, feeValuesOf, shippingOrderError, type FeeConfigValues } from './FeeConfigFields';
 
 const config: FeeConfigValues = {
-  arrivalWindowSeconds: 900, shippingFeeSmall: 1, shippingFeeStandard: 2, shippingFeeLarge: 3,
-  storageFeePerJokeMinute: 0.05, hostingFeePerJokeMinute: 0.05, customersPerTeam: 18,
+  shippingFeeSmall: 1, shippingFeeStandard: 2, shippingFeeLarge: 3,
+  storageFeePerJokeMinute: 0.05, hostingFeePerJokeMinute: 0.05,
+  customersPerMinutePerTeam: 2, buyThreshold: 4, jitter: 0, startingBalance: 20,
 };
 
-type Part = 'timing' | 'market' | 'costs';
+type Part = 'customers' | 'money' | 'costs';
 const render = (disabled: boolean, values: FeeConfigValues = config, teamCount?: number, part: Part = 'costs', changed: ReadonlySet<keyof FeeConfigValues> = new Set()) =>
   renderToStaticMarkup(createElement(FeeConfigFields, {
-    part, values, teamCount, changed, onChange: () => {}, disabled, lockHint: 'Lean settings lock once the round starts',
+    part, values, teamCount, changed, onChange: () => {}, disabled, lockHint: 'Settings lock once the round starts',
   }));
 
 describe('FeeConfigFields', () => {
@@ -27,7 +28,7 @@ describe('FeeConfigFields', () => {
       expect(pos).toBeLessThan(inputs[i]);
       if (i > 0) expect(pos).toBeGreaterThan(inputs[i - 1]);
     });
-    expect(out).toContain('aria-label="Shipping fee for 1–4 jokes"');
+    expect(out).toContain('aria-label="Shipping cost for 1–4 jokes"');
     expect(out).toContain('Storage, waiting on Marketing');
     expect(out).toContain('Hosting, unsold on the market');
     expect((out.match(/per joke-minute/g) ?? []).length).toBeGreaterThanOrEqual(2);
@@ -36,19 +37,34 @@ describe('FeeConfigFields', () => {
     expect(out).not.toContain('Shipping fee (1–4 / 5 / 6–10 jokes):');
   });
 
-  it('timing: the arrival window is entered in minutes (900 s shows 15)', () => {
-    const out = render(false, config, undefined, 'timing');
-    expect(out).toContain('Customers arrive over');
-    expect(out).toMatch(/id="cfg-arrival-window"[^>]*value="15"/);
-    expect(out).toContain('>min<');
-    expect(render(false, { ...config, arrivalWindowSeconds: 90 }, undefined, 'timing')).toMatch(/id="cfg-arrival-window"[^>]*value="1.5"/);
+  it('customers: the arrival rate, the buy threshold out of 6 and the uncertainty', () => {
+    const out = render(false, config, 3, 'customers');
+    expect(out).toMatch(/id="cfg-arrival-rate"[^>]*value="2"/);
+    expect(out).toContain('About 6 a minute for 3 teams. They keep coming until you end the round.');
+    expect(out).toMatch(/id="cfg-buy-threshold"[^>]*step="0.25"[^>]*value="4"/);
+    expect(out).toContain('>of 6<');
+    expect(out).toMatch(/id="cfg-jitter"[^>]*value="0"/);
+  });
+
+  it('money: the starting balance per team', () => {
+    expect(render(false, config, undefined, 'money')).toMatch(/id="cfg-starting-balance"[^>]*value="20"/);
+  });
+
+  it('costs: shows only the costs the round charges', () => {
+    const out = render(false, config, undefined, 'costs');
+    expect(out).toContain('cfg-hosting-fee');
+    const none = renderToStaticMarkup(createElement(FeeConfigFields, {
+      part: 'costs', values: config, onChange: () => {}, disabled: false, lockHint: '',
+      shown: { hosting: false, shipping: false, storage: false },
+    }));
+    expect(none).toBe('');
   });
 
   it('locks every input with the hint once the round has started', () => {
     expect(render(true).match(/disabled=""/g)?.length).toBe(5);
-    expect(render(true, config, undefined, 'timing').match(/disabled=""/g)?.length).toBe(1);
-    expect(render(true, config, undefined, 'market').match(/disabled=""/g)?.length).toBe(1);
-    expect(render(true)).toContain('title="Lean settings lock once the round starts"');
+    expect(render(true, config, undefined, 'customers').match(/disabled=""/g)?.length).toBe(3);
+    expect(render(true, config, undefined, 'money').match(/disabled=""/g)?.length).toBe(1);
+    expect(render(true)).toContain('title="Settings lock once the round starts"');
   });
 
   it('outlines a changed field in amber, and only that one', () => {
@@ -58,28 +74,16 @@ describe('FeeConfigFields', () => {
     expect(render(false)).not.toContain('data-changed="true"');
   });
 
-  it('sends only what changed, with the arrival window clamped to a whole second of at least 1', () => {
+  it('sends only what changed, each value held to the server range', () => {
     expect(changedFees(feeValuesOf(config), config)).toEqual({});
     expect(changedFees({ ...config, storageFeePerJokeMinute: 0.2, shippingFeeLarge: 4 }, config))
       .toEqual({ storageFeePerJokeMinute: 0.2, shippingFeeLarge: 4 });
-    expect(changedFees({ ...config, arrivalWindowSeconds: 0 }, config)).toEqual({ arrivalWindowSeconds: 1 });
-    expect(changedFees({ ...config, arrivalWindowSeconds: 600.6 }, config)).toEqual({ arrivalWindowSeconds: 601 });
     expect(changedFees({ ...config, hostingFeePerJokeMinute: Number.NaN }, config)).toEqual({});
-  });
-
-  it('shows customers per team with a hint for the lobby team count, and sends it as a whole number from 0 to 1000', () => {
-    const out = render(false, config, 20, 'market');
-    expect(out).toContain('Customers per team');
-    expect(out).toContain('aria-label="Customers per team"');
-    expect(out).toContain('about 360 customers for 20 teams');
-    expect(render(false, config, undefined, 'market')).not.toContain('customers for');
-    expect(render(false, { ...config, customersPerTeam: 0 }, 20, 'market')).toContain('Fixed customer count');
-    expect(changedFees({ ...config, customersPerTeam: 25 }, config)).toEqual({ customersPerTeam: 25 });
-    expect(changedFees({ ...config, customersPerTeam: 0 }, config)).toEqual({ customersPerTeam: 0 });
-    expect(changedFees({ ...config, customersPerTeam: 12.6 }, config)).toEqual({ customersPerTeam: 13 });
-    expect(changedFees({ ...config, customersPerTeam: 5000 }, config)).toEqual({ customersPerTeam: 1000 });
-    expect(changedFees({ ...config, customersPerTeam: -3 }, config)).toEqual({ customersPerTeam: 0 });
-    expect(changedFees({ ...config, customersPerTeam: Number.NaN }, config)).toEqual({});
+    expect(changedFees({ ...config, buyThreshold: 9 }, config)).toEqual({ buyThreshold: 6 });
+    expect(changedFees({ ...config, buyThreshold: 4.25 }, config)).toEqual({ buyThreshold: 4.25 });
+    expect(changedFees({ ...config, jitter: -1 }, config)).toEqual({ jitter: 0 });
+    expect(changedFees({ ...config, customersPerMinutePerTeam: 100 }, config)).toEqual({ customersPerMinutePerTeam: 60 });
+    expect(changedFees({ ...config, startingBalance: -5 }, config)).toEqual({ startingBalance: 0 });
   });
 
   it('accepts shipping fees that rise (or stay level) with batch size, and refuses any that fall', () => {
@@ -87,7 +91,7 @@ describe('FeeConfigFields', () => {
     expect(shippingOrderError({ ...config, shippingFeeSmall: 2, shippingFeeStandard: 2, shippingFeeLarge: 2 })).toBeNull();
     expect(shippingOrderError({ ...config, shippingFeeSmall: 3 })).toBe(SHIPPING_ORDER_TEXT);
     expect(shippingOrderError({ ...config, shippingFeeLarge: 1.5 })).toBe(SHIPPING_ORDER_TEXT);
-    expect(SHIPPING_ORDER_TEXT).toBe('Shipping fees must rise with batch size: 1–4 jokes ≤ 5 jokes ≤ 6–10 jokes.');
+    expect(SHIPPING_ORDER_TEXT).toBe('Shipping costs must rise with batch size: 1–4 jokes ≤ 5 jokes ≤ 6–10 jokes.');
   });
 
   it('shows the order message inline while the shipping fees fall, and not otherwise', () => {

@@ -129,8 +129,8 @@ export function buildSteps(): Step[] {
     },
     {
       t: 'Start and watch',
-      b: 'Press Start Round 1 in the control bar above the tabs. Rounds do not end on their own: the bar says when customers stop arriving, and you press End Round 1 around then. The Live tab shows class totals, the leaderboard (Present puts it on the big screen), the four lean charts and the live market.',
-      v: () => <CostChip lines={[['Class totals', 'sales, profit, fees'], ['Leaderboard', 'sort or Present'], ['Lean charts', 'four, in a grid'], ['Live market', 'best sellers first']]} />,
+      b: 'Press Start Round 1 in the control bar above the tabs. Rounds do not end on their own: customers keep arriving until you press End Round 1. The Live tab shows class totals, the leaderboard (Present puts it on the big screen), the four lean charts and the live market.',
+      v: () => <CostChip lines={[['Class totals', 'sales, profit, costs'], ['Leaderboard', 'sort or Present'], ['Lean charts', 'four, in a grid'], ['Live market', 'best sellers first']]} />,
     },
     {
       t: 'Between rounds',
@@ -139,8 +139,8 @@ export function buildSteps(): Step[] {
     },
     {
       t: 'Debrief',
-      b: 'When both rounds have ended, press Open debrief. The Debrief tab puts Round 1 next to Round 2 for every team: profit and its change, jokes never sold, fees, and the time from sent to released. Ask the teams what changed.',
-      v: () => <CostChip lines={[['Profit', 'Round 1, Round 2, change'], ['Never sold', 'Round 1, Round 2'], ['Fees', 'Round 1, Round 2'], ['Sent to released', 'Round 1, Round 2']]} />,
+      b: 'When both rounds have ended, press Open debrief. The Debrief tab puts Round 1 next to Round 2 for every team: profit and its change, jokes never sold, and costs. Ask the teams what changed.',
+      v: () => <CostChip lines={[['Profit', 'Round 1, Round 2, change'], ['Never sold', 'Round 1, Round 2'], ['Costs', 'Round 1, Round 2']]} />,
     },
   ];
 }

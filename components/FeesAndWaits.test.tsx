@@ -21,9 +21,9 @@ const render = (s: ApiTeamSummaryResponse | null, extra: Record<string, unknown>
 const text = (html: string) => html.replace(/<[^>]+>/g, '').replace(/&#x27;/g, "'");
 
 describe('FeesAndWaits', () => {
-  it('is collapsed by default: a "Fees and wait times" button, no charts', () => {
+  it('is collapsed by default: a "Costs and wait times" button, no charts', () => {
     const out = renderToStaticMarkup(<FeesAndWaits summary={summary()} config={TEST_CONFIG} storageKey="k" />);
-    expect(out).toContain('Fees and wait times');
+    expect(out).toContain('Costs and wait times');
     expect(out).toContain('aria-expanded="false"');
     expect(out).not.toContain('Where your sales went');
   });
@@ -36,7 +36,7 @@ describe('FeesAndWaits', () => {
     const out = render(summary());
     const t = text(out);
     expect(t).toContain('Where your sales went');
-    for (const l of ['Shipping', '4 batches sent', 'Storage', "while on Marketing's desk", 'Hosting', 'while no one has bought', 'Listing and discard fees', 'Profit', 'what you kept']) {
+    for (const l of ['Shipping', '4 batches sent', 'Storage', "while on Marketing's desk", 'Hosting', 'while no one has bought', 'Release and discard costs', 'Profit', 'what you kept']) {
       expect(t).toContain(l);
     }
     for (const a of ['$23.00', '$6.00', '$1.95', '$1.65', '$0.82', '$12.58']) expect(t).toContain(a);
@@ -74,7 +74,7 @@ describe('FeesAndWaits', () => {
       <FeesAndWaits summary={summary({ shipping_cost: 0, storage_cost: 0, hosting_cost: 1.65 })} config={TWO_COST_CONFIG} storageKey="k" initialOpen />,
     );
     const t = text(out);
-    for (const l of ['Listing fees', '$0.80', 'Hosting', '$1.65', 'With Marketing 2:41', 'Waiting for first buyer 0:52', 'hosting is charged']) {
+    for (const l of ['Release costs', '$0.80', 'Hosting', '$1.65', 'With Marketing 2:41', 'Waiting for first buyer 0:52', 'hosting is charged']) {
       expect(t).toContain(l);
     }
     for (const l of ['Shipping', 'Storage', 'storage is charged', 'discard', 'batches sent', '$0.00']) expect(t).not.toContain(l);
@@ -83,7 +83,7 @@ describe('FeesAndWaits', () => {
 
   it('a round that still charges shipping and storage shows them (and discard joins listing)', () => {
     const t = text(render(summary()));
-    for (const l of ['Shipping', 'Storage', 'storage is charged', 'Listing and discard fees']) expect(t).toContain(l);
+    for (const l of ['Shipping', 'Storage', 'storage is charged', 'Release and discard costs']) expect(t).toContain(l);
   });
 
   it('chart 2 is hidden when both averages are 0', () => {

@@ -38,9 +38,9 @@ describe('teamFees', () => {
 
 describe('feeNames', () => {
   it('names the shown fees in order', () => {
-    expect(feeNames(shownFees(TWO_COST_CONFIG))).toBe('listing and hosting');
-    expect(feeNames(ALL_FEES_SHOWN)).toBe('listing, hosting, shipping, storage and discard');
+    expect(feeNames(shownFees(TWO_COST_CONFIG))).toBe('release and hosting');
+    expect(feeNames(ALL_FEES_SHOWN)).toBe('release, hosting, shipping, storage and discard');
     expect(feeNames({ ...shownFees(null), hosting: true })).toBe('hosting');
-    expect(feeNames(shownFees(null))).toBe('no fees');
+    expect(feeNames(shownFees(null))).toBe('no costs');
   });
 });

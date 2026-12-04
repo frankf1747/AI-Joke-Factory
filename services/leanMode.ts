@@ -23,6 +23,14 @@ export interface LeanRoundFields {
   hosting_fee_per_joke_minute?: number;
   /** On every round (public and instructor); absent on a backend that predates it. */
   customers_per_team?: number;
+  /** Customers per staffed team arriving each minute (0 = the arrival window); absent on an older backend. */
+  customers_per_minute_per_team?: number;
+  /** Each team's cash at the start; absent on an older backend. */
+  starting_balance?: number;
+  /** Instructor round only (GET/POST /config); the public round never carries it. */
+  buy_threshold?: number;
+  /** Instructor round only, like buy_threshold. */
+  jitter?: number;
 }
 
 /** The shipping tiers: small 1–4 jokes, standard exactly 5, large 6 or more. */
@@ -52,15 +60,33 @@ export interface LeanConfig extends LeanFeeConfig {
    * AI customers per team (0 = use the fixed customer count). At start a Lean
    * round's customer count becomes this times the number of teams. Read from
    * the round when it carries it; kept as it was when absent (older backend).
+   * Only used when customersPerMinutePerTeam is 0.
    */
   customersPerTeam: number;
+  /**
+   * Customers per staffed team who arrive every minute, buy and leave, until
+   * the instructor ends the round. 0 falls back to the arrival window.
+   */
+  customersPerMinutePerTeam: number;
+  /** Each team's cash at the start; a team's balance is this plus its profit. */
+  startingBalance: number;
+  /** The fit (of MAX_FIT) a customer needs before buying. Instructor-only. */
+  buyThreshold: number;
+  /** How far each customer's own threshold may stray from buyThreshold, either way. Instructor-only. */
+  jitter: number;
 }
 
+/** The backend's defaults (domain/defaults.go): what the screen shows before a round is read. */
 export const LEAN_DEFAULTS: LeanConfig = {
   marketMode: 'CLASSIC', arrivalWindowSeconds: 900, setupCostPerBatch: 0, carryingCostPerJokeMinute: 0, wipLimit: 0,
   shippingFeeSmall: 0, shippingFeeStandard: 0, shippingFeeLarge: 0, storageFeePerJokeMinute: 0, hostingFeePerJokeMinute: 0,
-  customersPerTeam: 18,
+  customersPerTeam: 0, customersPerMinutePerTeam: 2, startingBalance: 20, buyThreshold: 4, jitter: 0,
 };
+
+/** True when customers arrive at a steady rate until the round is ended, rather than over a window. */
+export function isSteadyArrivals(c: Pick<LeanConfig, 'customersPerMinutePerTeam'>): boolean {
+  return c.customersPerMinutePerTeam > 0;
+}
 
 /** The standard shipment: an unsplit batch counts as this many jokes for its fees. */
 export const STANDARD_SHIPMENT_JOKES = 5;
@@ -80,11 +106,32 @@ export function isLeanRound(round: LeanRoundFields | null | undefined): boolean 
   return round?.market_mode === 'LEAN';
 }
 
-/** LeanConfig, but customersPerTeam only when the round carried it. */
-export type LeanConfigFromRound = Omit<LeanConfig, 'customersPerTeam'> & Partial<Pick<LeanConfig, 'customersPerTeam'>>;
+/**
+ * The settings read only when the round carries them: the public round never
+ * has the buy threshold or jitter, and an older backend lacks the others.
+ */
+type OptionalRoundKey = 'customersPerTeam' | 'customersPerMinutePerTeam' | 'startingBalance' | 'buyThreshold' | 'jitter';
+
+/** LeanConfig, with the optional settings present only when the round carried them. */
+export type LeanConfigFromRound = Omit<LeanConfig, OptionalRoundKey> & Partial<Pick<LeanConfig, OptionalRoundKey>>;
+
+const OPTIONAL_ROUND_FIELDS: ReadonlyArray<[OptionalRoundKey, keyof LeanRoundFields]> = [
+  ['customersPerTeam', 'customers_per_team'],
+  ['customersPerMinutePerTeam', 'customers_per_minute_per_team'],
+  ['startingBalance', 'starting_balance'],
+  ['buyThreshold', 'buy_threshold'],
+  ['jitter', 'jitter'],
+];
 
 export function leanConfigFromRound(round: LeanRoundFields | null | undefined): LeanConfigFromRound {
   const num = (v: unknown, fallback: number) => (typeof v === 'number' && Number.isFinite(v) ? v : fallback);
+  // Left out when absent (the public round, an older backend): a spread of this over
+  // the current config must keep the value already known, not reset it to the default.
+  const optional: Partial<Pick<LeanConfig, OptionalRoundKey>> = {};
+  for (const [key, field] of OPTIONAL_ROUND_FIELDS) {
+    const v = round?.[field];
+    if (typeof v === 'number' && Number.isFinite(v)) optional[key] = v;
+  }
   return {
     marketMode: isLeanRound(round) ? 'LEAN' : 'CLASSIC',
     arrivalWindowSeconds: num(round?.arrival_window_seconds, LEAN_DEFAULTS.arrivalWindowSeconds),
@@ -96,10 +143,7 @@ export function leanConfigFromRound(round: LeanRoundFields | null | undefined): 
     shippingFeeLarge: num(round?.shipping_fee_large, LEAN_DEFAULTS.shippingFeeLarge),
     storageFeePerJokeMinute: num(round?.storage_fee_per_joke_minute, LEAN_DEFAULTS.storageFeePerJokeMinute),
     hostingFeePerJokeMinute: num(round?.hosting_fee_per_joke_minute, LEAN_DEFAULTS.hostingFeePerJokeMinute),
-    // Left out when absent (the public round, an older backend): a spread of this over
-    // the current config must keep the value already known, not reset it to the default.
-    ...(typeof round?.customers_per_team === 'number' && Number.isFinite(round.customers_per_team)
-      ? { customersPerTeam: round.customers_per_team } : {}),
+    ...optional,
   };
 }
 
@@ -112,12 +156,15 @@ export function productionTeamCount(roster: ReadonlyArray<{ team: string; role: 
   return teams.size;
 }
 
-/** The hint under "Customers per team": the count it gives for the teams in the lobby. */
-export function customersHint(perTeam: number, teamCount: number): string | null {
-  if (!Number.isFinite(perTeam)) return null;
-  if (perTeam === 0) return 'Fixed customer count, not scaled by teams';
-  if (!(teamCount > 0)) return null;
-  return `about ${perTeam * teamCount} customers for ${teamCount} ${teamCount === 1 ? 'team' : 'teams'}`;
+/**
+ * The hint under "Customers arriving each minute": what the rate gives for the
+ * teams in the lobby, and that customers keep coming until the round is ended.
+ */
+export function arrivalsHint(perTeam: number, teamCount: number): string {
+  if (!Number.isFinite(perTeam) || perTeam <= 0) return 'No steady arrivals: customers come over the arrival window instead.';
+  const total = Number((perTeam * teamCount).toFixed(2));
+  const now = teamCount > 0 ? `About ${total} a minute for ${teamCount} ${teamCount === 1 ? 'team' : 'teams'}. ` : '';
+  return `${now}They keep coming until you end the round.`;
 }
 
 /**
@@ -181,7 +228,7 @@ export const WIP_LIMIT_TEXT = 'Marketing still has batches waiting. In a pull sy
 export const MARKET_MODE_LOCKED_MESSAGE = 'MARKET_MODE_LOCKED';
 
 /** What the instructor sees when the backend refuses a fee or market change after the start. */
-export const MARKET_MODE_LOCKED_TEXT = "Fees and Lean settings can't change once a round has started.";
+export const MARKET_MODE_LOCKED_TEXT = "Costs and market settings can't change once a round has started.";
 
 /** What the instructor sees when a settings save fails for any reason but a validation refusal. */
 export const CONFIG_NOT_SAVED_TEXT = 'Settings were not saved to the server. Check the connection and try again.';
@@ -295,12 +342,12 @@ export async function saveRoundConfig(o: {
   return { currentSaved: true, feeRounds, error: null };
 }
 
-/** "Fees applied to Rounds 1 and 2" / "Fees applied to Round 2". */
+/** "Settings applied to Rounds 1 and 2" / "Settings applied to Round 2". */
 export function feeRoundsText(rounds: readonly number[]): string {
   const sorted = [...new Set(rounds)].sort((a, b) => a - b);
-  if (sorted.length === 0) return 'Fees applied';
-  if (sorted.length === 1) return `Fees applied to Round ${sorted[0]}`;
-  return `Fees applied to Rounds ${sorted.slice(0, -1).join(', ')} and ${sorted[sorted.length - 1]}`;
+  if (sorted.length === 0) return 'Settings applied';
+  if (sorted.length === 1) return `Settings applied to Round ${sorted[0]}`;
+  return `Settings applied to Rounds ${sorted.slice(0, -1).join(', ')} and ${sorted[sorted.length - 1]}`;
 }
 
 /** True for the backend's 409 refusal to change Lean settings after a round started. */
@@ -318,6 +365,10 @@ export interface LeanConfigBody {
   preference_base?: number;
   customer_count?: number;
   customers_per_team?: number;
+  customers_per_minute_per_team?: number;
+  starting_balance?: number;
+  buy_threshold?: number;
+  jitter?: number;
   shipping_fee_small?: number;
   shipping_fee_standard?: number;
   shipping_fee_large?: number;
@@ -340,6 +391,10 @@ export function leanConfigToBody(c: LeanConfigUpdate): LeanConfigBody {
   if (c.preferenceBase !== undefined) body.preference_base = c.preferenceBase;
   if (c.customerCount !== undefined) body.customer_count = c.customerCount;
   if (c.customersPerTeam !== undefined) body.customers_per_team = c.customersPerTeam;
+  if (c.customersPerMinutePerTeam !== undefined) body.customers_per_minute_per_team = c.customersPerMinutePerTeam;
+  if (c.startingBalance !== undefined) body.starting_balance = c.startingBalance;
+  if (c.buyThreshold !== undefined) body.buy_threshold = c.buyThreshold;
+  if (c.jitter !== undefined) body.jitter = c.jitter;
   if (c.shippingFeeSmall !== undefined) body.shipping_fee_small = c.shippingFeeSmall;
   if (c.shippingFeeStandard !== undefined) body.shipping_fee_standard = c.shippingFeeStandard;
   if (c.shippingFeeLarge !== undefined) body.shipping_fee_large = c.shippingFeeLarge;

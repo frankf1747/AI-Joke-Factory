@@ -12,7 +12,7 @@ const ROWS: FeedbackRow[] = [{
   good: [{ id: 'TOPIC', label: 'Topic' }], improve: [{ id: 'WORDPLAY', label: 'Wordplay' }],
 }, {
   joke_id: 9100, joke_title: 'Standup Sprawl', was_bought: false,
-  good: [{ id: 'CLARITY', label: 'Clarity' }], improve: [{ id: 'ENERGY', label: 'Energy' }],
+  good: [{ id: 'COMPLEXITY', label: 'Complexity' }], improve: [{ id: 'TIMELINESS', label: 'Timeliness' }],
 }];
 
 const BATCHES = [{
@@ -61,7 +61,7 @@ describe('CustomerFeedbackCardView', () => {
     const out = render();
     expect(out).toContain('Landed');
     expect(out).toContain('Missed');
-    for (const label of ['Topic', 'Wordplay', 'Clarity', 'Energy']) {
+    for (const label of ['Topic', 'Wordplay', 'Complexity', 'Timeliness']) {
       expect(out).toMatch(new RegExp(`<li[^>]*>${label}</li>`));
     }
     expect(out).not.toContain('Topic, ');
@@ -123,14 +123,14 @@ describe('CustomerFeedbackCardView', () => {
 describe('WhatCustomersJudge', () => {
   const html = () => renderToStaticMarkup(createElement(WhatCustomersJudge));
 
-  it('lists the 11 matched criteria, then Title Fit set apart', () => {
+  it('lists the five matched criteria, then Title Fit set apart', () => {
     const out = html();
     expect(out).toContain('What customers judge');
-    expect(out).toContain('12 criteria. Pop out the feedback to see which ones keep landing or missing.');
+    expect(out).toContain('6 criteria. Pop out the feedback to see which ones keep landing or missing.');
     for (const d of DIMENSIONS.filter(x => x.hasIdeal)) expect(out).toContain(`>${d.label}</li>`);
-    expect(out.match(/<li/g)).toHaveLength(12);
+    expect(out.match(/<li/g)).toHaveLength(6);
     const titleFit = out.indexOf('Title Fit');
-    expect(titleFit).toBeGreaterThan(out.indexOf('Energy'));
+    expect(titleFit).toBeGreaterThan(out.indexOf('Timeliness'));
     expect(out).toContain('set by the title you write');
   });
 
@@ -144,10 +144,10 @@ describe('feedback card direction words', () => {
     const rows: FeedbackRow[] = [{
       joke_id: 9, joke_title: 'Too Long', was_bought: false,
       good: [{ id: 'TOPIC', label: 'Topic' }],
-      improve: [{ id: 'LENGTH', label: 'Length', direction: 'shorter' }, { id: 'TOPIC', label: 'Humor Style' }],
+      improve: [{ id: 'LENGTH', label: 'Length', direction: 'shorter' }, { id: 'TOPIC', label: 'Topic' }],
     }];
     const html = renderToStaticMarkup(createElement(FeedbackCard, { row: rows[0] }));
     expect(html).toContain('Length: shorter');
-    expect(html).toContain('Humor Style');
+    expect(html).toContain('>Topic<');
   });
 });

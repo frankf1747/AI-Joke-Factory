@@ -1,7 +1,7 @@
 // Local simulation settings: the economics the mock backend prices with, and
 // dev-mode toggles.
 //
-// This is NOT the joke rubric. Every scoring concern — the 12 dimensions, their
+// This is NOT the joke rubric. Every scoring concern — the six dimensions, their
 // categories (Topic included), dim_fit, true_fit, and Length classification —
 // lives in config/dimensions.ts, which mirrors the Go backend. Two rival copies
 // used to live here: a length classifier with 25/61-word thresholds, and a

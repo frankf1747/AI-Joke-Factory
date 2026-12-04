@@ -1,18 +1,17 @@
 /**
  * Lean charts — pure transforms from GET .../lean-charts (types/api.ts
- * LeanChartsResponse) to the rows the four recharts cards draw. The components
+ * LeanChartsResponse) to the rows the instructor's four chart cards draw. The components
  * in components/leanCharts only render; every rule is here and in
  * services/leanCharts.test.ts.
  */
 import type { LeanChartsClassAverage, LeanChartsResponse, LeanChartsTeam } from '../types/api';
-import type { FeeKind, ShownFees } from './shownFees';
 
 /** Same meaning, same colour, everywhere: the chart tokens in index.css (spec 3). */
 export const LEAN_CHART_COLORS = {
   shipping: 'var(--chart-shipping)',     // each batch the Joke Maker sends
   storage: 'var(--chart-storage)',       // waiting on Marketing
   hosting: 'var(--chart-hosting)',       // unsold on the market
-  neverSold: 'var(--chart-never-sold)',  // listing fees on jokes that never sold
+  neverSold: 'var(--chart-never-sold)',  // released jokes that never sold
   discarded: 'var(--chart-discards)',
   round1: 'var(--chart-round-1)',
   round2: 'var(--chart-round-2)',
@@ -129,149 +128,116 @@ export function leanChartsPanel(
   return notLean[round] ? 'none' : 'charts';
 }
 
-/* ---- Chart 1: Where the money leaked -------------------------------------- */
+/* ---- Chart 1: % of jokes released but never sold ---------------------------- */
 
-export interface WasteBarRow {
+export interface NeverSoldRow {
   teamId: number;
   team: string;
-  setup: number;
-  waiting: number;
-  shelf: number;
+  /** Jokes the team released (published), over all its batches. */
+  released: number;
+  /** Released jokes with no sale yet. */
   neverSold: number;
-  discarded: number;
+  /** neverSold ÷ released, 0..1; null before the team released anything. */
+  share: number | null;
+}
+
+/** A team's released and never-sold jokes, summed over its batches (sold counts jokes with any sale). */
+function neverSoldOf(team: LeanChartsTeam): { released: number; neverSold: number } {
+  let released = 0, neverSold = 0;
+  for (const b of team.batches) {
+    const published = Math.max(0, b.published);
+    released += published;
+    neverSold += Math.max(0, published - Math.max(0, b.sold));
+  }
+  return { released, neverSold };
+}
+
+/** One row per team, highest share first; teams that released nothing go last (ties: lowest team id). */
+export function neverSoldRows(res: LeanChartsResponse | null, teamNames: Record<string, string> = {}): NeverSoldRow[] {
+  return (res?.teams ?? [])
+    .map(t => {
+      const { released, neverSold } = neverSoldOf(t);
+      return {
+        teamId: t.team_id,
+        team: teamLabel(t.team_id, t.team_name, teamNames),
+        released,
+        neverSold,
+        share: released > 0 ? clamp01(neverSold / released) : null,
+      };
+    })
+    .sort((a, b) => {
+      if (a.share == null && b.share == null) return a.teamId - b.teamId;
+      if (a.share == null) return 1;
+      if (b.share == null) return -1;
+      return b.share - a.share || a.teamId - b.teamId;
+    });
+}
+
+/** The class's share: all never-sold jokes over all released jokes; null before any release. */
+export function classNeverSoldShare(rows: ReadonlyArray<NeverSoldRow>): number | null {
+  const released = rows.reduce((n, r) => n + r.released, 0);
+  return released > 0 ? clamp01(rows.reduce((n, r) => n + r.neverSold, 0) / released) : null;
+}
+
+/* ---- Chart 2: Work-in-process inventory: services/idleRows.ts --------------- */
+
+/* ---- Chart 3: Jokes discarded by Marketing over time ------------------------ */
+
+export interface DiscardsPoint {
+  minute: number;
+  /** Jokes discarded so far, across the class. */
   total: number;
 }
 
-export type WasteSegmentKey = 'setup' | 'waiting' | 'shelf' | 'neverSold' | 'discarded';
-
-/** Bar segments in stacking order, left to right. The keys are the backend's
-    waste keys (setup = shipping, waiting = storage, shelf = hosting); the
-    labels are the fee names students see. */
-export const WASTE_SEGMENTS: ReadonlyArray<{ key: WasteSegmentKey; label: string; color: string; fee: FeeKind }> = [
-  { key: 'setup', label: 'Shipping', color: LEAN_CHART_COLORS.shipping, fee: 'shipping' },
-  { key: 'waiting', label: 'Storage, waiting on Marketing', color: LEAN_CHART_COLORS.storage, fee: 'storage' },
-  { key: 'shelf', label: 'Hosting, unsold on the market', color: LEAN_CHART_COLORS.hosting, fee: 'hosting' },
-  { key: 'neverSold', label: 'Listing fees, never sold', color: LEAN_CHART_COLORS.neverSold, fee: 'listing' },
-  { key: 'discarded', label: 'Discards', color: LEAN_CHART_COLORS.discarded, fee: 'discard' },
-];
-
-/** The segments of the fees the round charges: Hosting and Listing fees, never sold, at the two-cost defaults. */
-export function wasteSegmentsFor(shown: ShownFees): typeof WASTE_SEGMENTS {
-  return WASTE_SEGMENTS.filter(s => shown[s.fee]);
-}
-
-/** One bar per team, most waste first (ties: lowest team id first). */
-export function wasteBars(res: LeanChartsResponse | null, teamNames: Record<string, string> = {}): WasteBarRow[] {
-  return (res?.teams ?? [])
-    .map(t => ({
-      teamId: t.team_id,
-      team: teamLabel(t.team_id, t.team_name, teamNames),
-      setup: t.waste.setup,
-      waiting: t.waste.waiting,
-      shelf: t.waste.shelf,
-      neverSold: t.waste.never_sold,
-      discarded: t.waste.discarded,
-      total: t.waste.total,
-    }))
-    .sort((a, b) => b.total - a.total || a.teamId - b.teamId);
-}
-
-export function hasWaste(rows: ReadonlyArray<WasteBarRow>): boolean {
-  return rows.some(r => r.total > 0);
-}
-
-/* ---- Chart 2: Jokes standing still: services/idleRows.ts ------------------ */
-
-/* ---- Chart 3: Smaller batches, faster feedback ---------------------------- */
-
-export interface BatchScatterPoint {
+export interface DiscardsSeries {
   key: string;
-  teamId: number;
-  team: string;
+  name: string;
+  color: string;
   round: 1 | 2;
-  seq: number;
-  jokes: number;
-  published: number;
-  sold: number;
-  /** Minutes from sending to the first sale; null while unsold. */
-  minutes: number | null;
-  noSale: boolean;
-  /** Plot position: batch size jittered sideways; minutes, or the "no sale yet" band. */
-  x: number;
-  y: number;
+  points: DiscardsPoint[];
 }
 
-export interface BatchScatter {
-  r1: BatchScatterPoint[];
-  r2: BatchScatterPoint[];
-  xMax: number;
-  yMax: number;
-  yTicks: number[];
-  bandFrom: number;
-  bandTo: number;
+export interface DiscardsModel {
+  series: DiscardsSeries[];
+  /** Set when there is nothing to plot. */
+  emptyText: string | null;
 }
 
-/** 0..max in whole steps: by one up to 5, then by ceil(max / 5). */
-export function integerTicks(max: number): number[] {
-  const step = max <= 5 ? 1 : Math.ceil(max / 5);
-  const out: number[] = [];
-  for (let v = 0; v <= max; v += step) out.push(v);
-  return out;
-}
-
-export function batchScatter(
-  sources: { 1: LeanChartsResponse | null; 2: LeanChartsResponse | null },
-  teamNames: Record<string, string> = {},
-): BatchScatter {
-  type Raw = Omit<BatchScatterPoint, 'x' | 'y'>;
-  const raw: Raw[] = [];
-  for (const round of [1, 2] as const) {
-    for (const t of sources[round]?.teams ?? []) {
-      for (const b of t.batches) {
-        raw.push({
-          key: `${round}-${t.team_id}-${b.seq}`,
-          teamId: t.team_id,
-          team: teamLabel(t.team_id, t.team_name, teamNames),
-          round,
-          seq: b.seq,
-          jokes: b.jokes,
-          published: b.published,
-          sold: b.sold,
-          minutes: b.first_sale_s == null ? null : b.first_sale_s / 60,
-          noSale: b.first_sale_s == null,
-        });
-      }
-    }
+/**
+ * The running total of jokes Marketing discarded, across the class: 0 at the
+ * start, a step at each minute a batch with discards was decided, and the
+ * total carried on to now. A batch still waiting (no processed_s) has
+ * discarded nothing yet.
+ */
+export function discardsSeries(res: LeanChartsResponse | null): DiscardsPoint[] {
+  if (!res) return [];
+  const events = res.teams
+    .flatMap(t => t.batches)
+    .flatMap(b => (b.processed_s != null && (b.discarded ?? 0) > 0 ? [{ t: b.processed_s, n: b.discarded ?? 0 }] : []))
+    .sort((a, b) => a.t - b.t);
+  const points: DiscardsPoint[] = [{ minute: 0, total: 0 }];
+  let total = 0;
+  for (const e of events) {
+    total += e.n;
+    points.push({ minute: e.t / 60, total });
   }
-  const yMax = Math.max(1, Math.ceil(Math.max(0, ...raw.map(p => p.minutes ?? 0))));
-  const bandFrom = yMax * 1.08;
-  const bandTo = yMax * 1.3;
-  const bandY = (bandFrom + bandTo) / 2;
-  const xMax = Math.max(5, ...raw.map(p => p.jokes));
-
-  // Points with the same batch size spread evenly over ±0.3 so they do not stack.
-  const groups = new Map<number, Raw[]>();
-  for (const p of raw) groups.set(p.jokes, [...(groups.get(p.jokes) ?? []), p]);
-  const points: BatchScatterPoint[] = [];
-  for (const group of groups.values()) {
-    group.sort((a, b) => a.round - b.round || a.teamId - b.teamId || a.seq - b.seq);
-    group.forEach((p, i) => {
-      const offset = group.length <= 1 ? 0 : -0.3 + (0.6 * i) / (group.length - 1);
-      points.push({ ...p, x: p.jokes + offset, y: p.minutes ?? bandY });
-    });
-  }
-  return {
-    r1: points.filter(p => p.round === 1),
-    r2: points.filter(p => p.round === 2),
-    xMax,
-    yMax,
-    yTicks: integerTicks(yMax),
-    bandFrom,
-    bandTo,
-  };
+  const elapsed = leanJudgeTiming(res)?.elapsed;
+  if (elapsed != null && elapsed / 60 > points[points.length - 1].minute) points.push({ minute: elapsed / 60, total });
+  return points;
 }
 
-/* ---- Chart 4: More cycles, more learning ---------------------------------- */
+/** Instructor: one running total per round that has started. */
+export function discardsForInstructor(r1: LeanChartsResponse | null, r2: LeanChartsResponse | null): DiscardsModel {
+  const series: DiscardsSeries[] = [];
+  for (const [round, res] of [[1, r1], [2, r2]] as const) {
+    if (!res?.started_at) continue;
+    series.push({ key: `r${round}-discards`, name: `Round ${round}`, color: roundColor(round), round, points: discardsSeries(res) });
+  }
+  const anyBatch = [r1, r2].some(res => res?.teams.some(t => t.batches.length > 0));
+  return { series, emptyText: anyBatch ? null : NO_BATCHES_TEXT };
+}
+
+/* ---- Chart 4: % of released jokes sold, by minute sent --------------------- */
 
 export interface CyclesPoint {
   minute: number;
@@ -289,25 +255,33 @@ export const TOO_RECENT_CAPTION = 'Hollow dots: sent too late to judge yet.';
 export interface LeanJudgeTiming {
   elapsed: number;
   sample: number;
+  /**
+   * Customers keep arriving until the round is ended (steady arrivals), so no
+   * batch is cut off by the end of an arrival window.
+   */
+  steady?: boolean;
 }
 
 /** The response's own clock; null when the round has not started. */
-export function leanJudgeTiming(res: LeanChartsResponse | null | undefined): LeanJudgeTiming | null {
+export function leanJudgeTiming(res: LeanChartsResponse | null | undefined, steady = false): LeanJudgeTiming | null {
   if (!res?.started_at) return null;
   const elapsed = (Date.parse(res.clock_end) - Date.parse(res.started_at)) / 1000;
   if (!Number.isFinite(elapsed) || !(res.sample_seconds > 0)) return null;
-  return { elapsed, sample: res.sample_seconds };
+  return steady ? { elapsed, sample: res.sample_seconds, steady } : { elapsed, sample: res.sample_seconds };
 }
 
+/** On the arrival-window rule, customers arrive within about 15 samples. */
+const windowEnd = (timing: LeanJudgeTiming): number => (timing.steady ? Infinity : 15 * timing.sample);
+
 /**
- * Customers arrive within about 15 samples (the arrival window), so a batch
- * sent less than two samples ago, or in the last sample of the window or after
- * it, has not had a fair chance to sell: its sell-through is not judged yet.
+ * A batch sent less than two samples ago has not had a fair chance to sell, and
+ * on the arrival-window rule neither has one sent in the window's last sample
+ * or after it: its sell-through is not judged yet. With steady arrivals only
+ * the first rule applies.
  */
 export function isTooRecentToJudge(sentS: number, timing: LeanJudgeTiming | null | undefined): boolean {
   if (!timing) return false;
-  const window = 15 * timing.sample;
-  return timing.elapsed - sentS < 2 * timing.sample || sentS >= window - timing.sample;
+  return timing.elapsed - sentS < 2 * timing.sample || sentS >= windowEnd(timing) - timing.sample;
 }
 
 export interface CyclesSeries {
@@ -352,7 +326,7 @@ export function classSellThrough(
   avg: LeanChartsClassAverage | null | undefined,
   timing: LeanJudgeTiming | null = null,
 ): CyclesPoint[] {
-  const cut = timing ? Math.min(timing.elapsed - 2 * timing.sample, 15 * timing.sample - timing.sample) : Infinity;
+  const cut = timing ? Math.min(timing.elapsed - 2 * timing.sample, windowEnd(timing) - timing.sample) : Infinity;
   return (avg?.sell_through ?? []).flatMap(s =>
     s.value == null || s.t >= cut
       ? []
@@ -370,10 +344,11 @@ function cyclesEmptyText(series: ReadonlyArray<CyclesSeries>, teams: ReadonlyArr
   return teams.some(t => t.batches.length > 0) ? NO_RELEASES_TEXT : NO_BATCHES_TEXT;
 }
 
-/** Instructor: the class line per round. */
+/** Instructor: the class line per round. `steady`: customers arrive until the round is ended. */
 export function cyclesForInstructor(
   r1: LeanChartsResponse | null,
   r2: LeanChartsResponse | null,
+  steady = false,
 ): CyclesModel {
   const series: CyclesSeries[] = [];
   const teams: LeanChartsTeam[] = [];
@@ -382,7 +357,7 @@ export function cyclesForInstructor(
     teams.push(...res.teams);
     series.push({
       key: `r${round}-class`, name: `Round ${round}`, color: roundColor(round), round,
-      dashed: false, markers: true, faded: false, points: classSellThrough(res.class_average, leanJudgeTiming(res)),
+      dashed: false, markers: true, faded: false, points: classSellThrough(res.class_average, leanJudgeTiming(res, steady)),
     });
   }
   return { series, emptyText: cyclesEmptyText(series, teams) };

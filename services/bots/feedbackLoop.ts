@@ -6,7 +6,7 @@
  *   - Marketing turns the team's customer feedback (the endpoint and fields its
  *     screen reads: landed, missed, direction hints) into a plain-words note,
  *     one line per joke, named by its title:
- *       On "Office Memo No. 3": Keep: Topic, Length. Change: Humor Style, Energy. Energy: calmer.
+ *       On "Office Memo No. 3": Keep: Topic. Change: Length, Timeliness. Timeliness: more topical.
  *   - The Joke Maker parses every unread note of its team, oldest first (so the
  *     newest evidence wins), and updates its picture of what customers want
  *     (a Belief): a landed criterion keeps that joke's
@@ -21,7 +21,7 @@
  * A bot knows its own jokes' traits (by title, from the trait corpus) and
  * nothing else: never the ideal, never a fit score.
  */
-import { DIMENSIONS, IDEAL_DIMENSIONS, dimById, isCatchAll, type IdealDimension } from '../../config/dimensions';
+import { DIMENSIONS, IDEAL_DIMENSIONS, dimById, type IdealDimension } from '../../config/dimensions';
 import { DIRECTION_WORDS } from '../../views/feedback';
 import type { FeedbackJoke } from '../../types/api';
 import type { TraitJoke, Traits } from '../shared/traitCorpus';
@@ -130,9 +130,9 @@ export const emptyBelief = (): Belief => ({ want: {}, avoid: {} });
 
 const IDEAL_IDS = new Set<string>(IDEAL_DIMENSIONS.map(d => d.id));
 
-/** The category one step from `cat` on dim's ordered scale, never the catch-all; `cat` itself at an end. */
+/** The category one step from `cat` on dim's ordered scale; `cat` itself at an end. */
 function step(dim: IdealDimension, cat: string, direction: Direction): string {
-  const scale = (dimById(dim)?.categories ?? []).filter(c => !isCatchAll(c));
+  const scale = dimById(dim)?.categories ?? [];
   const i = scale.indexOf(cat);
   if (i < 0) return cat;
   return scale[Math.max(0, Math.min(scale.length - 1, i + (direction === 'LOWER' ? -1 : 1)))];

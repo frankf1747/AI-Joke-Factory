@@ -11,10 +11,10 @@ const row = (id: number, rank: number, profit: number, over: Partial<Leaderboard
 });
 
 describe('boardColumns', () => {
-  it('lists the Lean columns in order, and drops the four Lean-only ones in a Classic round', () => {
+  it('lists the Lean columns in order, and drops the two Lean-only ones in a Classic round', () => {
     expect(boardColumns(true).map(c => c.label)).toEqual(
-      ['#', 'Team', 'Profit', 'Sales', 'Released', 'Discarded', 'Never sold', 'Fees', 'Sent to released', 'To first sale']);
-    expect(boardColumns(false).map(c => c.label)).toEqual(['#', 'Team', 'Profit', 'Sales', 'Released', 'Discarded']);
+      ['#', 'Team', 'Balance', 'Profit', 'Sales', 'Released', 'Discarded', 'Never sold', 'Costs']);
+    expect(boardColumns(false).map(c => c.label)).toEqual(['#', 'Team', 'Balance', 'Profit', 'Sales', 'Released', 'Discarded']);
   });
 });
 
@@ -49,6 +49,11 @@ describe('boardRows', () => {
     expect(r.feesTotal).toBeNull();
   });
 
+  it('reads the balance the backend sends, and leaves it empty when it sends none', () => {
+    expect(boardRows([row(1, 1, 5, { balance: 25 })], {})[0].balance).toBe(25);
+    expect(boardRows([row(1, 1, 5)], {})[0].balance).toBeNull();
+  });
+
   it('falls back to the row position when the backend sends no rank', () => {
     expect(boardRows([row(1, 0, 5), row(2, 0, 4)], {}).map(r => r.rank)).toEqual([1, 2]);
   });
@@ -70,13 +75,10 @@ describe('sorting the board', () => {
     expect(nextBoardSort(DEFAULT_BOARD_SORT, 'team').dir).toBe('asc');
   });
 
-  it('keeps teams with no time yet at the bottom whichever way it sorts', () => {
-    const timed = boardRows([
-      row(1, 1, 1, { lean: { batches_submitted: 0, setup_cost: 0, carrying_cost: 0, avg_submit_to_publish_s: 0, avg_publish_to_first_sale_s: 0, batch_series: [] } }),
-      row(2, 2, 1, { lean: { batches_submitted: 0, setup_cost: 0, carrying_cost: 0, avg_submit_to_publish_s: 40, avg_publish_to_first_sale_s: 0, batch_series: [] } }),
-    ], {});
-    expect(sortBoard(timed, { key: 'sentToReleased', dir: 'asc' }).map(r => r.teamId)).toEqual(['2', '1']);
-    expect(sortBoard(timed, { key: 'sentToReleased', dir: 'desc' }).map(r => r.teamId)).toEqual(['2', '1']);
+  it('keeps teams with no balance at the bottom whichever way it sorts', () => {
+    const mixed = boardRows([row(1, 1, 1), row(2, 2, 1, { balance: 21 }), row(3, 3, 1, { balance: 19 })], {});
+    expect(sortBoard(mixed, { key: 'balance', dir: 'desc' }).map(r => r.teamId)).toEqual(['2', '3', '1']);
+    expect(sortBoard(mixed, { key: 'balance', dir: 'asc' }).map(r => r.teamId)).toEqual(['3', '2', '1']);
   });
 });
 

@@ -152,6 +152,14 @@ export interface GameConfig {
   hostingFeePerJokeMinute: number;
   /** AI customers per team (0 = fixed count); read from the round, shared by both rounds like the fees. */
   customersPerTeam: number;
+  /** Customers per staffed team arriving each minute until the round is ended (0 = the arrival window). */
+  customersPerMinutePerTeam: number;
+  /** Each team's cash at the start; balance = this + profit. */
+  startingBalance: number;
+  /** Instructor-only: the fit (of 6) a customer needs before buying. */
+  buyThreshold: number;
+  /** Instructor-only: the spread of each customer's own threshold around buyThreshold. */
+  jitter: number;
 }
 
 // --- API shapes (schema-aligned) ---
@@ -276,6 +284,8 @@ export interface ApiTeamSummaryResponse {
   points: number;
   total_sales: number;
   profit?: number;
+  /** starting_balance + profit. Absent on a backend that predates it. */
+  balance?: number;
   batches_created: number;
   batches_processed: number;
   published_jokes: number;
@@ -285,7 +295,7 @@ export interface ApiTeamSummaryResponse {
   discarded_jokes?: number;
   jokes_created?: number;
   jokes_published?: number;
-  /** Lean rounds only: the team's fees so far (read through services/leanMode.ts leanFeesOf). */
+  /** Lean rounds only: the team's costs so far (read through services/leanMode.ts leanFeesOf). */
   lean?: LeanTeamStats;
 }
 
@@ -438,6 +448,8 @@ export interface ApiInstructorStatsResponse {
     discarded_jokes: number;
     batches_processed: number;
     profit: number;
+    /** starting_balance + profit. Absent on a backend that predates it. */
+    balance?: number;
     total_jokes: number;
     published_jokes: number;
     /** Lean market mode only (newer backends): present on LEAN rounds. */

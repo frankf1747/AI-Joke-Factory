@@ -20,9 +20,9 @@ describe('jokeState and jokeDetail', () => {
     expect(jokeDetail(j, NOW)).toBe('With Marketing');
   });
 
-  it('PUBLISHED with buyers is selling', () => {
+  it('PUBLISHED with buyers is sold', () => {
     const j = joke({ publish_status: 'PUBLISHED', sold_count: 6 });
-    expect(jokeState(j)).toBe('selling');
+    expect(jokeState(j)).toBe('sold');
     expect(jokeDetail(j, NOW)).toBe('6 buyers');
   });
 
@@ -30,10 +30,10 @@ describe('jokeState and jokeDetail', () => {
     expect(jokeDetail(joke({ publish_status: 'PUBLISHED', sold_count: 1 }), NOW)).toBe('1 buyer');
   });
 
-  it('PUBLISHED, no buyers now, sold before is lost-buyers', () => {
+  it('PUBLISHED, no buyers now but sold before is still sold', () => {
     const j = joke({ publish_status: 'PUBLISHED', sold_count: 0, first_sold_at: '2026-10-18T10:07:00Z' });
-    expect(jokeState(j)).toBe('lost-buyers');
-    expect(jokeDetail(j, NOW)).toBe('Sold before, swapped out');
+    expect(jokeState(j)).toBe('sold');
+    expect(jokeDetail(j, NOW)).toBe('Sold before');
   });
 
   it('PUBLISHED, never sold is no-buyer with the time on market', () => {
@@ -59,7 +59,7 @@ describe('jokeState and jokeDetail', () => {
       const sold = joke({ is_published: true, sold_count: 3 });
       const unsold = joke({ is_published: true, sold_count: 0 });
       const dropped = joke({ is_published: false });
-      expect(jokeState(sold, batch('RATED', [sold]))).toBe('selling');
+      expect(jokeState(sold, batch('RATED', [sold]))).toBe('sold');
       expect(jokeState(unsold, batch('PROCESSED', [unsold]))).toBe('no-buyer');
       expect(jokeState(dropped, batch('PROCESSED', [dropped]))).toBe('not-released');
     });
@@ -115,10 +115,10 @@ describe('stageCounts', () => {
       ]),
       batch('SUBMITTED', [joke({ publish_status: 'PENDING' }), joke({ publish_status: 'PENDING' })]),
     ];
-    expect(stageCounts(batches)).toEqual({ selling: 2, lostBuyers: 1, noBuyer: 2, notReleased: 1 });
+    expect(stageCounts(batches)).toEqual({ sold: 3, noBuyer: 2, notReleased: 1 });
   });
 
   it('is all zero for no batches', () => {
-    expect(stageCounts([])).toEqual({ selling: 0, lostBuyers: 0, noBuyer: 0, notReleased: 0 });
+    expect(stageCounts([])).toEqual({ sold: 0, noBuyer: 0, notReleased: 0 });
   });
 });

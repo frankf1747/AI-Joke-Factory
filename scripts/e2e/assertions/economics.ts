@@ -1,10 +1,11 @@
 /**
- * CLAIM 7 — the money adds up: $0.10 per published joke, $0.01 per discarded.
+ * CLAIM 7 — the money adds up: $0.50 per released joke, discards free.
  *
  * WHY THE ARITHMETIC AND NOT JUST THE PRICES. The two prices are the whole
- * teaching mechanic of the round — publishing is ten times the cost of
- * discarding, so a marketer who publishes everything loses to one who is
- * selective, and that difference is the lesson. Two independent things can
+ * teaching mechanic of the round — every released joke costs money and a
+ * discard costs nothing, so a marketer who releases everything pays for jokes
+ * nobody buys and loses to one who is selective, and that difference is the
+ * lesson. Two independent things can
  * break it: the PRICES can drift (a config change, a migration default), or the
  * prices can be right while `profit` is computed from something else. The first
  * is invisible until a team's board looks wrong; the second is invisible
@@ -34,8 +35,8 @@ import { fail, MONEY_EPSILON, money, pass, type Assertion } from './types';
  *  restores every round to its CONFIGURED defaults and this run does not
  *  override either price, so anything else here is drift in the backend's
  *  defaults and is worth knowing about before a class rather than during one. */
-const EXPECTED_COST_OF_PUBLISHING = 0.1;
-const EXPECTED_COST_OF_DISCARD = 0.01;
+const EXPECTED_COST_OF_PUBLISHING = 0.5;
+const EXPECTED_COST_OF_DISCARD = 0;
 
 export const economics: Assertion = (evidence) => {
   const { round } = evidence;
@@ -143,7 +144,7 @@ export const economics: Assertion = (evidence) => {
   if (problems.length === 0 && rows.length > 0) {
     return pass({
       id: 7,
-      name: 'economics — $0.10 per published joke, $0.01 per discarded',
+      name: 'economics — $0.50 per released joke, discards free',
       layer: 'economics',
       summary:
         `both prices are as documented and all ${rows.length} team(s) balance to within half a cent`,
@@ -154,7 +155,7 @@ export const economics: Assertion = (evidence) => {
 
   return fail({
     id: 7,
-    name: 'economics — $0.10 per published joke, $0.01 per discarded',
+    name: 'economics — $0.50 per released joke, discards free',
     layer: 'economics',
     summary:
       rows.length === 0
@@ -165,7 +166,7 @@ export const economics: Assertion = (evidence) => {
       (priceProblems.length
         ? `THE PRICES THEMSELVES ARE WRONG: ${priceProblems.join('; ')}. This run does not override ` +
           'either price, so these are the backend\'s CONFIGURED defaults as POST /v1/admin/reset ' +
-          'restored them. Publishing costing less than ten times a discard removes the reason to be ' +
+          'restored them. A release that costs no more than a discard removes the reason to be ' +
           'selective, which is the entire mechanic of the round. '
         : '') +
       (countProblems.length

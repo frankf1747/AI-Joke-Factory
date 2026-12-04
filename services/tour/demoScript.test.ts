@@ -102,12 +102,12 @@ describe('joke states in the demo (publish_status, published_at, first_sold_at)'
   const sentBatch = (s: DemoState) => s.game.batches.find(b => b.batch_id === SENT_BATCH_ID)!;
   const statesOf = (s: DemoState) => sentBatch(s).jokes.map(j => jokeState(j, sentBatch(s)));
 
-  it('the opened batch shows every state: selling, lost its buyers, no buyer yet and not released', () => {
+  it('the opened batch shows every state: sold, no buyer yet and not released', () => {
     const s = at(o, 'jm-note');
-    expect(statesOf(s)).toEqual(['selling', 'not-released', 'lost-buyers', 'not-released', 'no-buyer'] satisfies JokeState[]);
+    expect(statesOf(s)).toEqual(['sold', 'not-released', 'sold', 'not-released', 'no-buyer'] satisfies JokeState[]);
     const details = sentBatch(s).jokes.map(j => jokeDetail(j, s.ui.clockMs, sentBatch(s)));
     expect(details).toEqual([
-      '1 buyer', 'Not released by Marketing', 'Sold before, swapped out', 'Not released by Marketing', 'No buyer yet, on market 20 s',
+      '1 buyer', 'Not released by Marketing', 'Sold before', 'Not released by Marketing', 'No buyer yet, on market 20 s',
     ]);
   });
 
@@ -130,7 +130,7 @@ describe('joke states in the demo (publish_status, published_at, first_sold_at)'
   it('the earlier batch is published with 4 of its 5 jokes sold, one still without a buyer', () => {
     const earlier = initialDemoState(o).game.batches[0];
     expect(earlier.jokes.every(j => j.publish_status === 'PUBLISHED' && j.joke_title && j.published_at)).toBe(true);
-    expect(earlier.jokes.map(j => jokeState(j, earlier))).toEqual(['no-buyer', 'selling', 'selling', 'selling', 'selling']);
+    expect(earlier.jokes.map(j => jokeState(j, earlier))).toEqual(['no-buyer', 'sold', 'sold', 'sold', 'sold']);
     expect(foundABuyer([earlier])).toBe(4);
   });
 
@@ -249,7 +249,7 @@ describe('buildDemoState', () => {
     expect(after.game.teamSummary!.unprocessed_batches).toBe(0);
   });
 
-  it('Marketing: "Fees add up" opens Fees and wait times and lands the next batch on the desk; the feedback card gets a new read', () => {
+  it('Marketing: "Costs add up" opens Costs and wait times and lands the next batch on the desk; the feedback card gets a new read', () => {
     const o = opts('QUALITY_CONTROL');
     expect(at(o, 'mk-scoreboard').ui.feesOpen).toBe(false);
     const fees = at(o, 'mk-fees');
@@ -266,14 +266,14 @@ describe('buildDemoState', () => {
     expect(feedback.improve_dimensions.length).toBeGreaterThan(0);
   });
 
-  it('Marketing: the feedback rows name real demo jokes, are capped at the feedback count and carry five criteria each', () => {
+  it('Marketing: the feedback rows name real demo jokes, are capped at the feedback count and carry three criteria each', () => {
     const o = opts('QUALITY_CONTROL');
     for (const id of ['mk-welcome', 'mk-feedback', 'mk-expand']) {
       const s = at(o, id);
       const rows = toFeedbackRows(s.game.teamFeedback);
       expect(rows.length).toBeGreaterThan(0);
       expect(rows.length).toBeLessThanOrEqual(DEMO_FEEDBACK_JOKE_COUNT);
-      for (const r of rows) expect(r.good.length + r.improve.length).toBe(5);
+      for (const r of rows) expect(r.good.length + r.improve.length).toBe(3);
       const joined = feedbackJokeContext(rows, s.game.batches);
       // Every column of the pop-out matrix can be headed "B-{id} #{position}" and has its text for the key.
       for (const j of joined) {
@@ -290,7 +290,7 @@ describe('buildDemoState', () => {
     expect(joined.map(j => `B-${j.batchId} #${j.position}`)).toEqual(['B-102 #1', 'B-101 #4', 'B-101 #3']);
   });
 
-  it('the Joke Maker tour never opens Fees and wait times', () => {
+  it('the Joke Maker tour never opens Costs and wait times', () => {
     const o = opts('JOKE_MAKER');
     for (let k = 0; k < stepsOf(o).length; k++) expect(endOf(o, k).ui.feesOpen).toBe(false);
   });
@@ -380,8 +380,17 @@ describe('typing', () => {
 
 describe('demoOptionsFor', () => {
   it('reads the round number, prices and fees from the round, never fixed text', () => {
-    expect(demoOptionsFor('QUALITY_CONTROL', { ...TEST_CONFIG, round: 2, ...ODD_FEES })).toEqual(opts('QUALITY_CONTROL', 2, ODD_FEES));
-    expect(demoOptionsFor('JOKE_MAKER', TEST_CONFIG)).toEqual(opts('JOKE_MAKER', 1, DEFAULT_FEES));
+    // TEST_CONFIG starts each team at $20.
+    expect(demoOptionsFor('QUALITY_CONTROL', { ...TEST_CONFIG, round: 2, ...ODD_FEES }))
+      .toEqual(opts('QUALITY_CONTROL', 2, { ...ODD_FEES, startingBalance: 20 }));
+    expect(demoOptionsFor('JOKE_MAKER', TEST_CONFIG)).toEqual(opts('JOKE_MAKER', 1, { ...DEFAULT_FEES, startingBalance: 20 }));
+  });
+
+  it('shows the balance, the starting balance plus profit, on the demo scoreboard', () => {
+    const o = demoOptionsFor('QUALITY_CONTROL', TEST_CONFIG);
+    const s = endOf(o, 0);
+    expect(s.game.teamSummary?.balance).toBeCloseTo(20 + (s.game.teamSummary?.profit ?? 0));
+    expect(endOf(opts('QUALITY_CONTROL'), 0).game.teamSummary).not.toHaveProperty('balance');
   });
 
   it('falls back to the default prices and to no fee for broken values', () => {

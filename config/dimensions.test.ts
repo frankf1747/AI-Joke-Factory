@@ -3,10 +3,8 @@ import {
   DIMENSIONS,
   IDEAL_DIMENSIONS,
   MAX_FIT,
-  CATCH_ALL,
   dimById,
   categoryIndex,
-  isCatchAll,
   dimFit,
   trueFit,
   DEFAULT_IDEAL_PROFILE,
@@ -18,20 +16,24 @@ import {
 } from './dimensions';
 
 describe('DIMENSIONS catalog', () => {
-  it('has all 12 dimensions in backend order', () => {
+  it('has the six dimensions in backend order', () => {
     expect(DIMENSIONS.map(d => d.id)).toEqual([
-      'LENGTH', 'TOPIC', 'HUMOR_STYLE', 'COMPLEXITY', 'EDGINESS', 'STRUCTURE',
-      'WORDPLAY', 'FRESHNESS', 'SETUP_PAYOFF', 'CLARITY', 'ENERGY', 'TITLE_FIT',
+      'LENGTH', 'TOPIC', 'COMPLEXITY', 'WORDPLAY', 'TIMELINESS', 'TITLE_FIT',
     ]);
   });
 
-  it('scores all 12 — Structure is a real dimension, not a placeholder', () => {
-    expect(MAX_FIT).toBe(12);
-    expect(dimById('STRUCTURE')?.scoring).toBe('categorical');
+  it('scores all six, so the ceiling is 6', () => {
+    expect(MAX_FIT).toBe(6);
   });
 
-  it('offers an ideal for 11 dimensions — Title Fit is intrinsic', () => {
-    expect(IDEAL_DIMENSIONS).toHaveLength(11);
+  it('uses the course scales for Complexity, Wordplay and Timeliness', () => {
+    expect(dimById('COMPLEXITY')?.categories).toEqual(['Simple', 'Moderate', 'Thoughtful', 'Expert']);
+    expect(dimById('WORDPLAY')?.categories).toEqual(['None', 'Medium', 'Heavy']);
+    expect(dimById('TIMELINESS')?.categories).toEqual(['Current events', 'Moderate', 'Timeless']);
+  });
+
+  it('offers an ideal for five dimensions — Title Fit is intrinsic', () => {
+    expect(IDEAL_DIMENSIONS).toHaveLength(5);
     expect(IDEAL_DIMENSIONS.map(d => d.id)).not.toContain('TITLE_FIT');
     expect(dimById('TITLE_FIT')?.hasIdeal).toBe(false);
   });
@@ -42,13 +44,6 @@ describe('DIMENSIONS catalog', () => {
       'Animals', 'School', 'Money', 'Travel', 'Health',
       'Sports', 'Politics', 'Everyday', 'Language', 'Other',
     ]);
-  });
-
-  it('carries the catch-all on exactly the four dimensions that have one', () => {
-    const withCatchAll = DIMENSIONS
-      .filter(d => d.categories.includes(CATCH_ALL))
-      .map(d => d.id);
-    expect(withCatchAll).toEqual(['HUMOR_STYLE', 'EDGINESS', 'STRUCTURE', 'ENERGY']);
   });
 
   it('marks which dimensions the code classifies rather than the LLM', () => {
@@ -62,15 +57,10 @@ describe('DIMENSIONS catalog', () => {
   });
 
   it('resolves a category to its index, and -1 when absent', () => {
-    expect(categoryIndex('COMPLEXITY', 'Very simple')).toBe(0);
-    expect(categoryIndex('COMPLEXITY', 'Expert')).toBe(4);
+    expect(categoryIndex('COMPLEXITY', 'Simple')).toBe(0);
+    expect(categoryIndex('COMPLEXITY', 'Expert')).toBe(3);
     expect(categoryIndex('COMPLEXITY', 'Nonsense')).toBe(-1);
     expect(categoryIndex('NOT_A_DIM', 'Expert')).toBe(-1);
-  });
-
-  it('recognises the catch-all string', () => {
-    expect(isCatchAll(CATCH_ALL)).toBe(true);
-    expect(isCatchAll('Clean')).toBe(false);
   });
 
   it('returns undefined for an unknown dimension id', () => {
@@ -89,15 +79,10 @@ describe('dimFit — ordinal is a cliff, not a ramp', () => {
   });
 
   it('scores two or more steps away 0 — the same as being completely wrong', () => {
-    expect(dimFit('COMPLEXITY', 'Moderate', 'Very simple')).toBe(0);
+    expect(dimFit('COMPLEXITY', 'Simple', 'Thoughtful')).toBe(0);
     expect(dimFit('COMPLEXITY', 'Moderate', 'Expert')).toBe(0);
-    expect(dimFit('FRESHNESS', 'Timeless', 'Time-sensitive')).toBe(0);
-  });
-
-  it('treats the catch-all as binary, bypassing adjacency', () => {
-    // ENERGY is ordinal and has a catch-all.
-    expect(dimFit('ENERGY', 'Conversational', CATCH_ALL)).toBe(0);
-    expect(dimFit('ENERGY', CATCH_ALL, CATCH_ALL)).toBe(1);
+    expect(dimFit('TIMELINESS', 'Timeless', 'Current events')).toBe(0);
+    expect(dimFit('WORDPLAY', 'None', 'Heavy')).toBe(0);
   });
 
   it('scores unknown categories 0 rather than throwing', () => {
@@ -121,14 +106,6 @@ describe('dimFit — categorical is all or nothing', () => {
   it('does not reward adjacency in the list', () => {
     // Relationships sits next to Work, but categorical has no notion of near.
     expect(dimFit('TOPIC', 'Work', 'Relationships')).toBe(0);
-  });
-
-  it('matches the catch-all only against itself on categorical dims', () => {
-    // Three of the four catch-all dimensions are categorical, so they never
-    // reach the ordinal short-circuit — plain equality has to carry them.
-    expect(dimFit('EDGINESS', CATCH_ALL, CATCH_ALL)).toBe(1);
-    expect(dimFit('HUMOR_STYLE', 'Pun', CATCH_ALL)).toBe(0);
-    expect(dimFit('STRUCTURE', CATCH_ALL, 'One-liner')).toBe(0);
   });
 });
 
@@ -206,29 +183,29 @@ describe('classifyLength', () => {
 });
 
 describe('trueFit', () => {
-  /** A classification that matches DEFAULT_IDEAL_PROFILE on all 11, plus a grade. */
+  /** A classification that matches DEFAULT_IDEAL_PROFILE on all five, plus a grade. */
   const perfect = (): Record<string, string> => ({
     ...DEFAULT_IDEAL_PROFILE,
     TITLE_FIT: 'Perfect',
   });
 
-  it('scores a flawless joke the full 12', () => {
-    expect(trueFit(perfect(), DEFAULT_IDEAL_PROFILE)).toBe(12);
+  it('scores a flawless joke the full 6', () => {
+    expect(trueFit(perfect(), DEFAULT_IDEAL_PROFILE)).toBe(6);
   });
 
   it('docks half a point for a single adjacent ordinal miss', () => {
     const c = { ...perfect(), COMPLEXITY: 'Thoughtful' };
-    expect(trueFit(c, DEFAULT_IDEAL_PROFILE)).toBe(11.5);
+    expect(trueFit(c, DEFAULT_IDEAL_PROFILE)).toBe(5.5);
   });
 
   it('docks a whole point for a categorical miss', () => {
     const c = { ...perfect(), TOPIC: 'Money' };
-    expect(trueFit(c, DEFAULT_IDEAL_PROFILE)).toBe(11);
+    expect(trueFit(c, DEFAULT_IDEAL_PROFILE)).toBe(5);
   });
 
   it('docks a whole point for an ordinal miss of two or more steps', () => {
     const c = { ...perfect(), COMPLEXITY: 'Expert' };
-    expect(trueFit(c, DEFAULT_IDEAL_PROFILE)).toBe(11);
+    expect(trueFit(c, DEFAULT_IDEAL_PROFILE)).toBe(5);
   });
 
   it('scores an empty classification 0', () => {
@@ -239,10 +216,11 @@ describe('trueFit', () => {
     const c = {
       ...perfect(),
       COMPLEXITY: 'Thoughtful',
-      WORDPLAY: 'Moderate',
-      CLARITY: 'Mostly clear',
+      WORDPLAY: 'Heavy',
+      TIMELINESS: 'Moderate',
+      TITLE_FIT: 'Strong',
     };
-    expect(trueFit(c, DEFAULT_IDEAL_PROFILE)).toBe(10.5);
+    expect(trueFit(c, DEFAULT_IDEAL_PROFILE)).toBe(4.25);
   });
 
   it('never exceeds MAX_FIT', () => {

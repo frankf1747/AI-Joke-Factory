@@ -65,16 +65,16 @@ describe('student screens', () => {
     for (const gone of ['Current Team Rank', 'Jokes Sold / Made']) expect(out).not.toContain(gone);
     for (const folded of ['Where your sales went']) expect(out).not.toContain(folded);
     expect(out).toContain('More numbers');
-    expect(out).not.toContain('Fees and wait times');
+    expect(out).not.toContain('Costs and wait times');
     expect(out).not.toContain('text-xl" title');
   });
-  it('Marketing: the Scoreboard replaces the key tiles; Fees and wait times is folded', () => {
+  it('Marketing: the Scoreboard replaces the key tiles; Costs and wait times is folded', () => {
     const out = mk();
     expect(out).toContain('data-tour="mk-stats"');
     expect(inOrder(labels(out, scoreboardCopy))).toBe(true);
     for (const gone of ['Current Team Rank', 'Jokes Sold / Made']) expect(out).not.toContain(gone);
     for (const l of ['Content Backlog', 'Created to Publish', 'Publish → first sale', 'Content Waste', 'Shipping fees', 'Storage fees', 'Hosting fees', 'Where your sales went']) expect(out).not.toContain(l);
-    expect(out).toContain('Fees and wait times');
+    expect(out).toContain('Costs and wait times');
     expect(out).not.toContain('More numbers');
   });
   it('before the round starts the Scoreboard shows dashes on both screens', () => {
@@ -84,7 +84,7 @@ describe('student screens', () => {
     vi.stubGlobal('localStorage', { getItem: () => '1' });
     const j = jm();
     for (const l of ['Fewer numbers', 'Batches', 'Created to Publish', 'Content Waste']) expect(j).toContain(l);
-    expect(j).not.toContain('Fees and wait times');
+    expect(j).not.toContain('Costs and wait times');
     const m = mk();
     expect(m).toContain('Content Backlog');
     expect(m).toContain('Content Waste');
@@ -97,7 +97,7 @@ describe('student screens', () => {
     const std = mk(classic);
     for (const l of ['Fewer numbers', 'Content Backlog', 'Created to Publish', 'Content Waste', 'data-tour="mk-more"']) expect(std).toContain(l);
     expect(std).not.toContain('Shipping fees');
-    expect(std).not.toContain('Fees and wait times');
+    expect(std).not.toContain('Costs and wait times');
     const j = renderWithGame(JokeMaker, { user: testUser(Role.JOKE_MAKER), config: classic });
     for (const l of ['Fewer numbers', 'Batches', 'Created to Publish', 'Content Waste']) expect(j).toContain(l);
   });

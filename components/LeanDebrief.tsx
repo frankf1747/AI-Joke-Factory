@@ -1,13 +1,11 @@
 /* Round 1 vs Round 2, per team (spec 6b): the Instructor's Debrief table. Both
    rounds play the same rules and fees (only the batch size differs), so any
-   change is the team's doing: profit, never sold, fees and sent to released
-   side by side. The figures come from boardRows, so they match the Live board. */
+   change is the team's doing: profit, never sold and costs side by side. The figures come from boardRows, so they match the Live board. */
 import React from 'react';
 import type { LeaderboardRow } from '../services/classTotals';
 import { boardRows, type BoardRow } from '../services/liveBoard';
 import { fmtMoney } from '../services/leanMode';
 import type { FeeRates } from '../services/shownFees';
-import { fmtMinSec } from '../services/format';
 import { formatProfit } from '../services/scoreboard';
 
 /** The slice of an instructor stats response the debrief reads. */
@@ -19,10 +17,8 @@ export interface DebriefStats {
 export interface DebriefSide {
   profit: number;
   neverSold: number | null;
-  /** Every fee the team paid (listing + hosting at the two-cost defaults), as the Live board's Fees column. */
+  /** Every cost the team paid, as the Live board's Costs column. */
   fees: number | null;
-  /** Average seconds from sent to released; null before the team has one. */
-  sentToReleased: number | null;
 }
 
 export interface DebriefRow {
@@ -35,7 +31,7 @@ export interface DebriefRow {
 }
 
 const side = (b: BoardRow): DebriefSide => ({
-  profit: b.profit, neverSold: b.neverSold, fees: b.feesTotal, sentToReleased: b.sentToReleased,
+  profit: b.profit, neverSold: b.neverSold, fees: b.feesTotal,
 });
 
 type ListingRates = Pick<FeeRates, 'costOfPublishing' | 'costOfDiscard'>;
@@ -50,7 +46,7 @@ const ratesOf = (rates: DebriefRates | null | undefined, key: 'r1' | 'r2'): List
  * One row per team across both rounds, sorted by Round 2 profit; a team with
  * no Round 2 row goes to the bottom, by Round 1 profit. `teamNames` holds the
  * instructor's renames, the same map the Live board reads. `rates` prices each
- * round's listing and discard: pass each round's own so its Fees match its profit.
+ * round's release and discard costs: pass each round's own so its Costs match its profit.
  */
 export function debriefRows(
   r1: DebriefStats | null,
@@ -91,8 +87,8 @@ function changeCell(change: number | null): { text: string; color?: string } {
 
 const BORDER: React.CSSProperties = { borderBottom: '1px solid var(--rule)' };
 const TH = 'whitespace-nowrap px-3 py-2 text-[12.5px] font-medium';
-const GROUPS: Array<[string, number]> = [['Profit', 3], ['Never sold', 2], ['Fees', 2], ['Sent to released', 2]];
-const SUB_HEADS = ['R1', 'R2', 'Change', 'R1', 'R2', 'R1', 'R2', 'R1', 'R2'];
+const GROUPS: Array<[string, number]> = [['Profit', 3], ['Never sold', 2], ['Costs', 2]];
+const SUB_HEADS = ['R1', 'R2', 'Change', 'R1', 'R2', 'R1', 'R2'];
 
 export const LeanDebrief: React.FC<{
   r1: DebriefStats | null;
@@ -100,7 +96,7 @@ export const LeanDebrief: React.FC<{
   /** Round 2 is ACTIVE or ENDED; before then there is nothing to compare. */
   round2Started: boolean;
   teamNames?: Record<string, string>;
-  /** Listing and discard prices: one list, or each round's own stored ones. */
+  /** Release and discard costs: one list, or each round's own stored ones. */
   rates?: DebriefRates | null;
 }> = ({ r1, r2, round2Started, teamNames, rates }) => {
   if (!round2Started) {
@@ -160,7 +156,6 @@ export const LeanDebrief: React.FC<{
                 </td>
                 {pair(s => (s.neverSold == null ? null : String(s.neverSold)))}
                 {pair(s => (s.fees == null ? null : fmtMoney(s.fees)))}
-                {pair(s => (s.sentToReleased == null ? null : fmtMinSec(s.sentToReleased)))}
               </tr>
             );
           })}

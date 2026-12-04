@@ -78,6 +78,8 @@ const MOCK_ROUND_MARKET_FIELDS = {
   setup_cost_per_batch: 0,
   carrying_cost_per_joke_minute: 0,
   wip_limit: 0,
+  customers_per_minute_per_team: 2,
+  starting_balance: 20,
 };
 
 type MockBatch = {
@@ -678,7 +680,7 @@ function route(
             started_at: db.round.started_at,
             ended_at: db.round.ended_at,
             is_popped_active: db.round.is_popped_active ?? false,
-            buy_threshold: 0.6, jitter: 0.05, swap_margin: 0.1, feedback_pass_threshold: 0.7, preference_base: 2,
+            buy_threshold: 4, jitter: 0, swap_margin: 0.1, feedback_pass_threshold: 0.7, preference_base: 2,
             ...(db.round.ideal_profile ? { ideal_profile: db.round.ideal_profile } : {}),
             ...MOCK_ROUND_MARKET_FIELDS,
           },

@@ -22,18 +22,18 @@ const fb = (id: number, title: string, good: string[], improve: string[], hints:
 describe('the note', () => {
   it('says, per joke, what landed, what missed and which way to move, in plain words', () => {
     expect(noteLine({
-      title: 'Office Memo No. 3', landed: ['TOPIC', 'LENGTH'],
-      missed: [{ dim: 'HUMOR_STYLE' }, { dim: 'ENERGY', direction: 'LOWER' }],
-    })).toBe('On "Office Memo No. 3": Keep: Topic, Length. Change: Humor Style, Energy. Energy: calmer.');
-    expect(noteLine({ title: 'T', landed: [], missed: [{ dim: 'SETUP_PAYOFF', direction: 'HIGHER' }] }))
-      .toBe('On "T": Change: Setup→Payoff. Setup→Payoff: longer build-up.');
+      title: 'Office Memo No. 3', landed: ['TOPIC'],
+      missed: [{ dim: 'LENGTH' }, { dim: 'TIMELINESS', direction: 'LOWER' }],
+    })).toBe('On "Office Memo No. 3": Keep: Topic. Change: Length, Timeliness. Timeliness: more topical.');
+    expect(noteLine({ title: 'T', landed: [], missed: [{ dim: 'WORDPLAY', direction: 'HIGHER' }] }))
+      .toBe('On "T": Change: Wordplay. Wordplay: more wordplay.');
   });
 
   it('reports only scored jokes it has not reported before, newest first', () => {
     const jokes = [
       fb(3, 'C', ['TOPIC'], ['LENGTH'], { LENGTH: 'LOWER' }),
       fb(2, 'B', [], []),
-      fb(1, 'A', ['ENERGY'], []),
+      fb(1, 'A', ['WORDPLAY'], []),
     ];
     const out = composeNote(jokes, new Set([1]));
     expect(out).toEqual({ note: 'On "C": Keep: Topic. Change: Length. Length: shorter.', reported: [3] });
@@ -41,7 +41,7 @@ describe('the note', () => {
   });
 
   it(`stays within the backend's ${NOTE_MAX} characters, dropping whole lines`, () => {
-    const all = ['LENGTH', 'TOPIC', 'HUMOR_STYLE', 'COMPLEXITY', 'EDGINESS', 'STRUCTURE'];
+    const all = ['LENGTH', 'TOPIC', 'COMPLEXITY', 'WORDPLAY', 'TIMELINESS', 'TITLE_FIT'];
     const many = Array.from({ length: 8 }, (_, i) => fb(i + 1, `A long title for joke number ${i + 1}`, all, all));
     const out = composeNote(many, new Set());
     expect(Array.from(out.note).length).toBeLessThanOrEqual(NOTE_MAX);
@@ -51,21 +51,21 @@ describe('the note', () => {
 
   it('a title with double quotes round-trips through composeNote and parseNote', () => {
     const title = 'The "Final" Notice, No. 4';
-    const out = composeNote([fb(7, title, ['TOPIC'], ['ENERGY'], { ENERGY: 'LOWER' })], new Set());
+    const out = composeNote([fb(7, title, ['TOPIC'], ['WORDPLAY'], { WORDPLAY: 'LOWER' })], new Set());
     expect(parseNote(out.note)).toEqual([
-      { title, landed: ['TOPIC'], missed: [{ dim: 'ENERGY', direction: 'LOWER' }] },
+      { title, landed: ['TOPIC'], missed: [{ dim: 'WORDPLAY', direction: 'LOWER' }] },
     ]);
   });
 
   it('parses back exactly what it says, and ignores anything else', () => {
     const note = [
-      'On "Office Memo No. 3": Keep: Topic, Length. Change: Humor Style, Energy. Energy: calmer.',
+      'On "Office Memo No. 3": Keep: Topic. Change: Length, Timeliness. Timeliness: more topical.',
       'Great batch, keep going!',
-      'On "Pet Report No. 9": Change: Setup→Payoff, Weather. Setup→Payoff: longer build-up. Topic: sideways.',
+      'On "Pet Report No. 9": Change: Wordplay, Weather. Wordplay: more wordplay. Topic: sideways.',
     ].join('\n');
     expect(parseNote(note)).toEqual([
-      { title: 'Office Memo No. 3', landed: ['TOPIC', 'LENGTH'], missed: [{ dim: 'HUMOR_STYLE' }, { dim: 'ENERGY', direction: 'LOWER' }] },
-      { title: 'Pet Report No. 9', landed: [], missed: [{ dim: 'SETUP_PAYOFF', direction: 'HIGHER' }] },
+      { title: 'Office Memo No. 3', landed: ['TOPIC'], missed: [{ dim: 'LENGTH' }, { dim: 'TIMELINESS', direction: 'LOWER' }] },
+      { title: 'Pet Report No. 9', landed: [], missed: [{ dim: 'WORDPLAY', direction: 'HIGHER' }] },
     ]);
     expect(parseNote(null)).toEqual([]);
     expect(parseNote('')).toEqual([]);
@@ -73,15 +73,15 @@ describe('the note', () => {
 });
 
 describe('the Joke Maker\'s picture of what customers want', () => {
-  const joke: Traits = { ...IDEAL, TOPIC: 'Food', LENGTH: 'Long', ENERGY: 'High-energy', HUMOR_STYLE: 'Pun' };
+  const joke: Traits = { ...IDEAL, TOPIC: 'Food', LENGTH: 'Long', WORDPLAY: 'Heavy', TIMELINESS: 'Current events' };
 
   it('keeps a landed category, avoids a missed categorical one, moves one step on a missed scale, leaves the rest', () => {
     const b = applyFeedback(emptyBelief(), joke, {
-      title: 't', landed: ['HUMOR_STYLE'],
-      missed: [{ dim: 'TOPIC' }, { dim: 'LENGTH', direction: 'LOWER' }, { dim: 'ENERGY', direction: 'HIGHER' }],
+      title: 't', landed: ['TIMELINESS'],
+      missed: [{ dim: 'TOPIC' }, { dim: 'LENGTH', direction: 'LOWER' }, { dim: 'WORDPLAY', direction: 'HIGHER' }],
     });
-    expect(b.want).toEqual({ HUMOR_STYLE: 'Pun', LENGTH: 'Medium', ENERGY: 'High-energy' });
-    expect(b.avoid).toEqual({ TOPIC: ['Food'], LENGTH: ['Long'], ENERGY: ['High-energy'] });
+    expect(b.want).toEqual({ TIMELINESS: 'Current events', LENGTH: 'Medium', WORDPLAY: 'Heavy' });
+    expect(b.avoid).toEqual({ TOPIC: ['Food'], LENGTH: ['Long'], WORDPLAY: ['Heavy'] });
   });
 
   it('drops a wanted category that later missed, and ignores Title Fit (it has no ideal)', () => {
@@ -99,9 +99,9 @@ describe('the Joke Maker\'s picture of what customers want', () => {
   });
 
   it('scores a joke +1 per wanted category, +0.5 one step off a wanted scale, −1 per avoided one', () => {
-    const b = { want: { TOPIC: 'Work', LENGTH: 'Medium' }, avoid: { HUMOR_STYLE: ['Pun'] } };
+    const b = { want: { TOPIC: 'Work', LENGTH: 'Medium' }, avoid: { WORDPLAY: ['Heavy'] } };
     expect(beliefScore(b, IDEAL)).toBe(2);
-    expect(beliefScore(b, joke)).toBe(-0.5); // Long is one step off Medium, Pun is avoided
+    expect(beliefScore(b, joke)).toBe(-0.5); // Long is one step off Medium, Heavy is avoided
     expect(beliefScore(b, { ...IDEAL, LENGTH: 'Short' })).toBe(1.5);
   });
 });
@@ -115,7 +115,7 @@ describe('pickBatch', () => {
   });
 
   it('takes the jokes that best match what it believes, never one already used', () => {
-    const belief = { want: { TOPIC: 'Work', HUMOR_STYLE: 'Observational', STRUCTURE: 'Setup–punchline' }, avoid: {} };
+    const belief = { want: { TOPIC: 'Work', WORDPLAY: 'None', TIMELINESS: 'Current events' }, avoid: {} };
     const first = pickBatch(corpus.jokes, order, belief, new Set(), 3);
     for (const j of first) expect(beliefScore(belief, j.traits)).toBe(3);
     const next = pickBatch(corpus.jokes, order, belief, new Set(first.map(j => j.id)), 3);

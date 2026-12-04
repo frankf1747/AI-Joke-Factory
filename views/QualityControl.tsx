@@ -17,6 +17,7 @@ import { releaseCost, releaseOutcome } from './marketingRelease';
 import { StatTiles, moreTilesKey } from '../components/StatTiles';
 import { FeesAndWaits } from '../components/FeesAndWaits';
 import { Scoreboard } from '../components/Scoreboard';
+import { SaleCelebration } from '../components/SaleCelebration';
 import { foundABuyer, rankInputOf } from '../services/scoreboard';
 import { NextStepLive } from '../components/NextStep';
 import { BatchSplitter } from '../components/marketing/BatchSplitter';
@@ -63,7 +64,7 @@ const QualityControl: React.FC = () => {
   const [selectedIdsState, setSelectedIds] = useState<Set<number>>(() => new Set());
   const [batchFeedbackState, setBatchFeedback] = useState('');
   /* Guided tour: inside the demo stage the script drives the picks, Topics,
-     titles, note, "Fees and wait times" and the Next step line's clock, and the cards
+     titles, note, "Costs and wait times" and the Next step line's clock, and the cards
      stay in the order they arrived (services/tour/demoUi.ts). In the real game
      there is no DemoUi and the marketer's own state does. */
   const demoUi = useDemoUi();
@@ -304,7 +305,7 @@ const QualityControl: React.FC = () => {
     () => computeAvgCreatedToPublishSeconds(batches.filter(b => b.team === user?.team)),
     [batches, user?.team],
   );
-  /* Lean market mode: the Fees and wait times disclosure (components/FeesAndWaits.tsx)
+  /* Lean market mode: the Costs and wait times disclosure (components/FeesAndWaits.tsx)
      replaces More numbers. Nothing of it renders for a CLASSIC round. The lean
      charts are instructor-only. */
   const leanMode = config.marketMode === 'LEAN';
@@ -518,10 +519,12 @@ const QualityControl: React.FC = () => {
         {/* RIGHT: stats + customer-feedback learning panel */}
         <div className="space-y-5">
           <div className="space-y-2">
+            <SaleCelebration round={config.round} totalSales={teamSummary?.total_sales} />
             <Scoreboard
               tourId="mk-stats"
               {...rankInputOf(teamSummary)}
               profit={teamSummary?.profit}
+              balance={teamSummary?.balance}
               totalSales={teamSummary ? teamSummary.total_sales : null}
               publishedJokes={teamSummary ? teamSummary.published_jokes : null}
               foundBuyer={teamSummary ? foundABuyer(batches.filter(b => b.team === user?.team)) : null}

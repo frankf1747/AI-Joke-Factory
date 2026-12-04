@@ -17,7 +17,7 @@ export interface TeamRow {
   shipping: number;
   storage: number;
   hosting: number;
-  /** Listing fees: released jokes × cost_of_publishing. */
+  /** Release costs: released jokes × cost_of_publishing. */
   listing: number;
   /** Discard fees: dropped jokes × cost_of_discard. */
   discard: number;
@@ -294,7 +294,7 @@ export interface Tuning {
   /** Customers per team (the backend default is 18); the count at start is this × the number of teams. */
   customersPerTeam?: number;
   budget?: number;
-  /** Customers' buy threshold τ (fit out of 12 a joke needs before anyone buys it). */
+  /** Customers' buy threshold τ (fit out of 6 a joke needs before anyone buys it). */
   buyThreshold?: number;
   /** Teams per persona (Careful, Balanced, Spray, Learner); default 3. */
   perPersona: number;
@@ -362,7 +362,10 @@ export function parseTuning(env: Record<string, string | undefined>): Tuning {
 export function pilotConfig(t: Tuning, speed: number, round: PilotRound): ConfigRequest {
   const perMinute = (v: number) => Number((v * speed).toFixed(4));
   const body: ConfigRequest = {
-    market_mode: 'LEAN', arrival_window_seconds: t.window, wip_limit: 0, batch_size: round === 1 ? 5 : 10,
+    // The bots play faster than real time, so customers keep the scaled
+    // arrival window rather than the steady per-minute rate.
+    market_mode: 'LEAN', arrival_window_seconds: t.window, customers_per_minute_per_team: 0,
+    wip_limit: 0, batch_size: round === 1 ? 5 : 10,
     shipping_fee_small: t.fees.shippingSmall, shipping_fee_standard: t.fees.shippingStandard,
     shipping_fee_large: t.fees.shippingLarge,
     storage_fee_per_joke_minute: perMinute(t.fees.storage), hosting_fee_per_joke_minute: perMinute(t.fees.hosting),

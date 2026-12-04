@@ -313,7 +313,7 @@ export class JokeMakerPage {
    * A "Jokes by stage" row: `<label> <count>` with no role and no test id, so
    * the label text is the only anchor, hence label → parent row.
    */
-  stageRow(label: 'With Marketing' | 'Selling' | 'Lost its buyers' | 'No buyer yet' | 'Not released'): Locator {
+  stageRow(label: 'With Marketing' | 'Sold' | 'No buyer yet' | 'Not released'): Locator {
     return this.jokesByStage.getByText(label, { exact: true }).locator('xpath=..');
   }
 

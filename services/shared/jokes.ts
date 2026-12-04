@@ -12,17 +12,17 @@
  * run needs to get them through the real pipeline:
  *
  *   Joke Maker pastes a blob  →  Marketing cuts it into jokes, adds a Topic and
- *   a Title  →  publish  →  the AI Customer classifies each joke on the 12
- *   dimensions and buys when true_fit ≥ the round's buy threshold (default 7).
+ *   a Title  →  publish  →  the AI Customer classifies each joke on the 6
+ *   dimensions and buys when true_fit ≥ the round's buy threshold (default 4).
  *
- *   - `variedCorpus` (60 jokes) is spread deliberately across the 12 dimensions
+ *   - `variedCorpus` (60 jokes) is spread deliberately across the dimensions
  *     of `config/dimensions.ts`, so the fit scores it produces should spread
  *     widely: some clearly sell, some clearly don't, plenty in between.
  *   - `blandControl` (10 jokes) is the opposite by design — see the SET B block
  *     below before you touch a single word of it.
  *
  * SOURCES THIS FILE IS PINNED TO (read these before editing):
- *   - `config/dimensions.ts`                     — the 12 dimensions, their
+ *   - `config/dimensions.ts`                     — the six dimensions, their
  *     ordered categories, dim_fit and true_fit. Mirrors the Go backend.
  *   - `jokefactory_be/src/core/domain/scoring/`  — `dimensions.go`, `fit.go`,
  *     `length.go`: the authority the frontend mirror answers to.
@@ -101,21 +101,20 @@ export const BLOB_SEPARATOR = '\n\n';
 
    WHAT IT MEASURES. `StubClassifier` (src/infra/llm/stub_classifier.go) is the
    offline fallback. For any joke with no `Fixed` override it returns the FIRST
-   non-catch-all category of every LLM dimension — the same eleven categories
-   for every joke ever submitted:
+   category of every LLM dimension — the same five categories for every joke
+   ever submitted:
 
-     TOPIC "Work" · HUMOR_STYLE "Pun" · COMPLEXITY "Very simple" ·
-     EDGINESS "Clean" · STRUCTURE "One-liner" · WORDPLAY "None" ·
-     FRESHNESS "Timeless" · SETUP_PAYOFF "Immediate" · CLARITY "Crystal clear" ·
-     ENERGY "Deadpan" · TITLE_FIT "Perfect"
+     TOPIC "Work" · COMPLEXITY "Simple" · WORDPLAY "None" ·
+     TIMELINESS "Current events" · TITLE_FIT "Perfect"
 
    LENGTH is the one dimension the stub does not touch (it is computed in code
    by `scoring.ClassifyLength`), so under the stub a joke's fit is a constant
    plus a length term — nothing about the joke's actual content can move it.
-   Against `DEFAULT_IDEAL_PROFILE` that constant works out to 5.5, so every
-   joke scores 6.5 (Medium) or 6.0 (Short/Long) and NOTHING EVER SELLS at the
-   default threshold of 7. `STUB_CLASSIFICATION` below is exported so a test can
-   recompute this for any profile instead of hard-coding those numbers.
+   Against `DEFAULT_IDEAL_PROFILE` that constant works out to 3, so every joke
+   scores 4 (Medium) or 3.5 (Short/Long): only Medium jokes clear the default
+   threshold of 4, whatever they say. `STUB_CLASSIFICATION` below is exported
+   so a test can recompute this for any profile instead of hard-coding those
+   numbers.
 
    THE READING:
      A spreads, B clusters  → the real LLM classifier is running. Expected.
@@ -142,15 +141,9 @@ export const BLOB_SEPARATOR = '\n\n';
 export const STUB_CLASSIFICATION: Readonly<Record<Exclude<Dimension, 'LENGTH'>, string>> =
   Object.freeze({
     TOPIC: 'Work',
-    HUMOR_STYLE: 'Pun',
-    COMPLEXITY: 'Very simple',
-    EDGINESS: 'Clean',
-    STRUCTURE: 'One-liner',
+    COMPLEXITY: 'Simple',
     WORDPLAY: 'None',
-    FRESHNESS: 'Timeless',
-    SETUP_PAYOFF: 'Immediate',
-    CLARITY: 'Crystal clear',
-    ENERGY: 'Deadpan',
+    TIMELINESS: 'Current events',
     TITLE_FIT: 'Perfect',
   });
 
@@ -189,7 +182,7 @@ export interface JokeFixture {
   /** The Title a marketer would type. TITLE_FIT is graded intrinsically
    *  (Perfect=1 … Mismatch=0) on how well this matches the joke, so every title
    *  here is written to be genuinely apt — the spread in set A is meant to come
-   *  from the 11 matched dimensions, not from sabotaged titles. */
+   *  from the five matched dimensions, not from sabotaged titles. */
   readonly title: string;
   /** Which axes of the rubric this joke is here to occupy. Documentation for
    *  the next person, and a map of the corpus's coverage. */
@@ -207,18 +200,13 @@ export type JokeRef = JokeFixture | string;
 
      LENGTH        short one-liners … 40+ word stories
      TOPIC         all 15 categories represented
-     HUMOR_STYLE   Pun, Observational, Irony, Absurdity, Exaggeration,
-                   Self-deprecating, Anti-joke, Callback
-     STRUCTURE     One-liner, Setup–punchline, Question–answer, Short story,
-                   Dialogue/conversation, List/build-up
-     COMPLEXITY    "Very simple" … "Thoughtful"
+     COMPLEXITY    Simple … Thoughtful
      WORDPLAY      None … Heavy
-     FRESHNESS     Timeless … Current
-     SETUP_PAYOFF  Immediate … Very long build
-     CLARITY       Crystal clear … Reinterpretation
-     ENERGY        Deadpan … High-energy
-     EDGINESS      Clean throughout, a few Slightly edgy — all workplace-safe,
-                   because these go on a classroom projector.
+     TIMELINESS    Timeless … Current events
+
+   They also vary in what the rubric no longer scores (humor style, structure,
+   pacing, clarity, energy), which keeps the jokes honest rather than templated;
+   all are workplace-safe, because these go on a classroom projector.
 
    The `axis` note on each joke says which corner it is holding down. If you
    remove a joke, check you are not removing the corpus's only Long, its only
@@ -839,7 +827,7 @@ export function topicFor(joke: JokeRef): TopicCategory {
  * "how well does the title match the joke's actual theme" and the grade maps
  * Perfect=1 … Mismatch=0 straight into true_fit. So these are written to be
  * specific and apt: no "Joke 7", no "Funny One". The spread in set A is meant
- * to come from the 11 matched dimensions; if titles were generic, TITLE_FIT
+ * to come from the five matched dimensions; if titles were generic, TITLE_FIT
  * would collapse to a constant and the corpus would lose a twelfth of its
  * range. Throws on an unknown string, for the reason given on `topicFor`.
  */

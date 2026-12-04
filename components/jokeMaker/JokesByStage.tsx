@@ -13,14 +13,14 @@ const MAX_SQUARES = 30;
 /** When capped, the last few squares fade to say more are hidden. */
 const FADE_TAIL = 5;
 
-const Stage: React.FC<{ label: string; count: React.ReactNode; color: string; muted?: boolean; state?: JokeState; total?: number }> = ({
-  label, count, color, muted, state, total = 0,
+const Stage: React.FC<{ label: string; count: React.ReactNode; color: string; state?: JokeState; total?: number }> = ({
+  label, count, color, state, total = 0,
 }) => {
   const shown = Math.min(total, MAX_SQUARES);
   return (
     <div className="grid items-center gap-x-3 gap-y-1 py-[3px]" style={{ gridTemplateColumns: '1fr auto' }}>
       <span className="text-sm" style={{ color: 'var(--ink-2)' }}>{label}</span>
-      <span className="text-right text-sm font-semibold tabular-nums" style={{ fontFamily: MONO, color, opacity: muted ? 0.75 : 1 }}>{count}</span>
+      <span className="text-right text-sm font-semibold tabular-nums" style={{ fontFamily: MONO, color }}>{count}</span>
       {state && shown > 0 && (
         <span className="flex flex-wrap gap-[3px]" style={{ gridColumn: '1 / -1' }}>
           {Array.from({ length: shown }, (_, i) => {
@@ -58,15 +58,7 @@ export const JokesByStage: React.FC<{
       </div>
       <div style={groupStyle(false)}>
         <span className="mb-1.5 block text-[12.5px]" style={{ color: 'var(--ink-3)' }}>On the market</span>
-        <Stage label="Selling" count={counts.selling} color="var(--selling)" state="selling" total={counts.selling} />
-        <Stage
-          label="Lost its buyers"
-          count={counts.lostBuyers}
-          color="var(--selling)"
-          muted
-          state="lost-buyers"
-          total={counts.lostBuyers}
-        />
+        <Stage label="Sold" count={counts.sold} color="var(--selling)" state="sold" total={counts.sold} />
         <Stage label="No buyer yet" count={counts.noBuyer} color="var(--waiting)" state="no-buyer" total={counts.noBuyer} />
       </div>
       <div style={groupStyle(false)}>

@@ -11,7 +11,7 @@
    copy). Pure and browser-safe: Node code reads the file
    (scripts/traits/loadTraitCorpus.ts) and hands the parsed corpus in. */
 import {
-  IDEAL_DIMENSIONS, classifyLength, isCatchAll, trueFit,
+  IDEAL_DIMENSIONS, classifyLength, trueFit,
   type Classification, type IdealDimension, type IdealProfile,
 } from '../../config/dimensions';
 
@@ -72,7 +72,7 @@ export function parseTraitCorpus(raw: unknown): TraitCorpus {
     texts.add(normalizeJokeText(j.text));
     for (const d of IDEAL_DIMENSIONS) {
       const cat = (j.traits as Record<string, unknown>)[d.id];
-      if (typeof cat !== 'string' || !d.categories.includes(cat) || isCatchAll(cat)) {
+      if (typeof cat !== 'string' || !d.categories.includes(cat)) {
         throw new Error(`${where}: ${d.id} ${JSON.stringify(cat)} is not one of its categories`);
       }
     }

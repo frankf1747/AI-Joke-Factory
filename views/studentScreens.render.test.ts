@@ -34,7 +34,7 @@ const marketing = (lean: Partial<LeanTeamStats>) => renderWithGame(QualityContro
 });
 
 /** The Joke Maker pays nothing (spec 2026-11-10 §2.2): no fee, cost or price anywhere on its screen. */
-const NO_COST_COPY = /Shipping|Storage|Hosting|Listing|\bfees?\b|\bcosts?\b|per batch of|Fees and wait times/i;
+const NO_COST_COPY = /Shipping|Storage|Hosting|Listing|\bfees?\b|\bcosts?\b|per batch of|Costs and wait times/i;
 
 describe('Joke Maker screen', () => {
   it('names no cost in either round, even in a round that still charges shipping and storage', () => {
@@ -94,7 +94,7 @@ describe('Joke Maker screen', () => {
   it('keeps its own numbers under More numbers: batches, waste and created to publish', () => {
     const out = jokeMaker(1, { marketMode: 'LEAN' });
     expect(out).toContain('More numbers');
-    expect(out).not.toContain('Fees and wait times');
+    expect(out).not.toContain('Costs and wait times');
   });
 
   it('shows no WIP counter and no setup or carrying wording, even with an old WIP limit stored', () => {
@@ -171,7 +171,7 @@ describe('Jokes by stage', () => {
   const b = (id: number, status: Batch['status'], jokes: Batch['jokes']): Batch => ({
     batch_id: id, round_id: 1, team_id: 1, status, jokes, id: String(id), team: '1', round: 1,
   });
-  // Selling 2, lost its buyers 1, no buyer yet 2, not released 1; one batch still with Marketing.
+  // Sold 3 (one swapped out since), no buyer yet 2, not released 1; one batch still with Marketing.
   const fixture = [
     b(1, 'PROCESSED', [
       j(1, { sold_count: 2 }), j(2, { first_sold_at: '2026-10-18T10:00:00Z' }), j(3, { publish_status: 'DISCARDED', is_published: false }),
@@ -195,14 +195,13 @@ describe('Jokes by stage', () => {
     expect(out).toContain('With Marketing');
     expect(row(out, 'With Marketing')).toBe('1 batch');
     expect(out).toContain('On the market');
-    expect(row(out, 'Selling')).toBe('2');
-    expect(row(out, 'Lost its buyers')).toBe('1');
+    expect(row(out, 'Sold')).toBe('3');
+    expect(out).not.toContain('Lost its buyers');
     expect(row(out, 'No buyer yet')).toBe('2');
     expect(row(out, 'Not released')).toBe('1');
     const at = (t: string) => out.indexOf(t);
-    expect(at('With Marketing')).toBeLessThan(at('Selling'));
-    expect(at('Selling')).toBeLessThan(at('Lost its buyers'));
-    expect(at('Lost its buyers')).toBeLessThan(at('No buyer yet'));
+    expect(at('With Marketing')).toBeLessThan(at('Sold'));
+    expect(at('Sold')).toBeLessThan(at('No buyer yet'));
     expect(at('No buyer yet')).toBeLessThan(at('Not released'));
   });
 
@@ -215,7 +214,7 @@ describe('Jokes by stage', () => {
   it('draws one square per joke and caps them at 30 while the count stays honest', () => {
     const many = [b(9, 'PROCESSED', Array.from({ length: 45 }, (_, i) => j(100 + i, { sold_count: 1 })))];
     const out = card(many, 0);
-    expect(row(out, 'Selling')).toBe('45');
+    expect(row(out, 'Sold')).toBe('45');
     expect(out.match(/data-square/g)?.length).toBe(30);
     expect(card(fixture, 1).match(/data-square/g)?.length).toBe(6);
   });
@@ -294,11 +293,11 @@ describe('Header', () => {
 });
 
 describe('Marketing screen', () => {
-  it('shows the fees and the wait times (behind Fees and wait times) from the team summary', () => {
+  it('shows the fees and the wait times (behind Costs and wait times) from the team summary', () => {
     vi.stubGlobal('localStorage', { getItem: () => '1' });
     const out = marketing({ shipping_cost: 8, storage_cost: 1.5, hosting_cost: 0.2, setup_cost: 8, carrying_cost: 1.7, avg_submit_to_publish_s: 161, avg_publish_to_first_sale_s: 52 });
     expect(out).toContain('Where your sales went');
-    for (const l of ['Shipping', 'Storage', 'Hosting', 'Listing and discard fees']) expect(out).toContain(l);
+    for (const l of ['Shipping', 'Storage', 'Hosting', 'Release and discard costs']) expect(out).toContain(l);
     expect(out).toContain('$8.00');
     expect(out).toContain('$1.50');
     expect(out).toContain('$0.20');
@@ -314,7 +313,7 @@ describe('Marketing screen', () => {
       user: testUser(Role.QUALITY_CONTROL), config: TWO_COST_CONFIG,
       teamSummary: summary({ shipping_cost: 0, storage_cost: 0, hosting_cost: 0.2, avg_submit_to_publish_s: 161, avg_publish_to_first_sale_s: 52 }),
     }).replace(/<[^>]+>/g, ' ');
-    for (const l of ['Listing fees', 'Hosting', 'With Marketing 2:41', 'Waiting for first buyer 0:52']) expect(out).toContain(l);
+    for (const l of ['Release costs', 'Hosting', 'With Marketing 2:41', 'Waiting for first buyer 0:52']) expect(out).toContain(l);
     for (const l of ['Shipping', 'Storage', 'storage is charged', 'discard fees']) expect(out).not.toContain(l);
   });
 

@@ -23,7 +23,7 @@ export interface LiveTabProps {
   viewRound: 1 | 2;
   /** The stats rows of the round in view. */
   leaderboard: LeaderboardRow[];
-  /** The round in view is Lean: fees, never sold and the two waits show. */
+  /** The round in view is Lean: costs and never sold show. */
   boardLean: boolean;
   boardSort: BoardSort;
   setBoardSort: Setter<BoardSort>;
@@ -100,7 +100,7 @@ export const LiveTab: React.FC<LiveTabProps> = ({
           r1={leanChartsR1}
           r2={leanChartsR2}
           teamNames={teamNames}
-          shown={shown}
+          steady={config.customersPerMinutePerTeam > 0}
         />
       )}
 

@@ -110,6 +110,24 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .jf-board-rankup > td { animation: none; }
 }
+/* Sold-joke balloon (components/SaleCelebration.tsx): it floats up and sways, then pops. */
+@keyframes jf-balloon-rise {
+  from { opacity: 0; transform: translateY(40px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes jf-balloon-sway {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-6px) rotate(2deg); }
+}
+@keyframes jf-balloon-burst {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(1.35); }
+}
+.jf-balloon { animation: jf-balloon-rise 0.5s ease-out both, jf-balloon-sway 2.4s ease-in-out 0.5s infinite; }
+.jf-balloon.jf-balloon-pop { animation: jf-balloon-burst 0.25s ease-in both; }
+@media (prefers-reduced-motion: reduce) {
+  .jf-balloon, .jf-balloon.jf-balloon-pop { animation: none; }
+}
 .jf-board-rank { font-family: 'Instrument Sans', 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif; font-weight: 600; }
 
 /* Flip card helper for metric hover (legacy — kept for any remaining usage) */
