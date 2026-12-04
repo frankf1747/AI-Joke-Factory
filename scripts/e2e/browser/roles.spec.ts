@@ -497,8 +497,8 @@ export class MarketingPage {
     await this.confirmSplit.click();
   }
 
-  /** Tick a card's "Sell joke #n" checkbox, then pick its Topic and fill its market title. */
-  async prepareJoke(index: number, total: number, topic: string, title: string): Promise<void> {
+  /** Tick a card's "Sell joke #n" checkbox, then fill its market title (there is no Topic field). */
+  async prepareJoke(index: number, total: number, title: string): Promise<void> {
     const card = this.jokeCard(index, total);
     await expect(card).toBeVisible({ timeout: POLL_BUDGET_MS });
 
@@ -508,7 +508,7 @@ export class MarketingPage {
     }
     await expect(sell).toHaveAttribute('aria-checked', 'true');
 
-    await card.getByLabel('Topic').selectOption(topic);
+    await expect(card.getByLabel('Topic')).toHaveCount(0);
     await card.getByLabel('Market title').fill(title);
     await expect(card.getByText('To market', { exact: true })).toBeVisible();
   }
@@ -561,13 +561,12 @@ export const RAW_BLOB = [
 
 export const JOKE_COUNT = RAW_BLOB.split('\n').length;
 
-/** Topic values come from config/dimensions.ts's TOPIC categories. */
 export const JOKE_RELEASES = [
-  { topic: 'Work', title: 'Ladder to Throughput' },
-  { topic: 'Work', title: 'Two Problems One Deadline' },
-  { topic: 'Technology', title: 'Just In Time Trust Issues' },
-  { topic: 'Work', title: 'Accurate Once, Never Again' },
-  { topic: 'Work', title: 'Whichever Shelf You Believe' },
+  { title: 'Ladder to Throughput' },
+  { title: 'Two Problems One Deadline' },
+  { title: 'Just In Time Trust Issues' },
+  { title: 'Accurate Once, Never Again' },
+  { title: 'Whichever Shelf You Believe' },
 ];
 
 /* ──────────────────────────────── the test ──────────────────────────────── */
@@ -645,10 +644,10 @@ test.describe('Three-role round: Instructor → Joke Maker → Marketing → Jok
         await expect(mk.jokeCard(0, JOKE_COUNT)).toBeVisible({ timeout: POLL_BUDGET_MS });
       });
 
-      await test.step('marketing assigns a topic + title to each joke and publishes', async () => {
+      await test.step('marketing gives each joke a title and publishes', async () => {
         for (let i = 0; i < JOKE_COUNT; i++) {
-          const { topic, title } = JOKE_RELEASES[i];
-          await mk.prepareJoke(i, JOKE_COUNT, topic, title);
+          const { title } = JOKE_RELEASES[i];
+          await mk.prepareJoke(i, JOKE_COUNT, title);
         }
         await mk.publish();
       });

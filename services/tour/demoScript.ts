@@ -71,11 +71,11 @@ const EARLIER_TITLES: readonly string[] = [
 /** Marketing's note on the new batch. */
 export const DEMO_NOTE = 'Customers loved the work jokes. Keep them short and end on a twist.';
 
-/** The three jokes Marketing keeps (indexes into DEMO_JOKES), with their Topic and title. */
-export const DEMO_KEEP: ReadonlyArray<{ index: number; topic: string; title: string }> = [
-  { index: 0, topic: 'Work', title: 'To-Do Overload' },
-  { index: 2, topic: 'Technology', title: 'Stressed Smartwatch' },
-  { index: 4, topic: 'Technology', title: 'Wi-Fi Icebreaker' },
+/** The three jokes Marketing keeps (indexes into DEMO_JOKES), with their titles. */
+export const DEMO_KEEP: ReadonlyArray<{ index: number; title: string }> = [
+  { index: 0, title: 'To-Do Overload' },
+  { index: 2, title: 'Stressed Smartwatch' },
+  { index: 4, title: 'Wi-Fi Icebreaker' },
 ];
 
 export const EARLIER_BATCH_ID = 101;
@@ -270,27 +270,27 @@ function demoConfig(o: DemoOptions): GameConfig {
     shippingFeeSmall: o.fees.shippingFeeSmall, shippingFeeStandard: o.fees.shippingFeeStandard,
     shippingFeeLarge: o.fees.shippingFeeLarge, storageFeePerJokeMinute: o.fees.storageFeePerJokeMinute,
     hostingFeePerJokeMinute: o.fees.hostingFeePerJokeMinute, customersPerTeam: 0,
-    customersPerMinutePerTeam: 2, startingBalance: 20, buyThreshold: 4, jitter: 0,
+    customersPerMinutePerTeam: 2, startingBalance: 20, buyThreshold: 3.5, jitter: 0,
   };
 }
 
 /** The round's `feedback_joke_count` (its default): the feedback card never lists more jokes than this. */
 export const DEMO_FEEDBACK_JOKE_COUNT = 3;
 
-/* Each joke's customer read is 3 of the 6 criteria, pass or fail; a missed one on an ordered
+/* Each joke's customer read is 3 of the 5 criteria, pass or fail; a missed one on an ordered
    scale says which way to move (improve_hints), as the backend's feedback does. The ids are jokes of the demo
    batches, so the pop-out matrix can head each column "B-{id} #{position}". */
 const EARLIER_FEEDBACK: TeamFeedbackResponse = {
   jokes: [
     {
       joke_id: demoJokeId(EARLIER_BATCH_ID, 3), joke_title: 'Desk Plant Solidarity', was_bought: true,
-      good_dimensions: ['TOPIC'], improve_dimensions: ['WORDPLAY', 'TIMELINESS'],
-      improve_hints: { WORDPLAY: 'HIGHER', TIMELINESS: 'HIGHER' },
+      good_dimensions: ['TOPIC'], improve_dimensions: ['WORDPLAY', 'COMPLEXITY'],
+      improve_hints: { WORDPLAY: 'HIGHER', COMPLEXITY: 'HIGHER' },
     },
     {
       joke_id: demoJokeId(EARLIER_BATCH_ID, 2), joke_title: 'Coffee Confidential', was_bought: true,
-      good_dimensions: ['LENGTH'], improve_dimensions: ['TIMELINESS', 'WORDPLAY'],
-      improve_hints: { TIMELINESS: 'HIGHER', WORDPLAY: 'HIGHER' },
+      good_dimensions: ['LENGTH'], improve_dimensions: ['COMPLEXITY', 'WORDPLAY'],
+      improve_hints: { COMPLEXITY: 'HIGHER', WORDPLAY: 'HIGHER' },
     },
     {
       joke_id: demoJokeId(EARLIER_BATCH_ID, 0), joke_title: 'Reaction Overload', was_bought: false,
@@ -388,16 +388,14 @@ export const pick = (k: number) => (s: DemoState): DemoState => {
   return s.ui.mkSelectedIds.includes(id) ? s : withUi(s, { mkSelectedIds: [...s.ui.mkSelectedIds, id] });
 };
 
-/** Every kept joke gets its Topic and title (the stage types the first title in). */
-export function topicsAndTitles(s: DemoState): DemoState {
-  const mkTopics: Record<number, string> = {};
+/** Every kept joke gets its title (the stage types the first one in). */
+export function giveTitles(s: DemoState): DemoState {
   const mkTitles: Record<number, string> = {};
   for (const k of DEMO_KEEP) {
     const id = demoJokeId(SENT_BATCH_ID, k.index);
-    mkTopics[id] = k.topic;
     mkTitles[id] = k.title;
   }
-  return withUi(s, { mkSelectedIds: DEMO_KEEP.map(k => demoJokeId(SENT_BATCH_ID, k.index)), mkTopics, mkTitles });
+  return withUi(s, { mkSelectedIds: DEMO_KEEP.map(k => demoJokeId(SENT_BATCH_ID, k.index)), mkTitles });
 }
 
 /** The note box holds Marketing's note (typed in by the stage). */
@@ -427,7 +425,7 @@ export function releaseSentBatch(s: DemoState): DemoState {
       }
       : { is_published: false, publish_status: 'DISCARDED', joke_title: null, sold_count: 0, first_sold_at: null })),
   }));
-  const cleared = withUi(released, { mkSelectedIds: [], mkTopics: {}, mkTitles: {}, mkNote: '' });
+  const cleared = withUi(released, { mkSelectedIds: [], mkTitles: {}, mkNote: '' });
   return clockAt(withGame(cleared, { qcQueue: null }), DEMO_TIMES.released);
 }
 

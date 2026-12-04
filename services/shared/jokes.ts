@@ -11,9 +11,9 @@
  * Two deliberately contrasting sets of jokes plus the plumbing an end-to-end
  * run needs to get them through the real pipeline:
  *
- *   Joke Maker pastes a blob  →  Marketing cuts it into jokes, adds a Topic and
- *   a Title  →  publish  →  the AI Customer classifies each joke on the 6
- *   dimensions and buys when true_fit ≥ the round's buy threshold (default 4).
+ *   Joke Maker pastes a blob  →  Marketing cuts it into jokes and adds a
+ *   Title  →  publish  →  the AI Customer classifies each joke on the 5
+ *   dimensions and buys when true_fit ≥ the round's buy threshold (default 3.5).
  *
  *   - `variedCorpus` (60 jokes) is spread deliberately across the dimensions
  *     of `config/dimensions.ts`, so the fit scores it produces should spread
@@ -22,7 +22,7 @@
  *     below before you touch a single word of it.
  *
  * SOURCES THIS FILE IS PINNED TO (read these before editing):
- *   - `config/dimensions.ts`                     — the six dimensions, their
+ *   - `config/dimensions.ts`                     — the five dimensions, their
  *     ordered categories, dim_fit and true_fit. Mirrors the Go backend.
  *   - `jokefactory_be/src/core/domain/scoring/`  — `dimensions.go`, `fit.go`,
  *     `length.go`: the authority the frontend mirror answers to.
@@ -104,15 +104,14 @@ export const BLOB_SEPARATOR = '\n\n';
    category of every LLM dimension — the same five categories for every joke
    ever submitted:
 
-     TOPIC "Work" · COMPLEXITY "Simple" · WORDPLAY "None" ·
-     TIMELINESS "Current events" · TITLE_FIT "Perfect"
+     TOPIC "Work" · COMPLEXITY "Simple" · WORDPLAY "None" · TITLE_FIT "Perfect"
 
    LENGTH is the one dimension the stub does not touch (it is computed in code
    by `scoring.ClassifyLength`), so under the stub a joke's fit is a constant
    plus a length term — nothing about the joke's actual content can move it.
    Against `DEFAULT_IDEAL_PROFILE` that constant works out to 3, so every joke
-   scores 4 (Medium) or 3.5 (Short/Long): only Medium jokes clear the default
-   threshold of 4, whatever they say. `STUB_CLASSIFICATION` below is exported
+   scores 4 (Medium) or 3.5 (Short/Long): every joke clears the default
+   threshold of 3.5, whatever it says. `STUB_CLASSIFICATION` below is exported
    so a test can recompute this for any profile instead of hard-coding those
    numbers.
 
@@ -143,7 +142,6 @@ export const STUB_CLASSIFICATION: Readonly<Record<Exclude<Dimension, 'LENGTH'>, 
     TOPIC: 'Work',
     COMPLEXITY: 'Simple',
     WORDPLAY: 'None',
-    TIMELINESS: 'Current events',
     TITLE_FIT: 'Perfect',
   });
 
@@ -182,7 +180,7 @@ export interface JokeFixture {
   /** The Title a marketer would type. TITLE_FIT is graded intrinsically
    *  (Perfect=1 … Mismatch=0) on how well this matches the joke, so every title
    *  here is written to be genuinely apt — the spread in set A is meant to come
-   *  from the five matched dimensions, not from sabotaged titles. */
+   *  from the four matched dimensions, not from sabotaged titles. */
   readonly title: string;
   /** Which axes of the rubric this joke is here to occupy. Documentation for
    *  the next person, and a map of the corpus's coverage. */
@@ -202,7 +200,6 @@ export type JokeRef = JokeFixture | string;
      TOPIC         all 15 categories represented
      COMPLEXITY    Simple … Thoughtful
      WORDPLAY      None … Heavy
-     TIMELINESS    Timeless … Current events
 
    They also vary in what the rubric no longer scores (humor style, structure,
    pacing, clarity, energy), which keeps the jokes honest rather than templated;
@@ -781,7 +778,7 @@ export function asRawBlob(jokes: readonly JokeRef[]): string {
   return jokes.map(textOf).map(t => t.trim()).filter(t => t !== '').join(BLOB_SEPARATOR);
 }
 
-/* ---- Marketing-entered Topic and Title ------------------------------------ */
+/* ---- Marketing-entered Title ---------------------------------------------- */
 
 let index: Map<string, JokeFixture> | null = null;
 
@@ -807,29 +804,16 @@ function lookup(joke: JokeRef, helper: string): JokeFixture {
 }
 
 /**
- * The Topic a marketer would pick for this joke — always one of the 15 real
- * TOPIC categories, because the QC view will not let a joke be published
- * without one.
- *
- * Throws on an unknown string rather than inventing a plausible-looking Topic:
- * a silent fallback here would turn "the pipeline mangled the joke text" into
- * "the scores came out a bit odd", which is exactly the failure this fixture
- * exists to make loud.
- */
-export function topicFor(joke: JokeRef): TopicCategory {
-  return lookup(joke, 'topicFor').topic;
-}
-
-/**
  * The Title a marketer would type for this joke.
  *
  * TITLE_FIT is a genuinely graded dimension — the classifier is asked directly
  * "how well does the title match the joke's actual theme" and the grade maps
  * Perfect=1 … Mismatch=0 straight into true_fit. So these are written to be
  * specific and apt: no "Joke 7", no "Funny One". The spread in set A is meant
- * to come from the five matched dimensions; if titles were generic, TITLE_FIT
+ * to come from the four matched dimensions; if titles were generic, TITLE_FIT
  * would collapse to a constant and the corpus would lose a twelfth of its
- * range. Throws on an unknown string, for the reason given on `topicFor`.
+ * range. Throws on an unknown string rather than inventing a plausible-looking
+ * title: a silent fallback would hide a pipeline that mangled the joke text.
  */
 export function titleFor(joke: JokeRef): string {
   return lookup(joke, 'titleFor').title;

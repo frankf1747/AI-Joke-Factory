@@ -10,7 +10,7 @@
    and context reaches back into components. */
 
 import React from 'react';
-import { dimWithDirection, type FeedbackRow } from '../views/feedback';
+import { dimWithDirection, severalJokesNote, type FeedbackRow } from '../views/feedback';
 
 /* One joke: its title with the buyer tag on the right, then a "Landed" line
    and a "Missed" line. Each criterion sits in its own small chip (green on its
@@ -54,6 +54,9 @@ export const FeedbackCard: React.FC<{ row: FeedbackRow }> = ({ row }) => (
         {row.was_bought ? 'Has a buyer' : 'No buyer now'}
       </span>
     </div>
+    {row.joke_count != null && row.joke_count > 1 && (
+      <p className="mt-1.5 text-[13px] font-medium" style={{ color: 'var(--warn)' }}>{severalJokesNote(row.joke_count)}</p>
+    )}
     {row.good.length === 0 && row.improve.length === 0 ? (
       <p className="mt-1.5 text-[13px] italic" style={{ color: 'var(--ink-3)' }}>No customer read on this one yet.</p>
     ) : (

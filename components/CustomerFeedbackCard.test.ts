@@ -12,7 +12,7 @@ const ROWS: FeedbackRow[] = [{
   good: [{ id: 'TOPIC', label: 'Topic' }], improve: [{ id: 'WORDPLAY', label: 'Wordplay' }],
 }, {
   joke_id: 9100, joke_title: 'Standup Sprawl', was_bought: false,
-  good: [{ id: 'COMPLEXITY', label: 'Complexity' }], improve: [{ id: 'TIMELINESS', label: 'Timeliness' }],
+  good: [{ id: 'COMPLEXITY', label: 'Complexity' }], improve: [{ id: 'LENGTH', label: 'Length' }],
 }];
 
 const BATCHES = [{
@@ -61,12 +61,19 @@ describe('CustomerFeedbackCardView', () => {
     const out = render();
     expect(out).toContain('Landed');
     expect(out).toContain('Missed');
-    for (const label of ['Topic', 'Wordplay', 'Complexity', 'Timeliness']) {
+    for (const label of ['Topic', 'Wordplay', 'Complexity', 'Length']) {
       expect(out).toMatch(new RegExp(`<li[^>]*>${label}</li>`));
     }
     expect(out).not.toContain('Topic, ');
     expect(out).not.toContain('×');
     expect(out).not.toContain('Needs work');
+  });
+
+  it('says a release of several jokes in one never sells, and only on that joke', () => {
+    const out = render({ rows: [{ ...ROWS[1], joke_count: 2 }, ROWS[0]] });
+    expect(out).toContain('This is 2 jokes released as one, so no customer will buy it. Cut them apart before you release.');
+    expect(out.match(/released as one/g)).toHaveLength(1);
+    expect(render()).not.toContain('released as one');
   });
 
   it('says so when a joke has no customer read yet', () => {
@@ -123,14 +130,14 @@ describe('CustomerFeedbackCardView', () => {
 describe('WhatCustomersJudge', () => {
   const html = () => renderToStaticMarkup(createElement(WhatCustomersJudge));
 
-  it('lists the five matched criteria, then Title Fit set apart', () => {
+  it('lists the four matched criteria, then Title Fit set apart', () => {
     const out = html();
     expect(out).toContain('What customers judge');
-    expect(out).toContain('6 criteria. Pop out the feedback to see which ones keep landing or missing.');
+    expect(out).toContain('5 criteria. Pop out the feedback to see which ones keep landing or missing.');
     for (const d of DIMENSIONS.filter(x => x.hasIdeal)) expect(out).toContain(`>${d.label}</li>`);
-    expect(out.match(/<li/g)).toHaveLength(6);
+    expect(out.match(/<li/g)).toHaveLength(5);
     const titleFit = out.indexOf('Title Fit');
-    expect(titleFit).toBeGreaterThan(out.indexOf('Timeliness'));
+    expect(titleFit).toBeGreaterThan(out.indexOf('Wordplay'));
     expect(out).toContain('set by the title you write');
   });
 

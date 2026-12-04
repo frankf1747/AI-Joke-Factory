@@ -80,7 +80,7 @@ export interface LeanConfig extends LeanFeeConfig {
 export const LEAN_DEFAULTS: LeanConfig = {
   marketMode: 'CLASSIC', arrivalWindowSeconds: 900, setupCostPerBatch: 0, carryingCostPerJokeMinute: 0, wipLimit: 0,
   shippingFeeSmall: 0, shippingFeeStandard: 0, shippingFeeLarge: 0, storageFeePerJokeMinute: 0, hostingFeePerJokeMinute: 0,
-  customersPerTeam: 0, customersPerMinutePerTeam: 2, startingBalance: 20, buyThreshold: 4, jitter: 0,
+  customersPerTeam: 0, customersPerMinutePerTeam: 2, startingBalance: 20, buyThreshold: 3.5, jitter: 0,
 };
 
 /** True when customers arrive at a steady rate until the round is ended, rather than over a window. */

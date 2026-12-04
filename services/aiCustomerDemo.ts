@@ -6,13 +6,13 @@
    so it doubles as a visual spec for that backend.
 
    What it mirrors:
-   1. Every published joke is classified on six dimensions. Length is computed
-      by rule; the other five come from one LLM call per batch. All six are
-      scored, so true_fit lands in [0, 6].
+   1. Every published joke is classified on five dimensions. Length is computed
+      by rule; the other four come from one LLM call per batch. All five are
+      scored, so true_fit lands in [0, 5].
    2. dim_fit vs the round's hidden ideal profile — see config/dimensions.ts,
       which is the single source of truth for the rubric:
         - ordinal     → 1 exact, 0.5 one step away, 0 beyond (a cliff, not a ramp)
-        - categorical → 1 on an exact match, else 0
+        - categorical → 1 when the ideal is one of the joke's topics, else 0
         - Title Fit   → intrinsic, graded 1 / .75 / .5 / .25 / 0
       true_fit = the SUM of those dim fits (not an average).
    3. Every customer shares that one ideal, but gets a personal bar drawn
@@ -138,7 +138,7 @@ export function buyFraction(fit: number, tau: number, jitter: number): number {
 }
 
 /**
- * Score one joke against the ideal profile. true_fit = sum of all six dim fits.
+ * Score one joke against the ideal profile. true_fit = sum of all five dim fits.
  *
  * The rows come from config/dimensions' shared dimRows — the same loop trueFit
  * sums — so the table this renders and the canonical total can't drift apart.
@@ -285,7 +285,7 @@ export function simulateMarket(
 /* ---- Demo data: one batch of 5 sample jokes with assigned categories ---- */
 
 export const DEMO_CONFIG: EngineConfig = {
-  tau: 4,
+  tau: 3.5,
   jitter: 0.3,
   swapMargin: 0.5,
   customerCount: 100,
@@ -298,8 +298,8 @@ export const DEMO_CONFIG: EngineConfig = {
 };
 
 /* The batch is tuned to show the whole range under the 3-tier rule:
-   #1 a flawless 6, #2 a borderline 4.25 (the jitter story), #3 a strong 5,
-   #4 a 1.25 that nobody touches, #5 a 5.25 that demonstrates the swap — it
+   #1 a flawless 5, #2 a borderline 3.75 (the jitter story), #3 a solid 4,
+   #4 a 1.25 that nobody touches, #5 a 4.75 that demonstrates the swap — it
    arrives with the budget already full for the customers whose bar let #2
    in, and beats #2 by more than the margin, so it swaps #2 back out. Note
    that SKIP_FULL never occurs in this batch: every joke that clears a bar
@@ -314,7 +314,7 @@ export const DEMO_JOKES: DemoJoke[] = [
   },
   {
     id: 'j2',
-    // 1 + 1 + 0.5 + 0.5 + 0.5 + 0.75 = 4.25
+    // 1 + 1 + 0.5 + 0.5 + 0.75 = 3.75
     title: 'Anti-Gravity',
     text: "I'm reading a book about anti-gravity at my desk. It's impossible to put down, which is why the quarterly report is late.",
     dims: {
@@ -322,13 +322,12 @@ export const DEMO_JOKES: DemoJoke[] = [
       TOPIC: 'Work',
       COMPLEXITY: 'Simple',
       WORDPLAY: 'Heavy',
-      TIMELINESS: 'Moderate',
       TITLE_FIT: 'Strong',
     },
   },
   {
     id: 'j3',
-    // 6 − 0.5 (Complexity) − 0.5 (Title Fit) = 5
+    // 5 − 0.5 (Complexity) − 0.5 (Title Fit) = 4
     title: 'Scarecrow of the Year',
     text: 'My colleague won an award for being outstanding in his field. He is a scarecrow, and frankly the competition was thin.',
     dims: { ...DEFAULT_IDEAL_PROFILE, COMPLEXITY: 'Thoughtful', TITLE_FIT: 'Moderate' },
@@ -343,18 +342,16 @@ export const DEMO_JOKES: DemoJoke[] = [
       TOPIC: 'Technology',
       COMPLEXITY: 'Expert',
       WORDPLAY: 'Heavy',
-      TIMELINESS: 'Current events',
       TITLE_FIT: 'Weak',
     },
   },
   {
     id: 'j5',
-    // 6 − 0.5 (Wordplay) − 0.25 (Title Fit) = 5.25
+    // 5 − 0.25 (Title Fit) = 4.75
     title: 'Math Book Blues',
     text: 'The new hire asked why the math book looked so sad. I said it had too many problems, and then I gave it a project plan.',
     dims: {
       ...DEFAULT_IDEAL_PROFILE,
-      WORDPLAY: 'Heavy',
       TITLE_FIT: 'Strong',
     },
   },

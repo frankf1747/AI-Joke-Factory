@@ -6,7 +6,7 @@
  *   - Marketing turns the team's customer feedback (the endpoint and fields its
  *     screen reads: landed, missed, direction hints) into a plain-words note,
  *     one line per joke, named by its title:
- *       On "Office Memo No. 3": Keep: Topic. Change: Length, Timeliness. Timeliness: more topical.
+ *       On "Office Memo No. 3": Keep: Topic. Change: Length, Wordplay. Wordplay: more wordplay.
  *   - The Joke Maker parses every unread note of its team, oldest first (so the
  *     newest evidence wins), and updates its picture of what customers want
  *     (a Belief): a landed criterion keeps that joke's

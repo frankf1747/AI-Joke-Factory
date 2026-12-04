@@ -32,12 +32,12 @@ describe('buildTraitCorpus', () => {
     }
   });
 
-  it('puts about 1 in 6 jokes over the customers\' default bar of 4 for the pilot ideal, most below it', () => {
+  it('puts about 1 in 6 jokes over the customers\' default bar of 3.5 for the pilot ideal, most below it', () => {
     const fits = built.jokes.map(j => traitFit(j, PILOT_IDEAL)).sort((a, b) => a - b);
-    const share = fits.filter(f => f >= 4).length / fits.length;
+    const share = fits.filter(f => f >= 3.5).length / fits.length;
     expect(share).toBeGreaterThanOrEqual(0.12);
     expect(share).toBeLessThanOrEqual(0.22);
-    expect(fits[fits.length / 2]).toBeLessThan(3.5);
+    expect(fits[fits.length / 2]).toBeLessThan(3);
   });
 
   it('survives the Joke Maker blob and the bots\' blank-line split', () => {

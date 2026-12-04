@@ -1,5 +1,5 @@
 /* ============================================================================
-   The six-dimension joke rubric.
+   The five-dimension joke rubric.
 
    This module is a direct mirror of the Go backend's scoring package:
      jokefactory_be/src/core/domain/scoring/{dimensions,fit,length}.go
@@ -15,7 +15,7 @@
 export type ScoringType = 'ordinal' | 'categorical' | 'graded';
 
 /**
- * The six dimension ids, mirroring domain.Dimension (core/domain/enums.go).
+ * The five dimension ids, mirroring domain.Dimension (core/domain/enums.go).
  * This module owns the vocabulary; types/api.ts imports this union rather than
  * keeping a second copy of the same strings.
  *
@@ -29,18 +29,17 @@ export type Dimension =
   | 'TOPIC'
   | 'COMPLEXITY'
   | 'WORDPLAY'
-  | 'TIMELINESS'
   | 'TITLE_FIT';
 
 /**
- * The five dimensions an instructor picks an ideal category for.
+ * The four dimensions an instructor picks an ideal category for.
  *
  * TITLE_FIT is excluded because it is self-scoring — it grades how well a
  * title matches its own joke, so there is no class-wide ideal to compare
  * against. It is the only spec with HasIdeal:false (core/domain/scoring/dimensions.go).
  *
  * This is the type an `ideal_profile` payload must satisfy: the backend's
- * scoring.ValidateIdealProfile demands a category for every one of the five and
+ * scoring.ValidateIdealProfile demands a category for every one of the four and
  * rejects TITLE_FIT outright.
  */
 export type IdealDimension = Exclude<Dimension, 'TITLE_FIT'>;
@@ -85,21 +84,16 @@ export const DIMENSIONS: DimensionSpec[] = [
     hasIdeal: true, defaultIdeal: 'Medium',
   },
   {
-    id: 'TIMELINESS', label: 'Timeliness', scoring: 'ordinal', classifiedBy: 'llm',
-    categories: ['Current events', 'Moderate', 'Timeless'],
-    hasIdeal: true, defaultIdeal: 'Timeless',
-  },
-  {
     id: 'TITLE_FIT', label: 'Title Fit', scoring: 'graded', classifiedBy: 'llm',
     categories: ['Perfect', 'Strong', 'Moderate', 'Weak', 'Mismatch'],
     hasIdeal: false,
   },
 ]
 
-/** Every dimension contributes to true_fit, so the ceiling is 6. */
+/** Every dimension contributes to true_fit, so the ceiling is 5. */
 export const MAX_FIT = DIMENSIONS.length;
 
-/** The five the instructor picks an ideal for. Title Fit is graded intrinsically. */
+/** The four the instructor picks an ideal for. Title Fit is graded intrinsically. */
 export const IDEAL_DIMENSIONS: DimensionSpec[] = DIMENSIONS.filter(d => d.hasIdeal);
 
 /* Keyed by plain string, not Dimension, so dimById/categoryIndex can keep
@@ -125,7 +119,7 @@ export function categoryIndex(dimId: string, category: string): number {
  * which silently satisfies any required key set.
  *
  * The cast is load-bearing and deliberate: this is built by filtering
- * DIMENSIONS at runtime, and no compiler can prove a filter yields all five
+ * DIMENSIONS at runtime, and no compiler can prove a filter yields all four
  * keys. dimensions.backend-parity.test.ts asserts the constructed key set
  * against IdealDimension, which is what actually holds this honest.
  */
@@ -147,7 +141,8 @@ export const TITLE_FIT_GRADES: Record<string, number> = {
  *
  *   ordinal     → 1 exact, 0.5 one step away, 0 beyond. A cliff, not a ramp:
  *                 two steps off is worth exactly as much as being wrong.
- *   categorical → 1 on an exact match, else 0.
+ *   categorical → 1 when the ideal is one of the joke's categories (a Topic
+ *                 may hold two, joined by TOPIC_SEPARATOR), else 0.
  *   graded      → Title Fit's own scale; the ideal is ignored.
  *
  * Unknown dimensions, unknown categories and empty strings score 0 rather than
@@ -176,7 +171,17 @@ function gradedFit(joke: string): number {
 
 function categoricalFit(ideal: string, joke: string): number {
   if (!joke || !ideal) return 0;
-  return joke === ideal ? 1 : 0;
+  return splitTopics(joke).includes(ideal) ? 1 : 0;
+}
+
+/** How many topics the classifier may give one joke (scoring.MaxTopics). */
+export const MAX_TOPICS = 2;
+/** Joins a joke's topics in its one stored Topic category: "Animals|Work". */
+export const TOPIC_SEPARATOR = '|';
+
+/** The topics in a joke's Topic category, most fitting first (scoring.SplitTopics). */
+export function splitTopics(category: string): string[] {
+  return category ? category.split(TOPIC_SEPARATOR) : [];
 }
 
 function ordinalFit(spec: DimensionSpec, ideal: string, joke: string): number {
@@ -243,8 +248,8 @@ export function dimRows(classification: Classification, profile: IdealProfile): 
 }
 
 /**
- * Sum of dim_fit across all six dimensions — the number the market buys on.
- * Range [0, 6]. Rounded to 2dp so a run of 0.5s doesn't drift in float.
+ * Sum of dim_fit across all five dimensions — the number the market buys on.
+ * Range [0, 5]. Rounded to 2dp so a run of 0.5s doesn't drift in float.
  * Mirrors scoring.TrueFit.
  */
 export function trueFit(classification: Classification, profile: IdealProfile): number {

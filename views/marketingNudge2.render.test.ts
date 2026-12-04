@@ -9,7 +9,7 @@ vi.mock('../services/marketingNudge', async (importOriginal) => {
 });
 
 describe('Marketing decision dialog (nudge 2)', () => {
-  it('opens as "Ready to publish this one?" with the selected joke and its Topic select', async () => {
+  it('opens as "Ready to publish this one?" with the selected joke and its title field, and no Topic', async () => {
     const { default: QualityControl } = await import('./QualityControl');
     const { EMPTY_DEMO_UI } = await import('../services/tour/demoUi');
     const { DemoModeContext, GameContext } = await import('../context');
@@ -34,8 +34,9 @@ describe('Marketing decision dialog (nudge 2)', () => {
     ));
     const dialog = out.slice(out.indexOf('Ready to publish this one?'));
     expect(out).toContain('Ready to publish this one?');
-    expect(dialog).toContain('aria-label="Topic"');
-    expect(dialog).toContain('<select');
-    expect(dialog).toContain('Add a Topic and a title to publish.');
+    expect(dialog).toContain('aria-label="Market title"');
+    expect(dialog).not.toContain('aria-label="Topic"');
+    expect(dialog).not.toContain('<select');
+    expect(dialog).toContain('Add a title to publish.');
   });
 });

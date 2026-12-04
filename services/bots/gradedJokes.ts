@@ -7,10 +7,9 @@
    reasoning, 2026-11-16) said about each on the criteria it grades; Length
    comes from the word count, as the backend computes it. In a check that day,
    the grader gave the same category to the same joke 82% of the time across
-   two gradings. On 2026-12-04 the grades were mapped onto the six-dimension
-   rubric (Very simple to Simple, Light and Moderate wordplay to Medium, the
-   five freshness levels to the three timeliness levels); the six dropped
-   criteria were removed.
+   two gradings. On 2026-12-04 the grades were mapped onto the five-dimension
+   rubric (Very simple to Simple, Light and Moderate wordplay to Medium); the
+   criteria the rubric dropped, Freshness among them, were removed.
 
    It is never the ideal and never a fit score: the bot still learns only from
    Marketing's notes. */

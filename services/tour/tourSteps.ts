@@ -14,7 +14,7 @@ import { fmtCents, fmtFee, fmtPerMinute } from '../leanMode';
 import { shownFees } from '../shownFees';
 import {
   batchArrives, certify, customersReport, firstSale, nextBatchArrives, openFees, openSentBatch, pick,
-  releaseSentBatch, sendBatch, splitOnDesk, swapOutSale, topicsAndTitles, typeDraft, writeNote,
+  releaseSentBatch, sendBatch, splitOnDesk, swapOutSale, giveTitles, typeDraft, writeNote,
   type DemoStep, type TourRound,
 } from './demoScript';
 import type { TourRole } from './seen';
@@ -69,7 +69,7 @@ export const JOKE_MAKER_STEPS: readonly DemoStep[] = [
   {
     id: 'jm-customers', target: null, durationMs: 9000,
     title: 'How customers buy.',
-    body: 'AI customers are picky: they judge every joke on 6 criteria and only buy the ones that fit what they like. Better-aimed jokes beat lots of random ones.',
+    body: 'AI customers are picky: they judge every joke on 5 criteria and only buy the ones that fit what they like. Better-aimed jokes beat lots of random ones.',
   },
   {
     id: 'jm-goal', target: null, finishLabel: 'Start',
@@ -104,10 +104,10 @@ export const MARKETING_STEPS: readonly DemoStep[] = [
     onEnter: pick(0), beats: [{ atMs: 1500, apply: pick(1) }, { atMs: 3000, apply: pick(2) }],
   },
   {
-    id: 'mk-title', target: 'mk-topic-title',
-    title: 'Topic and title.',
-    body: 'Choose a topic from the dropdown and write a title for each joke you sell. A good title helps it sell.',
-    onEnter: topicsAndTitles, typing: 'mkTitle',
+    id: 'mk-title', target: 'mk-title',
+    title: 'Give each joke a title.',
+    body: 'Write a title for each joke you sell. A good title helps it sell. The customer works out the topic from the joke itself.',
+    onEnter: giveTitles, typing: 'mkTitle',
   },
   {
     id: 'mk-note', target: 'mk-note', durationMs: 7000,

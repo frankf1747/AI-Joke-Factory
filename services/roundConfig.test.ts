@@ -84,7 +84,7 @@ describe('buildApplyUpdates (what Apply sends)', () => {
   it('sends the market settings that changed, held to the server ranges', () => {
     const fees = { ...feeValuesOf(config), buyThreshold: 7, jitter: 0.5, startingBalance: 25, customersPerMinutePerTeam: 3 };
     expect(buildApplyUpdates({ local: local({ fees }), config, ...all }))
-      .toEqual({ buyThreshold: 6, jitter: 0.5, startingBalance: 25, customersPerMinutePerTeam: 3 });
+      .toEqual({ buyThreshold: 5, jitter: 0.5, startingBalance: 25, customersPerMinutePerTeam: 3 });
   });
 
   it('never sends the market settings while they are locked', () => {

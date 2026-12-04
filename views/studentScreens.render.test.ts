@@ -516,10 +516,9 @@ describe('Choose stage', () => {
       }),
     }, createElement(DemoModeContext.Provider, { value: { ...EMPTY_DEMO_UI, ...ui } }, createElement(QualityControl))),
   );
-  /* Three of five picked; the first has a topic and a title, the others are missing one or both. */
+  /* Three of five picked; the first has a title, the others have none. */
   const THREE = {
     mkSelectedIds: [101, 102, 103],
-    mkTopics: { 101: 'Work', 102: 'Food' },
     mkTitles: { 101: 'The Self-Starter' },
   };
   const cards = (out: string) => out.split('data-pick="').slice(1);
@@ -533,11 +532,11 @@ describe('Choose stage', () => {
 
   it('says what is missing on a selected card and "To market" when it is complete', () => {
     const out = choose(THREE);
-    expect(out.match(/>Needs a topic and a title</g)).toHaveLength(2);
+    expect(out.match(/>Needs a title</g)).toHaveLength(2);
     expect(out.match(/>To market</g)).toHaveLength(1);
     expect(cards(out)[0]).toContain('>To market<');
-    expect(cards(out)[1]).toContain('>Needs a topic and a title<');
-    expect(cards(out)[2]).toContain('>Needs a topic and a title<');
+    expect(cards(out)[1]).toContain('>Needs a title<');
+    expect(cards(out)[2]).toContain('>Needs a title<');
   });
 
   it('labels the two unselected cards Discard', () => {
@@ -560,30 +559,24 @@ describe('Choose stage', () => {
 
   it('keeps the four tour targets on the screen', () => {
     const out = choose(THREE);
-    for (const t of ['mk-jokes', 'mk-topic-title', 'mk-note', 'mk-release', 'mk-desk']) {
+    for (const t of ['mk-jokes', 'mk-title', 'mk-note', 'mk-release', 'mk-desk']) {
       expect(out).toContain(`data-tour="${t}"`);
     }
   });
 
-  it('offers the 15 topics in a select, with a Topic placeholder, on selected cards only', () => {
+  it('asks for a market title on selected cards only, and never for a Topic', () => {
     const out = choose(THREE);
-    const selects = out.match(/<select[^>]*>.*?<\/select>/gs) ?? [];
-    expect(selects).toHaveLength(3);
-    const options = selects[0].match(/<option[^>]*>[^<]*<\/option>/g) ?? [];
-    expect(options).toHaveLength(16);
-    expect(options[0]).toContain('>Topic<');
-    expect(selects[0]).toContain('required');
-    for (const t of ['Work', 'Relationships', 'Family', 'Food', 'Technology', 'Animals', 'School', 'Money', 'Travel', 'Health', 'Sports', 'Politics', 'Everyday', 'Language', 'Other']) {
-      expect(selects[0]).toContain(`>${t}</option>`);
-    }
-    expect(cards(out)[3]).not.toContain('<select');
+    expect(out).not.toContain('<select');
+    expect(out).not.toContain('aria-label="Topic"');
+    expect(out.match(/aria-label="Market title"/g)).toHaveLength(3);
+    expect(cards(out)[3]).not.toContain('Market title');
   });
 
   it('shows the title counter, the header line and the note box', () => {
     const out = choose(THREE);
     expect(out).toContain('0/120');
     expect(out).toContain('16/120');
-    expect(out.replace(/<[^>]+>/g, '')).toContain('Choose what to sell. Every joke you sell needs a topic and a title. The rest are discarded.');
+    expect(out.replace(/<[^>]+>/g, '')).toContain('Choose what to sell. Every joke you sell needs a title. The rest are discarded.');
     expect(out).toContain('Back to splitting');
     expect(out).toContain('Note to your Joke Maker, sent with this batch');
     expect(out).toContain('0/500');
@@ -592,12 +585,12 @@ describe('Choose stage', () => {
   const releaseButton = (out: string) =>
     out.match(/<button[^>]*data-tour="mk-release"[^>]*>(?:(?!<\/button>).)*<\/button>/s)?.[0] ?? '';
 
-  it('keeps Release to market disabled until every selected joke has a topic and a title', () => {
+  it('keeps Release to market disabled until every selected joke has a title', () => {
     const incomplete = releaseButton(choose(THREE));
     expect(incomplete).toContain('Release to market');
     expect(incomplete).toMatch(/\sdisabled=""/);
     const ready = releaseButton(choose({
-      mkSelectedIds: [101], mkTopics: { 101: 'Work' }, mkTitles: { 101: 'The Self-Starter' },
+      mkSelectedIds: [101], mkTitles: { 101: 'The Self-Starter' },
     }));
     expect(ready).toContain('Release to market');
     expect(ready).not.toMatch(/\sdisabled=""/);

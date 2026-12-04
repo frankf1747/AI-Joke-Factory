@@ -3,12 +3,10 @@
    committed file is exactly what this builds.
 
    Each joke gets a hidden "quality" q = u^QUALITY_EXPONENT (u uniform), and on
-   each of the five matched criteria lands on PILOT_IDEAL's category with
+   each of the four matched criteria lands on PILOT_IDEAL's category with
    probability q, else on a uniformly drawn category. So most jokes sit away
    from the pilot's ideal and some sit close: about 1 in 6 clears the
-   customers' default bar of 4 of 6 (buildTraitCorpus.test.ts pins 12–22 %).
-   With only five criteria, uniform draws alone clear it about 11 % of the
-   time, so the share cannot be pushed much lower. Fit means
+   customers' default bar of 3.5 of 5 (buildTraitCorpus.test.ts pins 12–22 %). Fit means
    something only against PILOT_IDEAL (config/dimensions DEFAULT_IDEAL_PROFILE,
    the ideal the pilot starts both rounds with; the backend's llm.PilotIdeal).
 
@@ -21,7 +19,7 @@ import { TRAIT_CORPUS_VERSION, type TraitCorpus, type TraitJoke, type Traits } f
 
 export const TRAIT_CORPUS_SEED = 'trait-corpus-v2';
 export const TRAIT_CORPUS_SIZE = 1000;
-export const QUALITY_EXPONENT = 20;
+export const QUALITY_EXPONENT = 10;
 /** The ideal the corpus is aligned to: the pilot's ideal. */
 export const PILOT_IDEAL: Readonly<Record<IdealDimension, string>> = DEFAULT_IDEAL_PROFILE;
 

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { dimWithDirection, toFeedbackRows } from './feedback';
+import { dimWithDirection, severalJokesNote, toFeedbackRows } from './feedback';
 
 /* Captured live from GET /v1/rounds/{rid}/teams/{tid}/feedback. The backend
    deliberately sends no numbers, no categories and no ideal levels, because
@@ -12,7 +12,7 @@ const payload = {
     joke_title: 'The Other IDE',
     was_bought: false,
     good_dimensions: ['TOPIC'],
-    improve_dimensions: ['LENGTH', 'TIMELINESS'],
+    improve_dimensions: ['LENGTH', 'COMPLEXITY'],
   }],
 };
 
@@ -20,7 +20,7 @@ describe('toFeedbackRows', () => {
   it('maps dimension ids to their display labels', () => {
     const [row] = toFeedbackRows(payload as never);
     expect(row.good.map(d => d.label)).toEqual(['Topic']);
-    expect(row.improve.map(d => d.label)).toEqual(['Length', 'Timeliness']);
+    expect(row.improve.map(d => d.label)).toEqual(['Length', 'Complexity']);
   });
 
   it('carries no numeric score anywhere', () => {
@@ -69,8 +69,8 @@ describe('direction hints on missed dimensions', () => {
     jokes: [{
       joke_id: 2, joke_title: 'Long One', was_bought: false,
       good_dimensions: ['TOPIC'],
-      improve_dimensions: ['LENGTH', 'TOPIC', 'TIMELINESS', 'WORDPLAY'],
-      improve_hints: { LENGTH: 'LOWER', TIMELINESS: 'HIGHER', TOPIC: 'LOWER', WORDPLAY: 'SIDEWAYS' },
+      improve_dimensions: ['LENGTH', 'TOPIC', 'COMPLEXITY', 'WORDPLAY'],
+      improve_hints: { LENGTH: 'LOWER', COMPLEXITY: 'HIGHER', TOPIC: 'LOWER', WORDPLAY: 'SIDEWAYS' },
     }],
   } as unknown as Parameters<typeof toFeedbackRows>[0];
 
@@ -79,14 +79,34 @@ describe('direction hints on missed dimensions', () => {
     expect(row.improve.map(d => [d.id, d.direction])).toEqual([
       ['LENGTH', 'shorter'],
       ['TOPIC', undefined], // not an ordered scale: no word even if a hint arrives
-      ['TIMELINESS', 'more timeless'],
+      ['COMPLEXITY', 'more complex'],
       ['WORDPLAY', undefined], // unknown hint value is ignored
     ]);
-    expect(row.improve.map(dimWithDirection)).toEqual(['Length: shorter', 'Topic', 'Timeliness: more timeless', 'Wordplay']);
+    expect(row.improve.map(dimWithDirection)).toEqual(['Length: shorter', 'Topic', 'Complexity: more complex', 'Wordplay']);
   });
 
   it('works with an older backend that sends no hints', () => {
     const [row] = toFeedbackRows(payload as Parameters<typeof toFeedbackRows>[0]);
     expect(row.improve.every(d => d.direction === undefined)).toBe(true);
+  });
+});
+
+describe('several jokes released as one', () => {
+  const several = {
+    jokes: [
+      { joke_id: 3, joke_title: 'Three in a Trenchcoat', was_bought: false, good_dimensions: ['TOPIC'], improve_dimensions: ['LENGTH', 'WORDPLAY'], joke_count: 3 },
+      { joke_id: 4, joke_title: 'Just One', was_bought: true, good_dimensions: ['TOPIC'], improve_dimensions: [], joke_count: 1 },
+    ],
+  } as unknown as Parameters<typeof toFeedbackRows>[0];
+
+  it('carries the count only when the customer counted more than one joke', () => {
+    const [three, one] = toFeedbackRows(several);
+    expect(three.joke_count).toBe(3);
+    expect(one.joke_count).toBeUndefined();
+    expect(toFeedbackRows(payload as never)[0].joke_count).toBeUndefined();
+  });
+
+  it('says why it never sells and what to do, without naming any category', () => {
+    expect(severalJokesNote(3)).toBe('This is 3 jokes released as one, so no customer will buy it. Cut them apart before you release.');
   });
 });

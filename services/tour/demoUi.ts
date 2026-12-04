@@ -19,8 +19,6 @@ export interface DemoUi {
   jmOpenBatchIds: string[];
   /** Marketing: joke ids picked to sell. */
   mkSelectedIds: number[];
-  /** Marketing: Topic per joke id. */
-  mkTopics: Record<number, string>;
   /** Marketing: market title per joke id. */
   mkTitles: Record<number, string>;
   /** Marketing: the "Note to your Joke Maker" box. */
@@ -38,7 +36,6 @@ export const EMPTY_DEMO_UI: DemoUi = {
   jmCertified: false,
   jmOpenBatchIds: [],
   mkSelectedIds: [],
-  mkTopics: {},
   mkTitles: {},
   mkNote: '',
   feesOpen: false,

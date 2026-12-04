@@ -17,18 +17,18 @@ const JOKES: FeedbackJoke[] = [
   joke({
     joke_id: 21, joke_title: 'The Self-Starter', was_bought: true, position: 1, soldCount: 6,
     text: 'I told my boss I needed a raise; he said be a self-starter, so I started napping.',
-    good: dims(['TOPIC']), improve: dims(['WORDPLAY', 'TIMELINESS']),
+    good: dims(['TOPIC']), improve: dims(['WORDPLAY', 'COMPLEXITY']),
   }),
   joke({
     joke_id: 22, joke_title: 'Pivot Table Therapy', was_bought: true, position: 2, soldCount: 1,
     text: 'My therapist said embrace your mistakes, so I hugged my pivot table.',
-    good: dims(['WORDPLAY']), improve: dims(['TIMELINESS', 'LENGTH']),
+    good: dims(['WORDPLAY']), improve: dims(['COMPLEXITY']),
   }),
   joke({
     joke_id: 24, joke_title: 'Could Have Been an Email', position: 4, soldCount: 0,
     releasedAt: Date.parse('2026-10-18T10:02:00Z'),
     text: 'Our standup is five people agreeing it could have been an email.',
-    good: dims(['TOPIC']), improve: dims(['TIMELINESS', 'TITLE_FIT']),
+    good: dims(['TOPIC']), improve: dims(['COMPLEXITY', 'TITLE_FIT']),
   }),
 ];
 
@@ -75,10 +75,10 @@ describe('FeedbackMatrix', () => {
     expect(out).toContain('Fix next');
     expect(out).toContain('Keep doing');
     expect(out.indexOf('Fix next')).toBeLessThan(out.indexOf('Keep doing'));
-    const timeliness = rowOf(out, 'Timeliness');
-    expect(timeliness).toContain('×3');
-    expect(count(timeliness, '✕')).toBe(3);
-    expect(count(timeliness, 'aria-label="missed"')).toBe(3);
+    const complexity = rowOf(out, 'Complexity');
+    expect(complexity).toContain('×3');
+    expect(count(complexity, '✕')).toBe(3);
+    expect(count(complexity, 'aria-label="missed"')).toBe(3);
     // Wordplay ties 1–1 and goes to Fix next: one ✕, one ✓, one not mentioned.
     const wordplay = rowOf(out, 'Wordplay');
     expect(wordplay).toContain('×1');
@@ -93,20 +93,26 @@ describe('FeedbackMatrix', () => {
   });
 
   it('lists the criteria no joke mentions', () => {
-    expect(render()).toContain('No word yet: Complexity.');
+    expect(render()).toContain('No word yet: Length.');
   });
 
   it('gives a joke with no customer read an all-"·" column that leaves No word yet alone', () => {
     const unread = joke({ joke_id: 25, joke_title: 'Fresh Off the Line', position: 5, text: 'Still warm.' });
     const out = render([...JOKES, unread]);
     expect(out).toContain('Your latest 4 released jokes');
-    expect(out).toContain('No word yet: Complexity.');
-    const timeliness = rowOf(out, 'Timeliness');
-    expect(count(timeliness, '<td')).toBe(4); // the label is a <th scope="row">, then one cell per joke
+    expect(out).toContain('No word yet: Length.');
+    const complexity = rowOf(out, 'Complexity');
+    expect(count(complexity, '<td')).toBe(4); // the label is a <th scope="row">, then one cell per joke
     // Each row's last cell is the unread joke's, and it is never marked.
-    for (const label of ['Timeliness', 'Topic', 'Length', 'Title Fit']) {
+    for (const label of ['Complexity', 'Topic', 'Wordplay', 'Title Fit']) {
       expect(rowOf(out, label)).toMatch(/aria-label="not mentioned"[^>]*>·<\/td><\/tr>$/);
     }
+  });
+
+  it('flags a release of several jokes in one in the key', () => {
+    const out = render([{ ...JOKES[2], joke_count: 3 }, JOKES[0]]);
+    expect(out).toContain('This is 3 jokes released as one, so no customer will buy it.');
+    expect(render()).not.toContain('released as one');
   });
 
   it('keys each joke: title, batch and release time, sales, and its text behind a disclosure', () => {
@@ -131,7 +137,7 @@ describe('FeedbackMatrix', () => {
 
   it('closes on the reading note and keeps to the copy rules', () => {
     const out = render();
-    expect(out).toContain('Customers say what landed and what missed, never by how much. Each joke shows 3 of the 6 criteria.');
+    expect(out).toContain('Customers say what landed and what missed, never by how much. Each joke shows 3 of the 5 criteria.');
     expect(out).not.toContain('—');
     expect(out).not.toContain('!');
   });

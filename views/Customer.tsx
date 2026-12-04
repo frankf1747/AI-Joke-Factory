@@ -264,8 +264,7 @@ const Customer: React.FC = () => {
               Each joke is classified on <b>{DIMENSIONS.length} dimensions</b> and compared to the instructor's
               hidden ideal. Add up all {steps[0].score.maxFit} fits → <b>true fit</b>, from 0 to {steps[0].score.maxFit}.
               <span className="block mt-1 text-gray-400">
-                Every dimension counts, Structure included — it matches one of six shapes plus a catch-all when
-                none of them fit, exactly like any other categorical dimension.
+                Every dimension counts. A joke can have two topics; it matches when the ideal topic is one of them.
               </span>
             </p>
           </Card>

@@ -7,8 +7,8 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-const TRAIT_CORPUS_SHA256 = 'a29288ee2c5975805212cc497f50af2227a3723119d4143b537e6bdd04d1f72f';
-const FIT_FIXTURES_SHA256 = '097ffdd436475ac5a88e9d599b7cd4cd6483844cf6be3b09e0d0a7b1389e2c18';
+const TRAIT_CORPUS_SHA256 = '5283167aa1305bc9b58ce84ebf591b836e28d3ce100cb1de4347e9fe1810c4a3';
+const FIT_FIXTURES_SHA256 = 'ba5dc14e0603bf792af2a47f9cb9bd0c9651ac227cb3659098110b2c9b1fa6f9';
 
 const here = (p: string) => new URL(p, import.meta.url);
 const sha256 = (u: URL) => createHash('sha256').update(readFileSync(u)).digest('hex');
