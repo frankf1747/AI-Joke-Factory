@@ -17,6 +17,7 @@ import { releaseCost, releaseOutcome } from './marketingRelease';
 import { StatTiles, moreTilesKey } from '../components/StatTiles';
 import { FeesAndWaits } from '../components/FeesAndWaits';
 import { Scoreboard } from '../components/Scoreboard';
+import { SaleCelebration } from '../components/SaleCelebration';
 import { foundABuyer, rankInputOf } from '../services/scoreboard';
 import { NextStepLive } from '../components/NextStep';
 import { BatchSplitter } from '../components/marketing/BatchSplitter';
@@ -518,6 +519,7 @@ const QualityControl: React.FC = () => {
         {/* RIGHT: stats + customer-feedback learning panel */}
         <div className="space-y-5">
           <div className="space-y-2">
+            <SaleCelebration round={config.round} totalSales={teamSummary?.total_sales} />
             <Scoreboard
               tourId="mk-stats"
               {...rankInputOf(teamSummary)}

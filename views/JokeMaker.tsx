@@ -10,6 +10,7 @@ import { ValueStream } from '../components/jokeMaker/ValueStream';
 import { JokesByStage } from '../components/jokeMaker/JokesByStage';
 import { StatTiles, moreTilesKey } from '../components/StatTiles';
 import { Scoreboard } from '../components/Scoreboard';
+import { SaleCelebration } from '../components/SaleCelebration';
 import { foundABuyer, rankInputOf } from '../services/scoreboard';
 import { NextStepLive } from '../components/NextStep';
 import { jokeMakerInputFrom, jokeMakerNextStep } from '../services/nextStep';
@@ -236,6 +237,7 @@ const JokeMaker: React.FC = () => {
         {/* RIGHT: stat tiles + Jokes by stage */}
         <div className="space-y-5">
           <div className="space-y-2">
+            <SaleCelebration round={config.round} totalSales={teamSummary?.total_sales} />
             <Scoreboard
               tourId="jm-stats"
               {...rankInputOf(teamSummary)}
