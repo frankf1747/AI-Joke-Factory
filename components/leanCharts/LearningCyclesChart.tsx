@@ -1,6 +1,7 @@
-/* Chart 4, "More cycles, more learning". Sell-through (share of released
-   jokes that sold, 0 to 100 %) against the minute of the round: one line per
-   round (Round 1 grey, Round 2 navy), labelled at its end.
+/* Chart 4, "% of released jokes sold, by minute sent". Sell-through (share of
+   released jokes that sold, 0 to 100 %) of the batches sent in each minute of
+   the round, across the class: one line per round (Round 1 grey, Round 2 navy),
+   labelled at its end.
    A batch sent too recently to judge (services/leanCharts.ts
    isTooRecentToJudge) is drawn hollow and left out of the line, so the end of
    the round does not read as learning collapsing.
@@ -34,8 +35,8 @@ export const LearningCyclesChart: React.FC<LearningCyclesChartProps> = ({
   const xTicks = minuteTicks(Math.max(0, ...model.series.flatMap(s => s.points.map(p => p.minute))));
   return (
     <Card
-      title="More cycles, more learning"
-      subtitle="Share of released jokes that sold, across the class."
+      title="% of released jokes sold, by minute sent"
+      subtitle="Batches sent in each minute, across the class."
       className={className}
     >
       {unavailable && <ChartNotice text={LEAN_CHARTS_UNAVAILABLE_TEXT} tone="warn" />}

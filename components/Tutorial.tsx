@@ -129,8 +129,8 @@ export function buildSteps(): Step[] {
     },
     {
       t: 'Start and watch',
-      b: 'Press Start Round 1 in the control bar above the tabs. Rounds do not end on their own: the bar says when customers stop arriving, and you press End Round 1 around then. The Live tab shows class totals, the leaderboard (Present puts it on the big screen), the four lean charts and the live market.',
-      v: () => <CostChip lines={[['Class totals', 'sales, profit, fees'], ['Leaderboard', 'sort or Present'], ['Lean charts', 'four, in a grid'], ['Live market', 'best sellers first']]} />,
+      b: 'Press Start Round 1 in the control bar above the tabs. Rounds do not end on their own: customers keep arriving until you press End Round 1. The Live tab shows class totals, the leaderboard (Present puts it on the big screen), the four lean charts and the live market.',
+      v: () => <CostChip lines={[['Class totals', 'sales, profit, costs'], ['Leaderboard', 'sort or Present'], ['Lean charts', 'four, in a grid'], ['Live market', 'best sellers first']]} />,
     },
     {
       t: 'Between rounds',

@@ -328,7 +328,7 @@ const Instructor: React.FC<{ initialTab?: ScreenTab }> = ({ initialTab }) => {
 
         {/* Only the open tab is mounted. Every poll and all screen state live above
             (context, useLeanCharts, the state here), so switching tabs neither stops
-            nor repeats a fetch; only an opened team in Jokes standing still closes. */}
+            nor repeats a fetch; only an opened team in Work-in-process inventory closes. */}
         <div role="tabpanel" id="instructor-tabpanel" aria-labelledby={tab ? `instructor-tab-${tab}` : undefined} className="space-y-8">
           {tab == null && (
             <p className="py-6 text-center text-sm" style={{ color: 'var(--ink-3)' }}>Waiting for the round status.</p>

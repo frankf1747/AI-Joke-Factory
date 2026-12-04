@@ -5,8 +5,6 @@ import { LeanChartsPanel } from './LeanChartsPanel';
 import { EMPTY_LEAN_CHARTS_STATE } from '../../services/useLeanCharts';
 import { leanChartsFixture } from '../../services/leanCharts.testdata';
 
-const R1_NOTE = 'Round 1 batches are all 5 jokes. Round 2 lets teams pick 1 to 10.';
-
 const render = (over: { lean?: boolean; round?: 1 | 2; withR2?: boolean } = {}) =>
   renderToStaticMarkup(createElement(LeanChartsPanel, {
     lean: over.lean ?? true,
@@ -19,13 +17,19 @@ const render = (over: { lean?: boolean; round?: 1 | 2; withR2?: boolean } = {}) 
 describe('LeanChartsPanel', () => {
   it('renders the four cards in order', () => {
     const out = render();
-    const titles = ['Where the money leaked', 'Jokes standing still', 'Smaller batches, faster feedback', 'More cycles, more learning'];
+    const titles = [
+      '% of jokes released but never sold', 'Work-in-process inventory',
+      'Jokes discarded by Marketing over time', '% of released jokes sold, by minute sent',
+    ];
     const at = titles.map(t => out.indexOf(t));
     expect(at.every(i => i >= 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
+    for (const gone of ['Where the money leaked', 'Jokes standing still', 'Smaller batches, faster feedback', 'More cycles, more learning']) {
+      expect(out).not.toContain(gone);
+    }
   });
 
-  it('shows jokes standing still as one row per team, with no team dropdown', () => {
+  it('shows the work-in-process inventory as one row per team, with no team dropdown', () => {
     const out = render();
     expect(out).toContain('Right now');
     expect(out).toContain('Over the round');
@@ -43,12 +47,7 @@ describe('LeanChartsPanel', () => {
   it('shows only a notice in a Classic round', () => {
     const out = render({ lean: false });
     expect(out).toContain('Lean charts appear in Lean rounds.');
-    expect(out).not.toContain('Jokes standing still');
-    expect(out).not.toContain('Where the money leaked');
-  });
-
-  it('notes the Round 1 batch size on the batches chart until Round 2 data exists', () => {
-    expect(render()).toContain(R1_NOTE);
-    expect(render({ round: 2, withR2: true })).not.toContain(R1_NOTE);
+    expect(out).not.toContain('Work-in-process inventory');
+    expect(out).not.toContain('% of jokes released but never sold');
   });
 });

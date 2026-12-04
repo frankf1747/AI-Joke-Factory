@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   LEAN_CHART_COLORS, NO_BATCHES_TEXT, NO_RELEASES_TEXT,
-  batchScatter, batchSellThrough, classSellThrough, cyclesForInstructor,
-  hasWaste, integerTicks, isNotLeanRound,
+  batchSellThrough, classNeverSoldShare, classSellThrough, cyclesForInstructor,
+  discardsForInstructor, discardsSeries, isNotLeanRound,
   isTooRecentToJudge, leanChartsPanel, leanJudgeTiming, leanRoundFlags, minuteTicks,
-  resolveLeanChartsRound, wasteBars,
+  neverSoldRows, resolveLeanChartsRound,
 } from './leanCharts';
 import { leanChartsFixture } from './leanCharts.testdata';
 import type { LeanChartsResponse } from '../types/api';
@@ -44,61 +44,41 @@ describe('leanRoundFlags', () => {
   });
 });
 
-describe('wasteBars (chart 1)', () => {
-  it('sorts by total waste, most first, and keeps teams with no waste', () => {
-    const rows = wasteBars(res, { '1': 'Punchliners' });
-    expect(rows.map(r => r.teamId)).toEqual([2, 1, 3]);
-    expect(rows[1]).toEqual({ teamId: 1, team: 'Punchliners', setup: 4, waiting: 1, shelf: 2, neverSold: 0.5, discarded: 0.02, total: 7.52 });
-    expect(rows[2].total).toBe(0);
-    expect(hasWaste(rows)).toBe(true);
+describe('neverSoldRows (chart 1)', () => {
+  it('gives each team its released jokes that never sold, highest share first', () => {
+    // Team 1: 4 released, 2 sold; Team 2: 5 released, all sold; Team 3: nothing released.
+    const rows = neverSoldRows(res, { '1': 'Punchliners' });
+    expect(rows.map(r => r.teamId)).toEqual([1, 2, 3]);
+    expect(rows[0]).toEqual({ teamId: 1, team: 'Punchliners', released: 4, neverSold: 2, share: 0.5 });
+    expect(rows[1]).toMatchObject({ released: 5, neverSold: 0, share: 0 });
+    expect(rows[2]).toMatchObject({ released: 0, neverSold: 0, share: null });
   });
-  it('is empty without data, and an all-zero class has no waste to draw', () => {
-    expect(wasteBars(null)).toEqual([]);
-    expect(hasWaste(wasteBars(leanChartsFixture({ teams: [res.teams[2]] })))).toBe(false);
-  });
-});
-
-describe('batchScatter (chart 3)', () => {
-  it('puts unsold batches in the band above the axis, hollow', () => {
-    const s = batchScatter({ 1: res, 2: null });
-    expect(s.r1).toHaveLength(3);
-    expect(s.r2).toHaveLength(0);
-    expect(s.yMax).toBe(2); // 95 s = 1.58 min, rounded up
-    expect(s.yTicks).toEqual([0, 1, 2]);
-    const unsold = s.r1.find(p => p.noSale)!;
-    expect(unsold.teamId).toBe(1);
-    expect(unsold.minutes).toBeNull();
-    expect(unsold.y).toBeGreaterThan(s.bandFrom);
-    expect(unsold.y).toBeLessThan(s.bandTo);
-    expect(s.bandFrom).toBeGreaterThan(s.yMax);
-  });
-  it('jitters points with the same batch size apart, and leaves a lone one centred', () => {
-    const s = batchScatter({ 1: res, 2: null });
-    const fives = s.r1.filter(p => p.jokes === 5).sort((a, b) => a.x - b.x);
-    expect(fives.map(p => p.teamId)).toEqual([1, 2]);
-    expect(fives[0].x).toBeCloseTo(4.7);
-    expect(fives[1].x).toBeCloseTo(5.3);
-    expect(s.r1.find(p => p.jokes === 3)!.x).toBe(3);
-    expect(fives[0].y).toBeCloseTo(95 / 60);
-    expect(s.xMax).toBe(5);
-  });
-  it('overlays Round 2', () => {
-    const both = batchScatter({ 1: res, 2: leanChartsFixture({ round_id: 8 }) }, { '1': 'Punchliners' });
-    expect(both.r2).toHaveLength(3);
-    expect(both.r2.every(p => p.round === 2)).toBe(true);
-    expect(both.r1.find(p => p.teamId === 1)!.team).toBe('Punchliners');
-  });
-  it('is empty without data', () => {
-    const s = batchScatter({ 1: null, 2: null });
-    expect(s.r1.length + s.r2.length).toBe(0);
-    expect(s.yMax).toBe(1);
+  it('pools the class share over every released joke', () => {
+    expect(classNeverSoldShare(neverSoldRows(res))).toBeCloseTo(2 / 9);
+    expect(classNeverSoldShare(neverSoldRows(null))).toBeNull();
+    expect(neverSoldRows(null)).toEqual([]);
   });
 });
 
-describe('integerTicks', () => {
-  it('counts by one up to five, then by about a fifth', () => {
-    expect(integerTicks(2)).toEqual([0, 1, 2]);
-    expect(integerTicks(12)).toEqual([0, 3, 6, 9, 12]);
+describe('discards over time (chart 3)', () => {
+  it('steps the class total up at each decision with discards, and carries it to now', () => {
+    // Team 1 discards 1 at 40 s and 3 at 150 s; the clock reads 180 s.
+    expect(discardsSeries(res)).toEqual([
+      { minute: 0, total: 0 }, { minute: 40 / 60, total: 1 }, { minute: 150 / 60, total: 4 }, { minute: 3, total: 4 },
+    ]);
+    expect(discardsSeries(null)).toEqual([]);
+  });
+  it('counts nothing for a batch still waiting for Marketing', () => {
+    const waiting = leanChartsFixture({
+      teams: [{ ...res.teams[0], batches: [{ ...res.teams[0].batches[0], processed_s: null }] }],
+    });
+    expect(discardsSeries(waiting).map(p => p.total)).toEqual([0, 0]);
+  });
+  it('draws one line per started round, and says when nothing was sent', () => {
+    const m = discardsForInstructor(res, leanChartsFixture({ started_at: null, teams: [] }));
+    expect(m.series.map(s => [s.name, s.color])).toEqual([['Round 1', LEAN_CHART_COLORS.round1]]);
+    expect(m.emptyText).toBeNull();
+    expect(discardsForInstructor(null, null).emptyText).toBe(NO_BATCHES_TEXT);
   });
 });
 
@@ -232,6 +212,15 @@ describe('too recent to judge (chart 4)', () => {
   });
   it('an old batch inside the window stays solid', () => {
     expect(batchSellThrough(team(800), { elapsed: 1200, sample: 60 })[0].pending).toBe(false);
+  });
+  it('with steady arrivals there is no window: only a batch sent in the last two samples is pending', () => {
+    const t = { elapsed: 1800, sample: 60, steady: true };
+    expect(isTooRecentToJudge(1000, t)).toBe(false);
+    expect(isTooRecentToJudge(1700, t)).toBe(true);
+    expect(leanJudgeTiming(res, true)).toEqual({ elapsed: 180, sample: 60, steady: true });
+    const full = { ...avg, sell_through: [0, 840, 900, 1200].map(t => ({ t, value: 0.5 })) };
+    expect(classSellThrough(full, t).map(p => p.minute * 60)).toEqual([0, 840, 900, 1200]);
+    expect(classSellThrough(full, { elapsed: 1800, sample: 60 }).map(p => p.minute * 60)).toEqual([0]);
   });
   it('without timing nothing is pending', () => {
     expect(batchSellThrough(team(100))[0].pending).toBe(false);
