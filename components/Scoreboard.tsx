@@ -1,10 +1,12 @@
 /* The Scoreboard card of both student screens (spec 4.3): rank by profit with
-   a movement tag, profit, jokes that found a buyer, and sales. Imports nothing
+   a movement tag, the team's balance (its starting balance plus profit; profit
+   on a backend that sends no balance), jokes that found a buyer, and sales. Imports nothing
    from the components barrel (it pulls in context). Values the round has not
    produced yet (no team summary) show "—". */
 import React, { useRef } from 'react';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import { ordinal } from '../services/format';
+import { fmtMoney } from '../services/leanMode';
 import { INITIAL_RANK_STATE, formatProfit, nextRankState, type RankMovement, type RankState } from '../services/scoreboard';
 
 const DASH = '—';
@@ -52,16 +54,20 @@ export const Scoreboard: React.FC<{
   /** The round number; a new round clears the previous rank. */
   round: number | null;
   profit: number | null | undefined;
+  /** Starting balance plus profit; when absent the card shows profit instead. */
+  balance?: number | null;
   totalSales: number | null;
   publishedJokes: number | null;
   /** Published jokes that ever sold (foundABuyer); null with no summary. */
   foundBuyer: number | null;
   /** data-tour id for the guided tour. */
   tourId: 'jm-stats' | 'mk-stats';
-}> = ({ rank, round, profit, totalSales, publishedJokes, foundBuyer, tourId }) => {
+}> = ({ rank, round, profit, balance, totalSales, publishedJokes, foundBuyer, tourId }) => {
   const movement = useRankMovement(rank, round);
   const place = rank == null ? null : ordinal(rank);
-  const loss = profit != null && profit < 0;
+  const hasBalance = typeof balance === 'number' && Number.isFinite(balance);
+  const money = hasBalance ? balance : profit;
+  const loss = money != null && money < 0;
   return (
     <section
       data-tour={tourId}
@@ -81,12 +87,12 @@ export const Scoreboard: React.FC<{
           </div>
         </div>
         <div className="text-right">
-          <div className={LABEL}>Profit</div>
+          <div className={LABEL}>{hasBalance ? 'Balance' : 'Profit'}</div>
           <div
             className="mt-1"
             style={{ fontFamily: "'IBM Plex Mono', ui-monospace, monospace", fontWeight: 500, fontSize: 26, color: loss ? 'var(--warn)' : 'var(--ink)' }}
           >
-            {formatProfit(profit)}
+            {hasBalance ? fmtMoney(balance) : formatProfit(profit)}
           </div>
         </div>
       </div>

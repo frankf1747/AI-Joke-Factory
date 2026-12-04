@@ -35,12 +35,13 @@ describe('Round 1 vs Round 2 fees', () => {
     expect(rows[0].r1?.fees).toBe(6);
   });
 
-  it('groups the columns under Profit, Never sold, Fees and Sent to released', () => {
+  it('groups the columns under Profit, Never sold and Costs', () => {
     const out = render(
       stats(team(3, 1, { shipping_cost: 8, storage_cost: 1.5, hosting_cost: 0.25 })),
       stats(team(3, 4, { shipping_cost: 5, storage_cost: 0.5, hosting_cost: 0.1 })),
     );
-    for (const head of ['Profit', 'Never sold', 'Fees', 'Sent to released', 'Change']) expect(out).toContain(head);
+    for (const head of ['Profit', 'Never sold', 'Costs', 'Change']) expect(out).toContain(head);
+    expect(out).not.toContain('Sent to released');
     expect(out).toContain('$9.75');
     expect(out).toContain('$5.60');
     expect(out).not.toContain('setup+carry');
@@ -60,7 +61,7 @@ describe('Round 1 vs Round 2 table', () => {
     const out = render(stats(team(1, 90), team(2, 1)), stats(team(2, 5)));
     const rows = bodyRows(out);
     expect(rows.map(r => r[0])).toEqual(['Team 2', 'Team 1']);
-    expect(rows[1].slice(2)).toEqual(['–', '–', '0', '–', '$0.00', '–', '1:00', '–']);
+    expect(rows[1].slice(2)).toEqual(['–', '–', '0', '–', '$0.00', '–']);
   });
 
   it('shows a gain as "+$10.99" in green and a loss in warn', () => {
@@ -78,7 +79,7 @@ describe('Round 1 vs Round 2 table', () => {
 
   it('shows "–" in a Classic round\'s lean columns', () => {
     const out = render(stats(team(1, 4, null)), stats(team(1, 6, { shipping_cost: 2, avg_submit_to_publish_s: 72 })));
-    expect(bodyRows(out)[0]).toEqual(['Team 1', '$4.00', '$6.00', '+$2.00', '–', '0', '–', '$2.00', '–', '1:12']);
+    expect(bodyRows(out)[0]).toEqual(['Team 1', '$4.00', '$6.00', '+$2.00', '–', '0', '–', '$2.00']);
   });
 
   it('says it is available once Round 2 has started, before then', () => {

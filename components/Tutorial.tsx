@@ -139,8 +139,8 @@ export function buildSteps(): Step[] {
     },
     {
       t: 'Debrief',
-      b: 'When both rounds have ended, press Open debrief. The Debrief tab puts Round 1 next to Round 2 for every team: profit and its change, jokes never sold, fees, and the time from sent to released. Ask the teams what changed.',
-      v: () => <CostChip lines={[['Profit', 'Round 1, Round 2, change'], ['Never sold', 'Round 1, Round 2'], ['Fees', 'Round 1, Round 2'], ['Sent to released', 'Round 1, Round 2']]} />,
+      b: 'When both rounds have ended, press Open debrief. The Debrief tab puts Round 1 next to Round 2 for every team: profit and its change, jokes never sold, and costs. Ask the teams what changed.',
+      v: () => <CostChip lines={[['Profit', 'Round 1, Round 2, change'], ['Never sold', 'Round 1, Round 2'], ['Costs', 'Round 1, Round 2']]} />,
     },
   ];
 }

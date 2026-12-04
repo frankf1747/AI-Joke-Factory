@@ -11,16 +11,18 @@ export interface BoardRow {
   /** The backend's DENSE_RANK by profit; the row position when it sends none. */
   rank: number;
   profit: number;
+  /** Starting balance plus profit; null when the backend sends no balance. */
+  balance: number | null;
   sales: number;
   released: number;
   discarded: number;
   /** Lean figures; null when the backend sent the row without `lean` (shown as "–"). */
   neverSold: number | null;
-  /** Every fee by kind: listing and discard at the round's prices, the rest from the Lean stats. */
+  /** Every cost by kind: release and discard at the round's prices, the rest from the Lean stats. */
   fees: TeamFees;
-  /** All the team's fees (listing + hosting by default); null without lean figures. */
+  /** All the team's costs (the release cost by default); null without lean figures. */
   feesTotal: number | null;
-  /** Average seconds; null before the team has one. */
+  /** Average seconds; null before the team has one. Kept for saved runs, not shown on the board. */
   sentToReleased: number | null;
   toFirstSale: number | null;
 }
@@ -45,6 +47,7 @@ export function boardRows(
       team: teamNames[teamId] || r.team.name || `Team ${teamId}`,
       rank: num(r.rank) > 0 ? num(r.rank) : i + 1,
       profit: num(r.profit),
+      balance: r.balance != null && Number.isFinite(Number(r.balance)) ? Number(r.balance) : null,
       sales: num(r.total_sales),
       released: num(r.published_jokes),
       discarded: num(r.discarded_jokes),
@@ -58,25 +61,23 @@ export function boardRows(
 }
 
 export type BoardSortKey =
-  | 'rank' | 'team' | 'profit' | 'sales' | 'released' | 'discarded'
-  | 'neverSold' | 'fees' | 'sentToReleased' | 'toFirstSale';
+  | 'rank' | 'team' | 'balance' | 'profit' | 'sales' | 'released' | 'discarded' | 'neverSold' | 'fees';
 
 export interface BoardColumn { key: BoardSortKey; label: string; align: 'left' | 'right'; leanOnly: boolean }
 
 const COLUMNS: ReadonlyArray<BoardColumn> = [
   { key: 'rank', label: '#', align: 'left', leanOnly: false },
   { key: 'team', label: 'Team', align: 'left', leanOnly: false },
+  { key: 'balance', label: 'Balance', align: 'right', leanOnly: false },
   { key: 'profit', label: 'Profit', align: 'right', leanOnly: false },
   { key: 'sales', label: 'Sales', align: 'right', leanOnly: false },
   { key: 'released', label: 'Released', align: 'right', leanOnly: false },
   { key: 'discarded', label: 'Discarded', align: 'right', leanOnly: false },
   { key: 'neverSold', label: 'Never sold', align: 'right', leanOnly: true },
-  { key: 'fees', label: 'Fees', align: 'right', leanOnly: true },
-  { key: 'sentToReleased', label: 'Sent to released', align: 'right', leanOnly: true },
-  { key: 'toFirstSale', label: 'To first sale', align: 'right', leanOnly: true },
+  { key: 'fees', label: 'Costs', align: 'right', leanOnly: true },
 ];
 
-/** The columns in order; a Classic round has no fees, never-sold count or waits. */
+/** The columns in order; a Classic round has no costs or never-sold count. */
 export function boardColumns(lean: boolean): BoardColumn[] {
   return COLUMNS.filter(c => lean || !c.leanOnly);
 }
@@ -86,7 +87,7 @@ export interface BoardSort { key: BoardSortKey; dir: 'asc' | 'desc' }
 export const DEFAULT_BOARD_SORT: BoardSort = { key: 'profit', dir: 'desc' };
 
 /** Lower is better for these, so their first click sorts ascending. */
-const ASC_FIRST: ReadonlySet<BoardSortKey> = new Set(['rank', 'team', 'discarded', 'neverSold', 'fees', 'sentToReleased', 'toFirstSale']);
+const ASC_FIRST: ReadonlySet<BoardSortKey> = new Set(['rank', 'team', 'discarded', 'neverSold', 'fees']);
 
 /** A click on a column header: the same column flips, another starts at its natural direction. */
 export function nextBoardSort(current: BoardSort, key: BoardSortKey): BoardSort {

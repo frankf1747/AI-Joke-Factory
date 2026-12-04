@@ -240,6 +240,7 @@ const JokeMaker: React.FC = () => {
               tourId="jm-stats"
               {...rankInputOf(teamSummary)}
               profit={teamSummary?.profit}
+              balance={teamSummary?.balance}
               totalSales={teamSummary ? teamSummary.total_sales : null}
               publishedJokes={teamSummary ? teamSummary.published_jokes : null}
               foundBuyer={teamSummary ? foundABuyer(myBatches) : null}

@@ -123,6 +123,16 @@ describe('rankInputOf and the round change', () => {
 });
 
 describe('Scoreboard', () => {
+  it('shows the balance (starting balance plus profit) when the backend sends one', () => {
+    const out = board({ balance: 24.5 });
+    expect(out).toContain('>Balance<');
+    expect(out).toContain('$24.50');
+    expect(out).not.toContain('>Profit<');
+  });
+  it('shows profit when the backend sends no balance', () => {
+    expect(board()).toContain('>Profit<');
+    expect(board({ balance: null })).toContain('>Profit<');
+  });
   it('rank 1: the ordinal with its suffix, and In the lead', () => {
     const out = board({ rank: 1 });
     expect(out).toContain('>1<');

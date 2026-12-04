@@ -284,6 +284,8 @@ export interface ApiTeamSummaryResponse {
   points: number;
   total_sales: number;
   profit?: number;
+  /** starting_balance + profit. Absent on a backend that predates it. */
+  balance?: number;
   batches_created: number;
   batches_processed: number;
   published_jokes: number;
@@ -293,7 +295,7 @@ export interface ApiTeamSummaryResponse {
   discarded_jokes?: number;
   jokes_created?: number;
   jokes_published?: number;
-  /** Lean rounds only: the team's fees so far (read through services/leanMode.ts leanFeesOf). */
+  /** Lean rounds only: the team's costs so far (read through services/leanMode.ts leanFeesOf). */
   lean?: LeanTeamStats;
 }
 
@@ -446,6 +448,8 @@ export interface ApiInstructorStatsResponse {
     discarded_jokes: number;
     batches_processed: number;
     profit: number;
+    /** starting_balance + profit. Absent on a backend that predates it. */
+    balance?: number;
     total_jokes: number;
     published_jokes: number;
     /** Lean market mode only (newer backends): present on LEAN rounds. */

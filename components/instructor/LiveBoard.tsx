@@ -6,7 +6,6 @@ import { Minimize2 } from 'lucide-react';
 import type { ClassTotals } from '../../services/classTotals';
 import { boardColumns, sortBoard, type BoardRanks, type BoardRow, type BoardSort, type BoardSortKey } from '../../services/liveBoard';
 import { fmtMoney } from '../../services/leanMode';
-import { fmtMinSec } from '../../services/format';
 import { formatProfit } from '../../services/scoreboard';
 import { ALL_FEES_SHOWN, FEE_KINDS, feeNames, type FeeKind, type ShownFees } from '../../services/shownFees';
 
@@ -152,6 +151,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({ rows, lean, 
                   {r.team}
                   {!big && rank?.move && <MoveTag kind={rank.move.kind} by={rank.move.by} />}
                 </td>
+                <td className={`${pad} text-right font-mono`} style={td}>{r.balance != null ? fmtMoney(r.balance) : '–'}</td>
                 <td
                   className={`${pad} text-right font-mono font-semibold ${big ? 'text-2xl' : 'text-base'}`}
                   style={{ ...td, color: r.profit < 0 ? 'var(--warn)' : 'var(--ink)' }}
@@ -172,8 +172,6 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({ rows, lean, 
                         </>
                       ) : '–'}
                     </td>
-                    <td className={`${pad} text-right font-mono`} style={td}>{r.sentToReleased != null ? fmtMinSec(r.sentToReleased) : '–'}</td>
-                    <td className={`${pad} text-right font-mono`} style={td}>{r.toFirstSale != null ? fmtMinSec(r.toFirstSale) : '–'}</td>
                   </>
                 )}
               </tr>

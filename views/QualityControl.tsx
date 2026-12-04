@@ -522,6 +522,7 @@ const QualityControl: React.FC = () => {
               tourId="mk-stats"
               {...rankInputOf(teamSummary)}
               profit={teamSummary?.profit}
+              balance={teamSummary?.balance}
               totalSales={teamSummary ? teamSummary.total_sales : null}
               publishedJokes={teamSummary ? teamSummary.published_jokes : null}
               foundBuyer={teamSummary ? foundABuyer(batches.filter(b => b.team === user?.team)) : null}
