@@ -2,7 +2,7 @@
    (services/desk.test.ts). Consumed by views/QualityControl.tsx. */
 import type { Batch } from '../types';
 import { marketingNoteOf } from '../components/MarketingNote';
-import { isProcessed, jokeState } from './jokeState';
+import { isProcessed, isOnMarket, jokeState } from './jokeState';
 
 /** Batches waiting behind the one on the desk, or null while queue/count is unknown.
     queue_size counts every SUBMITTED batch of the team, the desk batch included. */
@@ -79,7 +79,7 @@ export function latestRelease(batches: Batch[]): LatestRelease | null {
   const states = best.jokes.map(j => jokeState(j, best as Batch));
   return {
     batchId: best.batch_id,
-    published: states.filter(st => st === 'selling' || st === 'lost-buyers' || st === 'no-buyer').length,
+    published: states.filter(isOnMarket).length,
     discarded: states.filter(st => st === 'not-released').length,
     noteSent: marketingNoteOf(best) !== null,
   };

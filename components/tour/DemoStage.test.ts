@@ -87,7 +87,7 @@ describe('the demo plays on the real screen', () => {
     expect(note).toContain(DEMO_NOTE);
     expect(note).toContain('Team Demo');
     // The opened batch shows a card per joke with its state detail.
-    for (const part of ['1 buyer', 'Sold before, swapped out', 'No buyer yet, on market 20 s', 'Not released by Marketing', 'To-Do Overload']) {
+    for (const part of ['1 buyer', 'Sold before', 'No buyer yet, on market 20 s', 'Not released by Marketing', 'To-Do Overload']) {
       expect(note).toContain(part);
     }
   });

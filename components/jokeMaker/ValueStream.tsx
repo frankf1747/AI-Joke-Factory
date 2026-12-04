@@ -16,15 +16,10 @@ const NOTE_SHADOW = '0 1px 2px rgba(20,32,43,.05), 0 10px 24px -14px rgba(20,32,
 
 /** Row square, joke card fill and top-right text colour per state. */
 const LOOK: Record<JokeState, { square: React.CSSProperties; card: React.CSSProperties; detail: React.CSSProperties }> = {
-  'selling': {
+  'sold': {
     square: { background: 'var(--selling)' },
     card: { background: 'var(--selling-bg)' },
     detail: { color: 'var(--selling)' },
-  },
-  'lost-buyers': {
-    square: { background: 'var(--selling)', opacity: 0.5 },
-    card: { background: 'rgba(234,242,236,.5)' },
-    detail: { color: 'var(--selling)', opacity: 0.75 },
   },
   'no-buyer': {
     square: { background: 'var(--waiting-dot)' },

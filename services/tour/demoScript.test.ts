@@ -102,12 +102,12 @@ describe('joke states in the demo (publish_status, published_at, first_sold_at)'
   const sentBatch = (s: DemoState) => s.game.batches.find(b => b.batch_id === SENT_BATCH_ID)!;
   const statesOf = (s: DemoState) => sentBatch(s).jokes.map(j => jokeState(j, sentBatch(s)));
 
-  it('the opened batch shows every state: selling, lost its buyers, no buyer yet and not released', () => {
+  it('the opened batch shows every state: sold, no buyer yet and not released', () => {
     const s = at(o, 'jm-note');
-    expect(statesOf(s)).toEqual(['selling', 'not-released', 'lost-buyers', 'not-released', 'no-buyer'] satisfies JokeState[]);
+    expect(statesOf(s)).toEqual(['sold', 'not-released', 'sold', 'not-released', 'no-buyer'] satisfies JokeState[]);
     const details = sentBatch(s).jokes.map(j => jokeDetail(j, s.ui.clockMs, sentBatch(s)));
     expect(details).toEqual([
-      '1 buyer', 'Not released by Marketing', 'Sold before, swapped out', 'Not released by Marketing', 'No buyer yet, on market 20 s',
+      '1 buyer', 'Not released by Marketing', 'Sold before', 'Not released by Marketing', 'No buyer yet, on market 20 s',
     ]);
   });
 
@@ -130,7 +130,7 @@ describe('joke states in the demo (publish_status, published_at, first_sold_at)'
   it('the earlier batch is published with 4 of its 5 jokes sold, one still without a buyer', () => {
     const earlier = initialDemoState(o).game.batches[0];
     expect(earlier.jokes.every(j => j.publish_status === 'PUBLISHED' && j.joke_title && j.published_at)).toBe(true);
-    expect(earlier.jokes.map(j => jokeState(j, earlier))).toEqual(['no-buyer', 'selling', 'selling', 'selling', 'selling']);
+    expect(earlier.jokes.map(j => jokeState(j, earlier))).toEqual(['no-buyer', 'sold', 'sold', 'sold', 'sold']);
     expect(foundABuyer([earlier])).toBe(4);
   });
 

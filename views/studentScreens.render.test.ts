@@ -171,7 +171,7 @@ describe('Jokes by stage', () => {
   const b = (id: number, status: Batch['status'], jokes: Batch['jokes']): Batch => ({
     batch_id: id, round_id: 1, team_id: 1, status, jokes, id: String(id), team: '1', round: 1,
   });
-  // Selling 2, lost its buyers 1, no buyer yet 2, not released 1; one batch still with Marketing.
+  // Sold 3 (one swapped out since), no buyer yet 2, not released 1; one batch still with Marketing.
   const fixture = [
     b(1, 'PROCESSED', [
       j(1, { sold_count: 2 }), j(2, { first_sold_at: '2026-10-18T10:00:00Z' }), j(3, { publish_status: 'DISCARDED', is_published: false }),
@@ -195,14 +195,13 @@ describe('Jokes by stage', () => {
     expect(out).toContain('With Marketing');
     expect(row(out, 'With Marketing')).toBe('1 batch');
     expect(out).toContain('On the market');
-    expect(row(out, 'Selling')).toBe('2');
-    expect(row(out, 'Lost its buyers')).toBe('1');
+    expect(row(out, 'Sold')).toBe('3');
+    expect(out).not.toContain('Lost its buyers');
     expect(row(out, 'No buyer yet')).toBe('2');
     expect(row(out, 'Not released')).toBe('1');
     const at = (t: string) => out.indexOf(t);
-    expect(at('With Marketing')).toBeLessThan(at('Selling'));
-    expect(at('Selling')).toBeLessThan(at('Lost its buyers'));
-    expect(at('Lost its buyers')).toBeLessThan(at('No buyer yet'));
+    expect(at('With Marketing')).toBeLessThan(at('Sold'));
+    expect(at('Sold')).toBeLessThan(at('No buyer yet'));
     expect(at('No buyer yet')).toBeLessThan(at('Not released'));
   });
 
@@ -215,7 +214,7 @@ describe('Jokes by stage', () => {
   it('draws one square per joke and caps them at 30 while the count stays honest', () => {
     const many = [b(9, 'PROCESSED', Array.from({ length: 45 }, (_, i) => j(100 + i, { sold_count: 1 })))];
     const out = card(many, 0);
-    expect(row(out, 'Selling')).toBe('45');
+    expect(row(out, 'Sold')).toBe('45');
     expect(out.match(/data-square/g)?.length).toBe(30);
     expect(card(fixture, 1).match(/data-square/g)?.length).toBe(6);
   });
