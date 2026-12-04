@@ -276,9 +276,9 @@ describe('saving settings to the rounds', () => {
 });
 
 describe('the market settings defaults', () => {
-  it('match the backend: 2 customers a minute per team, a $20 balance, threshold 4, no uncertainty', () => {
+  it('match the backend: 2 customers a minute per team, a $20 balance, threshold 3.5, no uncertainty', () => {
     expect(LEAN_DEFAULTS).toMatchObject({
-      customersPerTeam: 0, customersPerMinutePerTeam: 2, startingBalance: 20, buyThreshold: 4, jitter: 0, hostingFeePerJokeMinute: 0,
+      customersPerTeam: 0, customersPerMinutePerTeam: 2, startingBalance: 20, buyThreshold: 3.5, jitter: 0, hostingFeePerJokeMinute: 0,
     });
   });
 
@@ -290,8 +290,8 @@ describe('the market settings defaults', () => {
   });
 
   it('sends each one under its backend name', () => {
-    expect(leanConfigToBody({ customersPerMinutePerTeam: 0, startingBalance: 20, buyThreshold: 4, jitter: 0.5 }))
-      .toEqual({ customers_per_minute_per_team: 0, starting_balance: 20, buy_threshold: 4, jitter: 0.5 });
+    expect(leanConfigToBody({ customersPerMinutePerTeam: 0, startingBalance: 20, buyThreshold: 3.5, jitter: 0.5 }))
+      .toEqual({ customers_per_minute_per_team: 0, starting_balance: 20, buy_threshold: 3.5, jitter: 0.5 });
   });
 });
 

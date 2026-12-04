@@ -5,362 +5,302 @@
   "A01": {
    "TOPIC": "Technology",
    "COMPLEXITY": "Moderate",
-   "WORDPLAY": "Medium",
-   "TIMELINESS": "Timeless"
+   "WORDPLAY": "Medium"
   },
   "A02": {
    "TOPIC": "Health",
    "COMPLEXITY": "Simple",
-   "WORDPLAY": "None",
-   "TIMELINESS": "Timeless"
+   "WORDPLAY": "None"
   },
   "A03": {
    "TOPIC": "Everyday",
    "COMPLEXITY": "Simple",
-   "WORDPLAY": "Heavy",
-   "TIMELINESS": "Timeless"
+   "WORDPLAY": "Heavy"
   },
   "A04": {
    "TOPIC": "Animals",
    "COMPLEXITY": "Simple",
-   "WORDPLAY": "None",
-   "TIMELINESS": "Timeless"
+   "WORDPLAY": "None"
   },
   "A05": {
    "TOPIC": "Food",
    "COMPLEXITY": "Simple",
-   "WORDPLAY": "Medium",
-   "TIMELINESS": "Timeless"
+   "WORDPLAY": "Medium"
   },
   "A06": {
    "TOPIC": "Technology",
    "COMPLEXITY": "Simple",
-   "WORDPLAY": "Heavy",
-   "TIMELINESS": "Current events"
+   "WORDPLAY": "Heavy"
   },
   "A07": {
    "TOPIC": "Everyday",
    "COMPLEXITY": "Simple",
-   "WORDPLAY": "Heavy",
-   "TIMELINESS": "Timeless"
+   "WORDPLAY": "Heavy"
   },
   "A08": {
    "TOPIC": "Everyday",
    "COMPLEXITY": "Simple",
-   "WORDPLAY": "None",
-   "TIMELINESS": "Timeless"
+   "WORDPLAY": "None"
   },
   "A09": {
    "TOPIC": "Everyday",
    "COMPLEXITY": "Simple",
-   "WORDPLAY": "None",
-   "TIMELINESS": "Timeless"
+   "WORDPLAY": "None"
   },
   "A10": {
    "TOPIC": "Animals",
    "COMPLEXITY": "Simple",
-   "WORDPLAY": "None",
-   "TIMELINESS": "Timeless"
+   "WORDPLAY": "None"
   },
   "A11": {
    "TOPIC": "Everyday",
    "COMPLEXITY": "Simple",
-   "WORDPLAY": "None",
-   "TIMELINESS": "Timeless"
+   "WORDPLAY": "None"
   },
   "A12": {
    "TOPIC": "Health",
    "COMPLEXITY": "Simple",
-   "WORDPLAY": "Medium",
-   "TIMELINESS": "Timeless"
+   "WORDPLAY": "Medium"
   },
   "A13": {
    "TOPIC": "Work",
    "COMPLEXITY": "Simple",
-   "WORDPLAY": "None",
-   "TIMELINESS": "Timeless"
+   "WORDPLAY": "None"
   },
   "A14": {
    "TOPIC": "Work",
    "COMPLEXITY": "Simple",
-   "WORDPLAY": "None",
-   "TIMELINESS": "Moderate"
+   "WORDPLAY": "None"
   },
   "A15": {
    "TOPIC": "Money",
    "COMPLEXITY": "Simple",
-   "WORDPLAY": "None",
-   "TIMELINESS": "Timeless"
+   "WORDPLAY": "None"
   },
   "A16": {
    "TOPIC": "Health",
    "COMPLEXITY": "Moderate",
-   "WORDPLAY": "Medium",
-   "TIMELINESS": "Timeless"
+   "WORDPLAY": "Medium"
   },
   "A17": {
    "TOPIC": "Technology",
    "COMPLEXITY": "Simple",
-   "WORDPLAY": "None",
-   "TIMELINESS": "Timeless"
+   "WORDPLAY": "None"
   },
   "A18": {
    "TOPIC": "Travel",
    "COMPLEXITY": "Simple",
-   "WORDPLAY": "None",
-   "TIMELINESS": "Timeless"
+   "WORDPLAY": "None"
   },
   "A19": {
    "TOPIC": "Everyday",
    "COMPLEXITY": "Simple",
-   "WORDPLAY": "None",
-   "TIMELINESS": "Moderate"
+   "WORDPLAY": "None"
   },
   "A20": {
    "TOPIC": "Technology",
    "COMPLEXITY": "Simple",
-   "WORDPLAY": "None",
-   "TIMELINESS": "Moderate"
+   "WORDPLAY": "None"
   },
   "A21": {
    "TOPIC": "Work",
    "COMPLEXITY": "Simple",
-   "WORDPLAY": "None",
-   "TIMELINESS": "Timeless"
+   "WORDPLAY": "None"
   },
   "A22": {
    "TOPIC": "Technology",
    "COMPLEXITY": "Simple",
-   "WORDPLAY": "None",
-   "TIMELINESS": "Timeless"
+   "WORDPLAY": "None"
   },
   "A23": {
    "TOPIC": "Work",
    "COMPLEXITY": "Simple",
-   "WORDPLAY": "None",
-   "TIMELINESS": "Timeless"
+   "WORDPLAY": "None"
   },
   "A24": {
    "TOPIC": "Everyday",
    "COMPLEXITY": "Simple",
-   "WORDPLAY": "None",
-   "TIMELINESS": "Timeless"
+   "WORDPLAY": "None"
   },
   "A25": {
    "TOPIC": "Everyday",
    "COMPLEXITY": "Moderate",
-   "WORDPLAY": "None",
-   "TIMELINESS": "Timeless"
+   "WORDPLAY": "None"
   },
   "A26": {
    "TOPIC": "Travel",
    "COMPLEXITY": "Simple",
-   "WORDPLAY": "Medium",
-   "TIMELINESS": "Timeless"
+   "WORDPLAY": "Medium"
   },
   "A27": {
    "TOPIC": "Animals",
    "COMPLEXITY": "Simple",
-   "WORDPLAY": "None",
-   "TIMELINESS": "Timeless"
+   "WORDPLAY": "None"
   },
   "A28": {
    "TOPIC": "Everyday",
    "COMPLEXITY": "Simple",
-   "WORDPLAY": "Medium",
-   "TIMELINESS": "Timeless"
+   "WORDPLAY": "Medium"
   },
   "A29": {
    "TOPIC": "Work",
    "COMPLEXITY": "Simple",
-   "WORDPLAY": "None",
-   "TIMELINESS": "Timeless"
+   "WORDPLAY": "None"
   },
   "A30": {
    "TOPIC": "Everyday",
    "COMPLEXITY": "Simple",
-   "WORDPLAY": "None",
-   "TIMELINESS": "Timeless"
+   "WORDPLAY": "None"
   },
   "A31": {
    "TOPIC": "Family",
    "COMPLEXITY": "Simple",
-   "WORDPLAY": "Medium",
-   "TIMELINESS": "Timeless"
+   "WORDPLAY": "Medium"
   },
   "A32": {
    "TOPIC": "Technology",
    "COMPLEXITY": "Simple",
-   "WORDPLAY": "None",
-   "TIMELINESS": "Current events"
+   "WORDPLAY": "None"
   },
   "A33": {
    "TOPIC": "Food",
    "COMPLEXITY": "Simple",
-   "WORDPLAY": "None",
-   "TIMELINESS": "Timeless"
+   "WORDPLAY": "None"
   },
   "A34": {
    "TOPIC": "Health",
    "COMPLEXITY": "Simple",
-   "WORDPLAY": "None",
-   "TIMELINESS": "Timeless"
+   "WORDPLAY": "None"
   },
   "A35": {
    "TOPIC": "Work",
    "COMPLEXITY": "Simple",
-   "WORDPLAY": "None",
-   "TIMELINESS": "Timeless"
+   "WORDPLAY": "None"
   },
   "A36": {
    "TOPIC": "Language",
    "COMPLEXITY": "Simple",
-   "WORDPLAY": "Medium",
-   "TIMELINESS": "Timeless"
+   "WORDPLAY": "Medium"
   },
   "A37": {
    "TOPIC": "Language",
    "COMPLEXITY": "Simple",
-   "WORDPLAY": "Heavy",
-   "TIMELINESS": "Timeless"
+   "WORDPLAY": "Heavy"
   },
   "A38": {
    "TOPIC": "Technology",
    "COMPLEXITY": "Simple",
-   "WORDPLAY": "Heavy",
-   "TIMELINESS": "Timeless"
+   "WORDPLAY": "Heavy"
   },
   "A39": {
    "TOPIC": "Technology",
    "COMPLEXITY": "Simple",
-   "WORDPLAY": "Medium",
-   "TIMELINESS": "Timeless"
+   "WORDPLAY": "Medium"
   },
   "A40": {
    "TOPIC": "Everyday",
    "COMPLEXITY": "Simple",
-   "WORDPLAY": "Heavy",
-   "TIMELINESS": "Timeless"
+   "WORDPLAY": "Heavy"
   },
   "A41": {
    "TOPIC": "Animals",
    "COMPLEXITY": "Simple",
-   "WORDPLAY": "Heavy",
-   "TIMELINESS": "Timeless"
+   "WORDPLAY": "Heavy"
   },
   "A42": {
    "TOPIC": "Health",
    "COMPLEXITY": "Simple",
-   "WORDPLAY": "Medium",
-   "TIMELINESS": "Timeless"
+   "WORDPLAY": "Medium"
   },
   "A43": {
    "TOPIC": "Everyday",
    "COMPLEXITY": "Simple",
-   "WORDPLAY": "Medium",
-   "TIMELINESS": "Timeless"
+   "WORDPLAY": "Medium"
   },
   "A44": {
    "TOPIC": "Food",
    "COMPLEXITY": "Moderate",
-   "WORDPLAY": "None",
-   "TIMELINESS": "Timeless"
+   "WORDPLAY": "None"
   },
   "A45": {
    "TOPIC": "Food",
    "COMPLEXITY": "Simple",
-   "WORDPLAY": "Heavy",
-   "TIMELINESS": "Timeless"
+   "WORDPLAY": "Heavy"
   },
   "A46": {
    "TOPIC": "Work",
    "COMPLEXITY": "Simple",
-   "WORDPLAY": "None",
-   "TIMELINESS": "Timeless"
+   "WORDPLAY": "None"
   },
   "A47": {
    "TOPIC": "Family",
    "COMPLEXITY": "Simple",
-   "WORDPLAY": "None",
-   "TIMELINESS": "Timeless"
+   "WORDPLAY": "None"
   },
   "A48": {
    "TOPIC": "Work",
    "COMPLEXITY": "Moderate",
-   "WORDPLAY": "None",
-   "TIMELINESS": "Moderate"
+   "WORDPLAY": "None"
   },
   "A49": {
    "TOPIC": "Technology",
    "COMPLEXITY": "Simple",
-   "WORDPLAY": "None",
-   "TIMELINESS": "Moderate"
+   "WORDPLAY": "None"
   },
   "A50": {
    "TOPIC": "Travel",
    "COMPLEXITY": "Simple",
-   "WORDPLAY": "None",
-   "TIMELINESS": "Timeless"
+   "WORDPLAY": "None"
   },
   "A51": {
    "TOPIC": "Relationships",
    "COMPLEXITY": "Moderate",
-   "WORDPLAY": "None",
-   "TIMELINESS": "Timeless"
+   "WORDPLAY": "None"
   },
   "A52": {
    "TOPIC": "Work",
    "COMPLEXITY": "Simple",
-   "WORDPLAY": "Medium",
-   "TIMELINESS": "Timeless"
+   "WORDPLAY": "Medium"
   },
   "A53": {
    "TOPIC": "Technology",
    "COMPLEXITY": "Simple",
-   "WORDPLAY": "None",
-   "TIMELINESS": "Current events"
+   "WORDPLAY": "None"
   },
   "A54": {
    "TOPIC": "Technology",
    "COMPLEXITY": "Simple",
-   "WORDPLAY": "None",
-   "TIMELINESS": "Current events"
+   "WORDPLAY": "None"
   },
   "A55": {
    "TOPIC": "Work",
    "COMPLEXITY": "Simple",
-   "WORDPLAY": "None",
-   "TIMELINESS": "Moderate"
+   "WORDPLAY": "None"
   },
   "A56": {
    "TOPIC": "Politics",
    "COMPLEXITY": "Moderate",
-   "WORDPLAY": "None",
-   "TIMELINESS": "Moderate"
+   "WORDPLAY": "None"
   },
   "A57": {
    "TOPIC": "Sports",
    "COMPLEXITY": "Simple",
-   "WORDPLAY": "Medium",
-   "TIMELINESS": "Timeless"
+   "WORDPLAY": "Medium"
   },
   "A58": {
    "TOPIC": "Family",
    "COMPLEXITY": "Simple",
-   "WORDPLAY": "None",
-   "TIMELINESS": "Moderate"
+   "WORDPLAY": "None"
   },
   "A59": {
    "TOPIC": "Everyday",
    "COMPLEXITY": "Simple",
-   "WORDPLAY": "None",
-   "TIMELINESS": "Timeless"
+   "WORDPLAY": "None"
   },
   "A60": {
    "TOPIC": "Everyday",
    "COMPLEXITY": "Simple",
-   "WORDPLAY": "None",
-   "TIMELINESS": "Timeless"
+   "WORDPLAY": "None"
   }
  },
  "remapped_on": "2026-12-04"

@@ -238,7 +238,6 @@ describe('buildDemoState', () => {
     expect(endOf(o, indexOf(o, 'mk-pick')).ui.mkSelectedIds).toHaveLength(3);
     const ready = at(o, 'mk-release');
     for (const id of ready.ui.mkSelectedIds) {
-      expect(ready.ui.mkTopics[id]).toBeTruthy();
       expect(ready.ui.mkTitles[id]).toBeTruthy();
     }
     expect(ready.ui.mkNote).toBe(DEMO_NOTE);

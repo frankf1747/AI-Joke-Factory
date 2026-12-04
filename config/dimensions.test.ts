@@ -13,27 +13,28 @@ import {
   classifyLength,
   LENGTH_SHORT_MAX,
   LENGTH_MEDIUM_MAX,
+  TOPIC_SEPARATOR,
 } from './dimensions';
 
 describe('DIMENSIONS catalog', () => {
-  it('has the six dimensions in backend order', () => {
+  it('has the five dimensions in backend order', () => {
     expect(DIMENSIONS.map(d => d.id)).toEqual([
-      'LENGTH', 'TOPIC', 'COMPLEXITY', 'WORDPLAY', 'TIMELINESS', 'TITLE_FIT',
+      'LENGTH', 'TOPIC', 'COMPLEXITY', 'WORDPLAY', 'TITLE_FIT',
     ]);
   });
 
-  it('scores all six, so the ceiling is 6', () => {
-    expect(MAX_FIT).toBe(6);
+  it('scores all five, so the ceiling is 5', () => {
+    expect(MAX_FIT).toBe(5);
   });
 
-  it('uses the course scales for Complexity, Wordplay and Timeliness', () => {
+  it('uses the course scales for Complexity and Wordplay, and has no Timeliness', () => {
     expect(dimById('COMPLEXITY')?.categories).toEqual(['Simple', 'Moderate', 'Thoughtful', 'Expert']);
     expect(dimById('WORDPLAY')?.categories).toEqual(['None', 'Medium', 'Heavy']);
-    expect(dimById('TIMELINESS')?.categories).toEqual(['Current events', 'Moderate', 'Timeless']);
+    expect(dimById('TIMELINESS')).toBeUndefined();
   });
 
-  it('offers an ideal for five dimensions — Title Fit is intrinsic', () => {
-    expect(IDEAL_DIMENSIONS).toHaveLength(5);
+  it('offers an ideal for four dimensions — Title Fit is intrinsic', () => {
+    expect(IDEAL_DIMENSIONS).toHaveLength(4);
     expect(IDEAL_DIMENSIONS.map(d => d.id)).not.toContain('TITLE_FIT');
     expect(dimById('TITLE_FIT')?.hasIdeal).toBe(false);
   });
@@ -81,7 +82,6 @@ describe('dimFit — ordinal is a cliff, not a ramp', () => {
   it('scores two or more steps away 0 — the same as being completely wrong', () => {
     expect(dimFit('COMPLEXITY', 'Simple', 'Thoughtful')).toBe(0);
     expect(dimFit('COMPLEXITY', 'Moderate', 'Expert')).toBe(0);
-    expect(dimFit('TIMELINESS', 'Timeless', 'Current events')).toBe(0);
     expect(dimFit('WORDPLAY', 'None', 'Heavy')).toBe(0);
   });
 
@@ -183,29 +183,29 @@ describe('classifyLength', () => {
 });
 
 describe('trueFit', () => {
-  /** A classification that matches DEFAULT_IDEAL_PROFILE on all five, plus a grade. */
+  /** A classification that matches DEFAULT_IDEAL_PROFILE on all four, plus a grade. */
   const perfect = (): Record<string, string> => ({
     ...DEFAULT_IDEAL_PROFILE,
     TITLE_FIT: 'Perfect',
   });
 
-  it('scores a flawless joke the full 6', () => {
-    expect(trueFit(perfect(), DEFAULT_IDEAL_PROFILE)).toBe(6);
+  it('scores a flawless joke the full 5', () => {
+    expect(trueFit(perfect(), DEFAULT_IDEAL_PROFILE)).toBe(5);
   });
 
   it('docks half a point for a single adjacent ordinal miss', () => {
     const c = { ...perfect(), COMPLEXITY: 'Thoughtful' };
-    expect(trueFit(c, DEFAULT_IDEAL_PROFILE)).toBe(5.5);
+    expect(trueFit(c, DEFAULT_IDEAL_PROFILE)).toBe(4.5);
   });
 
   it('docks a whole point for a categorical miss', () => {
     const c = { ...perfect(), TOPIC: 'Money' };
-    expect(trueFit(c, DEFAULT_IDEAL_PROFILE)).toBe(5);
+    expect(trueFit(c, DEFAULT_IDEAL_PROFILE)).toBe(4);
   });
 
   it('docks a whole point for an ordinal miss of two or more steps', () => {
     const c = { ...perfect(), COMPLEXITY: 'Expert' };
-    expect(trueFit(c, DEFAULT_IDEAL_PROFILE)).toBe(5);
+    expect(trueFit(c, DEFAULT_IDEAL_PROFILE)).toBe(4);
   });
 
   it('scores an empty classification 0', () => {
@@ -217,10 +217,14 @@ describe('trueFit', () => {
       ...perfect(),
       COMPLEXITY: 'Thoughtful',
       WORDPLAY: 'Heavy',
-      TIMELINESS: 'Moderate',
       TITLE_FIT: 'Strong',
     };
-    expect(trueFit(c, DEFAULT_IDEAL_PROFILE)).toBe(4.25);
+    expect(trueFit(c, DEFAULT_IDEAL_PROFILE)).toBe(3.75);
+  });
+
+  it('counts a two-topic joke as matching when the ideal topic is either one', () => {
+    expect(trueFit({ ...perfect(), TOPIC: `Animals${TOPIC_SEPARATOR}Work` }, DEFAULT_IDEAL_PROFILE)).toBe(5);
+    expect(trueFit({ ...perfect(), TOPIC: `Animals${TOPIC_SEPARATOR}Food` }, DEFAULT_IDEAL_PROFILE)).toBe(4);
   });
 
   it('never exceeds MAX_FIT', () => {

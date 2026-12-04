@@ -8,7 +8,7 @@
      jokefactory_be/src/core/domain/scoring/fit_test.go
      jokefactory_be/src/core/domain/scoring/length_test.go
 
-   Re-ported 2026-12-04 for the six-dimension rubric (backend commit 0d1255b).
+   Re-ported 2026-12-04 for the five-dimension rubric (Timeliness dropped).
    Go's enum constants are mapped to our string ids (domain.DimComplexity ->
    'COMPLEXITY'); the inputs and the expected outputs are otherwise untouched.
 
@@ -64,27 +64,9 @@ describe('go: TestDimFitOrdinal (fit_test.go:10)', () => {
   });
 });
 
-/* -- fit_test.go:39  TestDimFitTimeliness --------------------------------- */
+/* -- fit_test.go:39  TestDimFitCategorical -------------------------------- */
 
-describe('go: TestDimFitTimeliness (fit_test.go:39)', () => {
-  // dim := domain.DimTimeliness // Current events, Moderate, Timeless
-  const dim = 'TIMELINESS';
-
-  const cases: Array<[name: string, ideal: string, joke: string, want: number]> = [
-    ['exact', 'Timeless', 'Timeless', 1.0],
-    ['adjacent', 'Timeless', 'Moderate', 0.5],
-    ['opposite_ends', 'Timeless', 'Current events', 0.0],
-    ['middle_is_adjacent_to_both', 'Moderate', 'Current events', 0.5],
-  ];
-
-  it.each(cases)('%s: dimFit(TIMELINESS, %j, %j) === %d', (_name, ideal, joke, want) => {
-    expect(dimFit(dim, ideal, joke)).toBe(want);
-  });
-});
-
-/* -- fit_test.go:63  TestDimFitCategorical -------------------------------- */
-
-describe('go: TestDimFitCategorical (fit_test.go:63)', () => {
+describe('go: TestDimFitCategorical (fit_test.go:39)', () => {
   it('exact match = 1.0', () => {
     expect(dimFit('TOPIC', 'Work', 'Work')).toBe(1.0);
   });
@@ -92,11 +74,19 @@ describe('go: TestDimFitCategorical (fit_test.go:63)', () => {
   it('mismatch = 0.0', () => {
     expect(dimFit('TOPIC', 'Work', 'Food')).toBe(0.0);
   });
+
+  it('second of two topics = 1.0', () => {
+    expect(dimFit('TOPIC', 'Work', 'Animals|Work')).toBe(1.0);
+  });
+
+  it('neither topic = 0.0', () => {
+    expect(dimFit('TOPIC', 'Food', 'Animals|Work')).toBe(0.0);
+  });
 });
 
-/* -- fit_test.go:75  TestDimFitTitleFitGraded ----------------------------- */
+/* -- fit_test.go:57  TestDimFitTitleFitGraded ----------------------------- */
 
-describe('go: TestDimFitTitleFitGraded (fit_test.go:75)', () => {
+describe('go: TestDimFitTitleFitGraded (fit_test.go:57)', () => {
   const grades: Array<[cat: string, want: number]> = [
     ['Perfect', 1.0],
     ['Strong', 0.75],
@@ -115,57 +105,53 @@ describe('go: TestDimFitTitleFitGraded (fit_test.go:75)', () => {
   });
 });
 
-/* -- fit_test.go:93  TestWorkedExample_TrueFit425 ------------------------- */
+/* -- fit_test.go:75  TestWorkedExample_TrueFit375 ------------------------- */
 
-describe('go: TestWorkedExample_TrueFit425 (fit_test.go:93)', () => {
+describe('go: TestWorkedExample_TrueFit375 (fit_test.go:75)', () => {
   const profile: IdealProfile = {
     LENGTH: 'Medium',
     TOPIC: 'Work',
     COMPLEXITY: 'Moderate',
     WORDPLAY: 'Medium',
-    TIMELINESS: 'Timeless',
   };
   const classification: Classification = {
     LENGTH: 'Medium',         // 1.0 exact
     TOPIC: 'Work',            // 1.0 match
     COMPLEXITY: 'Thoughtful', // 0.5 adjacent
     WORDPLAY: 'Heavy',        // 0.5 adjacent
-    TIMELINESS: 'Moderate',   // 0.5 adjacent
     TITLE_FIT: 'Strong',      // 0.75 graded
   };
 
   const wantDims: Array<[dim: string, want: number]> = [
     ['LENGTH', 1.0], ['TOPIC', 1.0], ['COMPLEXITY', 0.5],
-    ['WORDPLAY', 0.5], ['TIMELINESS', 0.5], ['TITLE_FIT', 0.75],
+    ['WORDPLAY', 0.5], ['TITLE_FIT', 0.75],
   ];
 
   it.each(wantDims)('dim_fit[%s] = %d', (dim, want) => {
     expect(dimFit(dim, profile[dim] ?? '', classification[dim])).toBe(want);
   });
 
-  it('TrueFit = 4.25', () => {
+  it('TrueFit = 3.75', () => {
     // Go: math.Abs(got-want) > 1e-9
-    expect(trueFit(classification, profile)).toBeCloseTo(4.25, 9);
+    expect(trueFit(classification, profile)).toBeCloseTo(3.75, 9);
   });
 });
 
-/* -- fit_test.go:129  TestOppositeJoke_Zero ------------------------------- */
+/* -- fit_test.go:109  TestOppositeJoke_Zero ------------------------------- */
 
-describe('go: TestOppositeJoke_Zero (fit_test.go:129)', () => {
+describe('go: TestOppositeJoke_Zero (fit_test.go:109)', () => {
   // Ideal at one end of each ordered scale so the opposite end scores 0.
   const profile: IdealProfile = {
     LENGTH: 'Short',
     TOPIC: 'Work',
     COMPLEXITY: 'Expert',
     WORDPLAY: 'None',
-    TIMELINESS: 'Timeless',
   };
   const classification: Classification = {
     LENGTH: 'Long',               // Short<->Long -> 0
     TOPIC: 'Politics',            // categorical miss -> 0
     COMPLEXITY: 'Simple',         // Expert<->Simple -> 0
     WORDPLAY: 'Heavy',            // None<->Heavy -> 0
-    TIMELINESS: 'Current events', // Timeless<->Current events -> 0
     TITLE_FIT: 'Mismatch',        // graded 0
   };
 
@@ -174,20 +160,19 @@ describe('go: TestOppositeJoke_Zero (fit_test.go:129)', () => {
   });
 });
 
-/* -- fit_test.go:153  TestPerfectMatch_TrueFit6 --------------------------- */
+/* -- fit_test.go:131  TestPerfectMatch_TrueFit5 --------------------------- */
 
-describe('go: TestPerfectMatch_TrueFit6 (fit_test.go:153)', () => {
+describe('go: TestPerfectMatch_TrueFit5 (fit_test.go:131)', () => {
   const profile: IdealProfile = {
     LENGTH: 'Medium',
     TOPIC: 'Work',
     COMPLEXITY: 'Moderate',
     WORDPLAY: 'Medium',
-    TIMELINESS: 'Timeless',
   };
   const classification: Classification = { ...profile, TITLE_FIT: 'Perfect' };
 
-  it('perfect TrueFit = 6.0', () => {
-    expect(trueFit(classification, profile)).toBe(6.0);
+  it('perfect TrueFit = 5.0', () => {
+    expect(trueFit(classification, profile)).toBe(5.0);
   });
 });
 
@@ -234,8 +219,8 @@ describe('go: TestClassifyLength (length_test.go:29)', () => {
 /* -- dimensions_test.go:9  TestIdealDimensions_ExcludesTitleFit ----------- */
 
 describe('go: TestIdealDimensions_ExcludesTitleFit (dimensions_test.go:9)', () => {
-  it('IdealDimensions len = 5', () => {
-    expect(IDEAL_DIMENSIONS.length).toBe(5);
+  it('IdealDimensions len = 4', () => {
+    expect(IDEAL_DIMENSIONS.length).toBe(4);
   });
 
   it('Title Fit must not appear in IdealDimensions', () => {
@@ -266,8 +251,8 @@ describe('go: TestIsValidCategory (dimensions_test.go:25)', () => {
     expect(isValidCategory('TOPIC', 'Workplace')).toBe(false);
   });
 
-  it('Current events should be valid for Timeliness', () => {
-    expect(isValidCategory('TIMELINESS', 'Current events')).toBe(true);
+  it('an ideal Topic is one topic', () => {
+    expect(isValidCategory('TOPIC', 'Animals|Work')).toBe(false);
   });
 
   it('Very simple was dropped from Complexity', () => {
@@ -292,10 +277,9 @@ describe('go: TestValidateIdealProfile — the `good` profile (dimensions_test.g
     TOPIC: 'Work',
     COMPLEXITY: 'Moderate',
     WORDPLAY: 'Medium',
-    TIMELINESS: 'Timeless',
   };
 
-  it('covers exactly the five ideal dimensions, Title Fit excluded', () => {
+  it('covers exactly the four ideal dimensions, Title Fit excluded', () => {
     expect(Object.keys(good).sort()).toEqual(IDEAL_DIMENSIONS.map(d => d.id).sort());
   });
 
@@ -308,11 +292,11 @@ describe('go: TestValidateIdealProfile — the `good` profile (dimensions_test.g
   });
 });
 
-/* -- dimensions_test.go:81  TestAllDimensionsHaveSpecs -------------------- */
+/* -- dimensions_test.go:80  TestAllDimensionsHaveSpecs -------------------- */
 
-describe('go: TestAllDimensionsHaveSpecs (dimensions_test.go:81)', () => {
-  it('AllDimensions len = 6', () => {
-    expect(DIMENSIONS.length).toBe(6);
+describe('go: TestAllDimensionsHaveSpecs (dimensions_test.go:80)', () => {
+  it('AllDimensions len = 5', () => {
+    expect(DIMENSIONS.length).toBe(5);
   });
 
   it.each(DIMENSIONS.map(d => d.id))('%s has a spec, non-empty Categories, and a matching key', id => {
@@ -334,7 +318,7 @@ describe('go: TestAllDimensionsHaveSpecs (dimensions_test.go:81)', () => {
  * The union is the copy a test cannot see directly, and the drift that matters
  * is silent: `IdealDimension = Exclude<Dimension, 'TITLE_FIT'>` quietly becomes
  * a no-op if TITLE_FIT is ever renamed out of `Dimension`, widening the ideal
- * profile back to all six and re-admitting the one dimension the backend 400s
+ * profile back to all five and re-admitting the one dimension the backend 400s
  * on (scoring.ValidateIdealProfile).
  *
  * The two Record<> literals below are the bridge: they are exhaustive over the
@@ -347,12 +331,12 @@ describe('local: dimension union <-> catalog linkage', () => {
   // Exhaustive over Dimension: TS requires every member as a key, and rejects
   // any key that is not one. Renaming a union member breaks this literal.
   const DIMENSION_MEMBERS: Record<Dimension, true> = {
-    LENGTH: true, TOPIC: true, COMPLEXITY: true, WORDPLAY: true, TIMELINESS: true, TITLE_FIT: true,
+    LENGTH: true, TOPIC: true, COMPLEXITY: true, WORDPLAY: true, TITLE_FIT: true,
   };
 
-  // Exhaustive over IdealDimension — the five an ideal_profile must cover.
+  // Exhaustive over IdealDimension — the four an ideal_profile must cover.
   const IDEAL_MEMBERS: Record<IdealDimension, true> = {
-    LENGTH: true, TOPIC: true, COMPLEXITY: true, WORDPLAY: true, TIMELINESS: true,
+    LENGTH: true, TOPIC: true, COMPLEXITY: true, WORDPLAY: true,
   };
 
   it('every member of the Dimension union appears in DIMENSIONS', () => {

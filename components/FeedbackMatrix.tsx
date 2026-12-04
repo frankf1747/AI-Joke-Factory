@@ -21,7 +21,7 @@ import { feedbackJokeContext, type FeedbackJoke } from '../services/feedbackJoke
 import { fmtDuration } from '../services/format';
 import { useNow } from './NextStep';
 import type { Batch } from '../types';
-import type { FeedbackRow } from '../views/feedback';
+import { severalJokesNote, type FeedbackRow } from '../views/feedback';
 
 const MONO = "'IBM Plex Mono', ui-monospace, monospace";
 const HOT_OUTLINE = 'inset 0 0 0 1.5px var(--navy)';
@@ -190,6 +190,9 @@ export const FeedbackMatrix: React.FC<FeedbackMatrixProps> = ({ jokes, now }) =>
               <span className="min-w-0">
                 <b className="block text-[13.5px] font-semibold" style={{ color: 'var(--ink)' }}>{titleOf(j)}</b>
                 {line && <small className="block text-xs" style={{ color: 'var(--ink-3)' }}>{line}</small>}
+                {j.joke_count != null && j.joke_count > 1 && (
+                  <small className="block text-xs font-medium" style={{ color: 'var(--warn)' }}>{severalJokesNote(j.joke_count)}</small>
+                )}
               </span>
               <span
                 className="shrink-0 whitespace-nowrap rounded-full px-2 py-px text-xs font-medium"
@@ -239,7 +242,7 @@ export const FeedbackMatrix: React.FC<FeedbackMatrixProps> = ({ jokes, now }) =>
       </ol>
 
       <p className="mt-3 text-xs" style={{ color: 'var(--ink-3)' }}>
-        Customers say what landed and what missed, never by how much. Each joke shows 3 of the 6 criteria.
+        Customers say what landed and what missed, never by how much. Each joke shows 3 of the 5 criteria.
       </p>
     </div>
   );

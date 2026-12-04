@@ -80,7 +80,7 @@ describe('captions (spec §4, verbatim)', () => {
       ['Follow your batches.', 'Each row is a batch and each square is a joke. Outline means with Marketing, green is sold, amber is waiting for a buyer, and grey was not released. Open a row to see each joke.'],
       ["Read Marketing's note.", 'Open a batch and Marketing\'s note sits above its jokes. It says what customers liked and what to change. Read it before you write the next batch.'],
       ['Your scoreboard.', 'Team rank, by profit, is your place among all teams. "Found a buyer" counts the jokes that have sold, so you can see which batches worked.'],
-      ['How customers buy.', 'AI customers are picky: they judge every joke on 6 criteria and only buy the ones that fit what they like. Better-aimed jokes beat lots of random ones.'],
+      ['How customers buy.', 'AI customers are picky: they judge every joke on 5 criteria and only buy the ones that fit what they like. Better-aimed jokes beat lots of random ones.'],
       ['Your goal.', 'Keep the line moving, learn from each batch, and improve the next one.'],
     ]);
   });
@@ -101,7 +101,7 @@ describe('captions (spec §4, verbatim)', () => {
       ['Your next step.', "The top of the Marketing desk watches the game and tells you what to do next. Glance at it whenever you're unsure."],
       ['A batch arrives.', "Your Joke Maker's batch lands on your desk. Cut it into separate jokes: click between two jokes and press Enter."],
       ['Pick the winners, quickly.', "Tick the jokes customers will buy and leave the rest to be discarded. Don't be too strict: customers can only buy what's on the shelf."],
-      ['Topic and title.', 'Choose a topic from the dropdown and write a title for each joke you sell. A good title helps it sell.'],
+      ['Give each joke a title.', 'Write a title for each joke you sell. A good title helps it sell. The customer works out the topic from the joke itself.'],
       ['Tell your Joke Maker.', 'Say what to change next. Your note is sent with this batch.'],
       ['Release.', 'Release to market puts the jokes you ticked on the market, where customers start buying. The tally beside it shows what it costs.'],
       ['Your scoreboard.', 'Your team rank, by profit, sits beside your balance (your starting money plus profit) and sales. "Found a buyer" shows how many of your released jokes have sold so far.'],
@@ -114,7 +114,7 @@ describe('captions (spec §4, verbatim)', () => {
 
   it('Marketing captions describe the redesigned desk, not the old one', () => {
     const body = (id: string) => captionText(MARKETING_STEPS.find(s => s.id === id)!, R1);
-    expect(body('mk-title')).toMatch(/topic/);
+    expect(body('mk-title')).not.toMatch(/dropdown/);
     expect(body('mk-title')).toMatch(/title/);
     expect(body('mk-title')).not.toMatch(/chips/i);
     expect(body('mk-expand')).toContain('window');
@@ -196,7 +196,7 @@ describe('captions (spec §4, verbatim)', () => {
     expect(captionText(JOKE_MAKER_STEPS[0], R1)).toBe(JOKE_MAKER_STEPS[0].body);
   });
 
-  it('"6 criteria" is still the number of criteria the customers judge', () => {
-    expect(DIMENSIONS).toHaveLength(6);
+  it('"5 criteria" is still the number of criteria the customers judge', () => {
+    expect(DIMENSIONS).toHaveLength(5);
   });
 });

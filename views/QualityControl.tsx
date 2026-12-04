@@ -59,18 +59,16 @@ const QualityControl: React.FC = () => {
 
   /* Local rank order — initialize from incoming */
   const [orderIdsState, setOrderIds] = useState<number[]>([]);
-  const [topicsState, setTopics] = useState<Record<number, string>>({});
   const [titlesState, setTitles] = useState<Record<number, string>>({});
   const [selectedIdsState, setSelectedIds] = useState<Set<number>>(() => new Set());
   const [batchFeedbackState, setBatchFeedback] = useState('');
-  /* Guided tour: inside the demo stage the script drives the picks, Topics,
-     titles, note, "Costs and wait times" and the Next step line's clock, and the cards
+  /* Guided tour: inside the demo stage the script drives the picks, titles,
+     note, "Costs and wait times" and the Next step line's clock, and the cards
      stay in the order they arrived (services/tour/demoUi.ts). In the real game
      there is no DemoUi and the marketer's own state does. */
   const demoUi = useDemoUi();
   const demoOrderIds = useMemo(() => incomingJokes.map(j => j.id), [incomingJokes]);
   const orderIds = demoUi ? demoOrderIds : orderIdsState;
-  const topics = demoUi ? demoUi.mkTopics : topicsState;
   const titles = demoUi ? demoUi.mkTitles : titlesState;
   const selectedIds = useMemo(
     () => (demoUi ? new Set(demoUi.mkSelectedIds) : selectedIdsState),
@@ -108,7 +106,6 @@ const QualityControl: React.FC = () => {
     if (queueSig !== prevSig.current) {
       prevSig.current = queueSig;
       setOrderIds(incomingJokes.map(j => j.id));
-      setTopics({});
       setTitles({});
       setSelectedIds(new Set());
       setBatchFeedback('');
@@ -180,11 +177,11 @@ const QualityControl: React.FC = () => {
   /* The footer tally: the same formula the release toast charges (views/marketingRelease.ts). */
   const tallyCost = releaseCost(submittingIds.length, orderIds.length, config.costOfPublishing, config.costOfDiscard);
 
-  // Every submitted joke needs a topic + title, so none can be silently dropped
+  // Every submitted joke needs a title, so none can be silently dropped
   // from the payload. `every` over an empty basket is vacuously true, which is
   // exactly what lets a Round 2 discard-all through.
   const canRelease = (submittingIds.length > 0 || mayPublishNothing) && submittingIds.every(
-    id => pickReady(topics[id], titles[id]),
+    id => pickReady(titles[id]),
   );
 
   const release = async () => {
@@ -193,9 +190,8 @@ const QualityControl: React.FC = () => {
     /* Titles and Marketing's note go on the wire. The backend stores no rating,
        no tag and no topic, so the old ratings/tags/topics payloads had nowhere to
        go; `submittingIds` already states exactly which jokes ship, which is what
-       publish wants. The topic picker stays — it is deliberately decorative (the
-       LLM classifies topic from the joke text), and nothing here claims it was
-       saved. It is still required by `canRelease` as a "think about it" gate. */
+       publish wants. There is no topic picker: the AI customer reads a joke's
+       topics from its text. */
     const titlesOut: Record<string, string> = {};
     for (const id of submittingIds) {
       titlesOut[String(id)] = titles[id];
@@ -384,7 +380,7 @@ const QualityControl: React.FC = () => {
               <div>
                 <div className="mb-3 flex items-baseline justify-between gap-4">
                   <p className="m-0 text-sm" style={{ color: 'var(--ink-2)' }}>
-                    Choose what to sell. Every joke you sell needs a <b>topic</b> and a <b>title</b>. The rest are discarded.
+                    Choose what to sell. Every joke you sell needs a <b>title</b>. The rest are discarded.
                   </p>
                   {/* Escape hatch: re-open this batch in the splitting phase if the split was wrong. */}
                   <button
@@ -411,14 +407,12 @@ const QualityControl: React.FC = () => {
                       jokeId={id}
                       text={j.text}
                       selected={selectedIds.has(id)}
-                      topic={topics[id]}
                       title={titles[id]}
                       dragging={dragIdx === idx}
                       readOnly={watching}
                       onSelect={() => setSelected(id, true)}
                       onToggle={() => toggle(id)}
                       onDeselect={() => setSelected(id, false)}
-                      onTopic={(topic) => setTopics(t => ({ ...t, [id]: topic }))}
                       onTitle={(v) => setTitles(t => ({ ...t, [id]: v }))}
                       onMove={(dir) => move(idx, dir)}
                       dragProps={{
@@ -586,7 +580,7 @@ const QualityControl: React.FC = () => {
             <>
               You&apos;ve been deliberating a while. You&apos;ve picked{' '}
               <b>{submittingIds.length} joke{submittingIds.length > 1 ? 's' : ''}</b>. Give{' '}
-              {submittingIds.length > 1 ? 'them' : 'it'} a Topic and a title, then release to market.
+              {submittingIds.length > 1 ? 'them' : 'it'} a title, then release to market.
             </>
           )}
         </p>
@@ -635,9 +629,7 @@ const QualityControl: React.FC = () => {
                   <p className="joke-font text-gray-900 text-[15px] leading-relaxed">{j.text}</p>
                 </blockquote>
                 <PickFields
-                  topic={topics[id]}
                   title={titles[id]}
-                  onTopic={(topic) => setTopics(t => ({ ...t, [id]: topic }))}
                   onTitle={(v) => setTitles(t => ({ ...t, [id]: v }))}
                 />
               </div>
@@ -646,7 +638,7 @@ const QualityControl: React.FC = () => {
         </div>
         {!canRelease && (
           <p className="text-xs text-amber-700 mt-3">
-            Add a Topic and a title to publish.
+            Add a title to publish.
           </p>
         )}
         <div className="flex justify-end gap-2 mt-5">

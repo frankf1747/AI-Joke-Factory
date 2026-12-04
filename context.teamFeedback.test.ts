@@ -38,7 +38,7 @@ const FEEDBACK: Wrapped<TeamFeedbackResponse> = {
     jokes: [{
       joke_id: 9101, joke_title: 'Corporate Comedy', was_bought: true,
       good_dimensions: ['LENGTH'],
-      improve_dimensions: ['WORDPLAY', 'TIMELINESS'],
+      improve_dimensions: ['WORDPLAY', 'COMPLEXITY'],
     }],
   },
 };

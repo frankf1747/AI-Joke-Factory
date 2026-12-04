@@ -102,19 +102,19 @@ export const CustomerFeedbackCardView: React.FC<CustomerFeedbackCardViewProps> =
   );
 };
 
-/** The six criteria, static: the five matched ones in three columns, then Title Fit
+/** The five criteria, static: the four matched ones in two columns, then Title Fit
     set apart, because the title Marketing writes decides it. No tallies here. */
 export const WhatCustomersJudge: React.FC = () => (
   <Card
     title="What customers judge"
-    subtitle="6 criteria. Pop out the feedback to see which ones keep landing or missing."
+    subtitle="5 criteria. Pop out the feedback to see which ones keep landing or missing."
   >
-    <ul className="grid grid-cols-3 gap-x-3 gap-y-0.5 text-[13.5px]" style={{ color: 'var(--ink-2)' }}>
+    <ul className="grid grid-cols-2 gap-x-3 gap-y-0.5 text-[13.5px]" style={{ color: 'var(--ink-2)' }}>
       {DIMENSIONS.filter(d => d.hasIdeal).map(d => <li key={d.id} className="py-[3px]">{d.label}</li>)}
       {DIMENSIONS.filter(d => !d.hasIdeal).map(d => (
         <li
           key={d.id}
-          className="col-span-3 mt-1 border-t border-dashed pt-[7px]"
+          className="col-span-2 mt-1 border-t border-dashed pt-[7px]"
           style={{ borderColor: 'var(--rule-2)', color: 'var(--ink)' }}
         >
           {d.label}

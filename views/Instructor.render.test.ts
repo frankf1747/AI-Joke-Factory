@@ -44,7 +44,7 @@ describe('Instructor screen, the Setup tab', () => {
   it('shows the arrival rate, buy threshold, uncertainty and starting balance, and says rounds do not end on their own', () => {
     const out = text(setup());
     expect(out).toMatch(/id="cfg-arrival-rate"[^>]*value="2"/);
-    expect(out).toMatch(/id="cfg-buy-threshold"[^>]*value="4"/);
+    expect(out).toMatch(/id="cfg-buy-threshold"[^>]*value="3.5"/);
     expect(out).toMatch(/id="cfg-jitter"[^>]*value="0"/);
     expect(out).toMatch(/id="cfg-starting-balance"[^>]*value="20"/);
     expect(out).toContain("Rounds don't end on their own.");

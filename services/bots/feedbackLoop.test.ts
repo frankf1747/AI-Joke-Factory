@@ -23,8 +23,8 @@ describe('the note', () => {
   it('says, per joke, what landed, what missed and which way to move, in plain words', () => {
     expect(noteLine({
       title: 'Office Memo No. 3', landed: ['TOPIC'],
-      missed: [{ dim: 'LENGTH' }, { dim: 'TIMELINESS', direction: 'LOWER' }],
-    })).toBe('On "Office Memo No. 3": Keep: Topic. Change: Length, Timeliness. Timeliness: more topical.');
+      missed: [{ dim: 'LENGTH' }, { dim: 'COMPLEXITY', direction: 'LOWER' }],
+    })).toBe('On "Office Memo No. 3": Keep: Topic. Change: Length, Complexity. Complexity: simpler.');
     expect(noteLine({ title: 'T', landed: [], missed: [{ dim: 'WORDPLAY', direction: 'HIGHER' }] }))
       .toBe('On "T": Change: Wordplay. Wordplay: more wordplay.');
   });
@@ -41,7 +41,7 @@ describe('the note', () => {
   });
 
   it(`stays within the backend's ${NOTE_MAX} characters, dropping whole lines`, () => {
-    const all = ['LENGTH', 'TOPIC', 'COMPLEXITY', 'WORDPLAY', 'TIMELINESS', 'TITLE_FIT'];
+    const all = ['LENGTH', 'TOPIC', 'COMPLEXITY', 'WORDPLAY', 'TITLE_FIT'];
     const many = Array.from({ length: 8 }, (_, i) => fb(i + 1, `A long title for joke number ${i + 1}`, all, all));
     const out = composeNote(many, new Set());
     expect(Array.from(out.note).length).toBeLessThanOrEqual(NOTE_MAX);
@@ -59,12 +59,12 @@ describe('the note', () => {
 
   it('parses back exactly what it says, and ignores anything else', () => {
     const note = [
-      'On "Office Memo No. 3": Keep: Topic. Change: Length, Timeliness. Timeliness: more topical.',
+      'On "Office Memo No. 3": Keep: Topic. Change: Length, Complexity. Complexity: simpler.',
       'Great batch, keep going!',
       'On "Pet Report No. 9": Change: Wordplay, Weather. Wordplay: more wordplay. Topic: sideways.',
     ].join('\n');
     expect(parseNote(note)).toEqual([
-      { title: 'Office Memo No. 3', landed: ['TOPIC'], missed: [{ dim: 'LENGTH' }, { dim: 'TIMELINESS', direction: 'LOWER' }] },
+      { title: 'Office Memo No. 3', landed: ['TOPIC'], missed: [{ dim: 'LENGTH' }, { dim: 'COMPLEXITY', direction: 'LOWER' }] },
       { title: 'Pet Report No. 9', landed: [], missed: [{ dim: 'WORDPLAY', direction: 'HIGHER' }] },
     ]);
     expect(parseNote(null)).toEqual([]);
@@ -73,14 +73,14 @@ describe('the note', () => {
 });
 
 describe('the Joke Maker\'s picture of what customers want', () => {
-  const joke: Traits = { ...IDEAL, TOPIC: 'Food', LENGTH: 'Long', WORDPLAY: 'Heavy', TIMELINESS: 'Current events' };
+  const joke: Traits = { ...IDEAL, TOPIC: 'Food', LENGTH: 'Long', WORDPLAY: 'Heavy', COMPLEXITY: 'Expert' };
 
   it('keeps a landed category, avoids a missed categorical one, moves one step on a missed scale, leaves the rest', () => {
     const b = applyFeedback(emptyBelief(), joke, {
-      title: 't', landed: ['TIMELINESS'],
+      title: 't', landed: ['COMPLEXITY'],
       missed: [{ dim: 'TOPIC' }, { dim: 'LENGTH', direction: 'LOWER' }, { dim: 'WORDPLAY', direction: 'HIGHER' }],
     });
-    expect(b.want).toEqual({ TIMELINESS: 'Current events', LENGTH: 'Medium', WORDPLAY: 'Heavy' });
+    expect(b.want).toEqual({ COMPLEXITY: 'Expert', LENGTH: 'Medium', WORDPLAY: 'Heavy' });
     expect(b.avoid).toEqual({ TOPIC: ['Food'], LENGTH: ['Long'], WORDPLAY: ['Heavy'] });
   });
 
@@ -95,7 +95,7 @@ describe('the Joke Maker\'s picture of what customers want', () => {
   it('a missed scale without a direction is avoided like a category', () => {
     const b = applyFeedback(emptyBelief(), joke, { title: 't', landed: [], missed: [{ dim: 'COMPLEXITY' }] });
     expect(b.want).toEqual({});
-    expect(b.avoid).toEqual({ COMPLEXITY: ['Moderate'] });
+    expect(b.avoid).toEqual({ COMPLEXITY: ['Expert'] });
   });
 
   it('scores a joke +1 per wanted category, +0.5 one step off a wanted scale, −1 per avoided one', () => {
@@ -115,7 +115,7 @@ describe('pickBatch', () => {
   });
 
   it('takes the jokes that best match what it believes, never one already used', () => {
-    const belief = { want: { TOPIC: 'Work', WORDPLAY: 'None', TIMELINESS: 'Current events' }, avoid: {} };
+    const belief = { want: { TOPIC: 'Work', WORDPLAY: 'None', COMPLEXITY: 'Simple' }, avoid: {} };
     const first = pickBatch(corpus.jokes, order, belief, new Set(), 3);
     for (const j of first) expect(beliefScore(belief, j.traits)).toBe(3);
     const next = pickBatch(corpus.jokes, order, belief, new Set(first.map(j => j.id)), 3);
@@ -176,7 +176,7 @@ describe('the loop, offline', () => {
 
   it('with feedback the mean fit of later batches rises well above the twin that ignores it', () => {
     const late = (cs: number[][]) => mean(cs.map(c => mean(c.slice(4))));
-    expect(late(on)).toBeGreaterThan(late(off) + 2);
+    expect(late(on)).toBeGreaterThan(late(off) + 1.5); // of a possible 5
     expect(late(off)).toBeLessThan(mean(off.map(c => c[0])) + 1);
   });
 });

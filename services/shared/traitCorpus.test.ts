@@ -40,9 +40,9 @@ describe('trait fit', () => {
     expect(traitClassification(joke())).toEqual({ ...IDEAL_TRAITS, TITLE_FIT: 'Strong' });
   });
 
-  it('scores a joke on the ideal at 5.75 and one off it lower', () => {
-    expect(traitFit(joke(), DEFAULT_IDEAL_PROFILE)).toBe(5.75);
-    expect(traitFit(joke({ traits: { ...IDEAL_TRAITS, TOPIC: 'Food', COMPLEXITY: 'Expert' } }), DEFAULT_IDEAL_PROFILE)).toBe(3.75);
+  it('scores a joke on the ideal at 4.75 and one off it lower', () => {
+    expect(traitFit(joke(), DEFAULT_IDEAL_PROFILE)).toBe(4.75);
+    expect(traitFit(joke({ traits: { ...IDEAL_TRAITS, TOPIC: 'Food', COMPLEXITY: 'Expert' } }), DEFAULT_IDEAL_PROFILE)).toBe(2.75);
   });
 });
 

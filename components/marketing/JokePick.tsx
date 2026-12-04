@@ -1,14 +1,11 @@
-/* One joke on Marketing's choose stage, and the Topic and title fields every
-   joke you sell needs. A selected card is a navy-tinted sheet with its fields;
-   an unselected one is a dashed outline that will be discarded.
+/* One joke on Marketing's choose stage, and the title every joke you sell
+   needs. A selected card is a navy-tinted sheet with its title field; an
+   unselected one is a dashed outline that will be discarded.
 
-   The Topic is decorative: it is required here as a "think about it" gate but is
-   never sent to the API (the scoring engine classifies topic from the joke text). */
+   There is no Topic field: the AI customer reads a joke's topics (up to two)
+   from its text, so Marketing only writes the title. */
 import React from 'react';
 import { Check, ChevronDown, ChevronUp, GripVertical } from 'lucide-react';
-import { dimById } from '../../config/dimensions';
-
-export const TOPIC_CATEGORIES = dimById('TOPIC')?.categories ?? [];
 export const TITLE_MAX = 120;
 
 const MONO = "'IBM Plex Mono', ui-monospace, monospace";
@@ -19,39 +16,23 @@ const FIELD_STYLE: React.CSSProperties = {
   color: 'var(--ink)',
 };
 
-/** A selected joke is ready to ship when it has a topic and a non-blank title. */
-export function pickReady(topic: string | undefined, title: string | undefined): boolean {
-  return !!topic && (title ?? '').trim().length > 0;
+/** A selected joke is ready to ship when it has a non-blank title. */
+export function pickReady(title: string | undefined): boolean {
+  return (title ?? '').trim().length > 0;
 }
 
 /** The status words of a card: what a selected joke still needs, or "Discard". */
-export function pickStatus(selected: boolean, topic: string | undefined, title: string | undefined): string {
+export function pickStatus(selected: boolean, title: string | undefined): string {
   if (!selected) return 'Discard';
-  return pickReady(topic, title) ? 'To market' : 'Needs a topic and a title';
+  return pickReady(title) ? 'To market' : 'Needs a title';
 }
 
-/** Topic select and Market title input, side by side. Shared by the card and the decision dialog. */
+/** The Market title input. Shared by the card and the decision dialog. */
 export const PickFields: React.FC<{
-  topic?: string;
   title?: string;
-  onTopic: (topic: string) => void;
   onTitle: (title: string) => void;
-}> = ({ topic, title = '', onTopic, onTitle }) => (
-  <div className="grid gap-3 sm:grid-cols-[170px_1fr]">
-    <label className="block">
-      <span className="mb-1 block text-[12.5px]" style={{ color: 'var(--ink-3)' }}>Topic</span>
-      <select
-        value={topic ?? ''}
-        onChange={(e) => onTopic(e.target.value)}
-        required
-        aria-label="Topic"
-        className="w-full px-2.5 py-1.5 text-sm font-medium outline-none focus:border-[color:var(--navy)]"
-        style={{ ...FIELD_STYLE, color: topic ? 'var(--ink)' : 'var(--ink-3)' }}
-      >
-        <option value="" disabled>Topic</option>
-        {TOPIC_CATEGORIES.map(t => <option key={t} value={t}>{t}</option>)}
-      </select>
-    </label>
+}> = ({ title = '', onTitle }) => (
+  <div className="grid gap-3">
     <label className="block">
       <span className="mb-1 flex justify-between text-[12.5px]" style={{ color: 'var(--ink-3)' }}>
         <span>Market title</span>
@@ -88,23 +69,21 @@ export const JokePick: React.FC<{
   jokeId: number;
   text: string;
   selected: boolean;
-  topic?: string;
   title?: string;
   dragging: boolean;
   readOnly: boolean;
   onSelect: () => void;
   onToggle: () => void;
   onDeselect: () => void;
-  onTopic: (topic: string) => void;
   onTitle: (title: string) => void;
   onMove: (dir: -1 | 1) => void;
   /** Drag-to-reorder handlers for the whole card. */
   dragProps: React.HTMLAttributes<HTMLDivElement>;
 }> = ({
-  index, total, jokeId, text, selected, topic, title, dragging, readOnly,
-  onSelect, onToggle, onDeselect, onTopic, onTitle, onMove, dragProps,
+  index, total, jokeId, text, selected, title, dragging, readOnly,
+  onSelect, onToggle, onDeselect, onTitle, onMove, dragProps,
 }) => {
-  const complete = selected && pickReady(topic, title);
+  const complete = selected && pickReady(title);
   const checkboxRef = React.useRef<HTMLSpanElement>(null);
   return (
     <div
@@ -158,7 +137,7 @@ export const JokePick: React.FC<{
           className="whitespace-nowrap text-[12.5px] font-medium"
           style={{ color: !selected ? 'var(--ink-3)' : complete ? 'var(--navy)' : 'var(--warn)' }}
         >
-          {pickStatus(selected, topic, title)}
+          {pickStatus(selected, title)}
         </span>
         <span className="flex flex-col items-center self-center">
           <MoveButton dir="up" disabled={index === 0} onClick={() => onMove(-1)} />
@@ -167,8 +146,8 @@ export const JokePick: React.FC<{
       </div>
 
       {selected && (
-        <div data-tour="mk-topic-title" className="mt-2.5 grid gap-2.5 sm:ml-[76px]">
-          <PickFields topic={topic} title={title} onTopic={onTopic} onTitle={onTitle} />
+        <div data-tour="mk-title" className="mt-2.5 grid gap-2.5 sm:ml-[76px]">
+          <PickFields title={title} onTitle={onTitle} />
           <div>
             <button
               type="button"

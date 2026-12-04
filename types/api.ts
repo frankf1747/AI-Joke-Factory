@@ -161,7 +161,7 @@
 
 import type { Dimension, IdealDimension } from '../config/dimensions';
 
-/* The six dimension ids and the five that take an instructor ideal. Declared in
+/* The five dimension ids and the four that take an instructor ideal. Declared in
    config/dimensions.ts — the Phase-1 mirror of core/domain/scoring — rather
    than duplicated here, so the wire types and the scoring catalog cannot drift
    apart. Re-exported so consumers of this module get them without a second
@@ -612,8 +612,8 @@ export interface TeamSummaryResponse {
  * pointer), and both dimension arrays are always allocated
  * (core/usecase/feedback.go:83-84), so they are [] and never null.
  *
- * The arrays carry string(domain.Dimension) enum ids — 'TIMELINESS', not the
- * label 'Timeliness' (core/usecase/feedback.go). One landed and two missed.
+ * The arrays carry string(domain.Dimension) enum ids — 'TITLE_FIT', not the
+ * label 'Title Fit' (core/usecase/feedback.go). One landed and two missed.
  */
 export interface FeedbackJoke {
   joke_id: number;
@@ -625,6 +625,10 @@ export interface FeedbackJoke {
    *  its scale: shorter, simpler, calmer…) or HIGHER. Which way, never how far.
    *  Absent on older backends. */
   improve_hints?: Partial<Record<Dimension, 'LOWER' | 'HIGHER'>>;
+  /** How many jokes the AI customer counted in this one release. Above 1 means
+   *  Marketing released several jokes as one: its fit is 0 and no customer
+   *  buys it. Absent on older backends (read as 1). */
+  joke_count?: number;
 }
 
 /**

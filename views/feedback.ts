@@ -47,7 +47,6 @@ export const DIRECTION_WORDS: Record<string, { LOWER: string; HIGHER: string }> 
   LENGTH: { LOWER: 'shorter', HIGHER: 'longer' },
   COMPLEXITY: { LOWER: 'simpler', HIGHER: 'more complex' },
   WORDPLAY: { LOWER: 'less wordplay', HIGHER: 'more wordplay' },
-  TIMELINESS: { LOWER: 'more topical', HIGHER: 'more timeless' },
 };
 
 /** "Length: shorter", or just the label when there is no direction. */
@@ -59,12 +58,19 @@ export interface FeedbackRow {
   was_bought: boolean;
   good: FeedbackDim[];
   improve: FeedbackDim[];
+  /** Set only when the customer counted more than one joke in this release. */
+  joke_count?: number;
 }
+
+/** Why a release that holds several jokes never sells, in Marketing's words. */
+export const severalJokesNote = (count: number): string =>
+  `This is ${count} jokes released as one, so no customer will buy it. Cut them apart before you release.`;
 
 export function toFeedbackRows(payload: TeamFeedbackResponse | null | undefined): FeedbackRow[] {
   const toDims = (ids: readonly string[] | null | undefined): FeedbackDim[] =>
     (ids ?? []).map(id => ({ id, label: dimById(id)?.label ?? id }));
   return (payload?.jokes ?? []).map(j => ({
+    ...((j.joke_count ?? 1) > 1 ? { joke_count: j.joke_count } : {}),
     joke_id: j.joke_id,
     joke_title: j.joke_title,
     was_bought: j.was_bought,

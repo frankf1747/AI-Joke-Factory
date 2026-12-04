@@ -120,7 +120,7 @@ test.describe('Bot players (live)', () => {
     // By test id, not role: a transient toast with role=status would trip strict mode.
     await expect(watch.getByTestId('watch-banner')).toContainText('WATCHING');
     await expect(watch.getByTestId('watch-banner')).toContainText('Bot 01B');
-    await expect(watch.getByText('Marketing Desk', { exact: true })).toBeVisible({ timeout: 30_000 });
+    await expect(watch.getByText('Marketing desk', { exact: true })).toBeVisible({ timeout: 30_000 });
     await expect(watch.locator('fieldset[disabled]')).toHaveCount(1);
     await expect(watch.getByTitle('Logout')).toHaveCount(0);
     await expect(watch.locator('[draggable="true"]')).toHaveCount(0);
