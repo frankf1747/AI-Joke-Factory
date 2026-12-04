@@ -34,7 +34,7 @@ const marketing = (lean: Partial<LeanTeamStats>) => renderWithGame(QualityContro
 });
 
 /** The Joke Maker pays nothing (spec 2026-11-10 §2.2): no fee, cost or price anywhere on its screen. */
-const NO_COST_COPY = /Shipping|Storage|Hosting|Listing|\bfees?\b|\bcosts?\b|per batch of|Fees and wait times/i;
+const NO_COST_COPY = /Shipping|Storage|Hosting|Listing|\bfees?\b|\bcosts?\b|per batch of|Costs and wait times/i;
 
 describe('Joke Maker screen', () => {
   it('names no cost in either round, even in a round that still charges shipping and storage', () => {
@@ -94,7 +94,7 @@ describe('Joke Maker screen', () => {
   it('keeps its own numbers under More numbers: batches, waste and created to publish', () => {
     const out = jokeMaker(1, { marketMode: 'LEAN' });
     expect(out).toContain('More numbers');
-    expect(out).not.toContain('Fees and wait times');
+    expect(out).not.toContain('Costs and wait times');
   });
 
   it('shows no WIP counter and no setup or carrying wording, even with an old WIP limit stored', () => {
@@ -294,11 +294,11 @@ describe('Header', () => {
 });
 
 describe('Marketing screen', () => {
-  it('shows the fees and the wait times (behind Fees and wait times) from the team summary', () => {
+  it('shows the fees and the wait times (behind Costs and wait times) from the team summary', () => {
     vi.stubGlobal('localStorage', { getItem: () => '1' });
     const out = marketing({ shipping_cost: 8, storage_cost: 1.5, hosting_cost: 0.2, setup_cost: 8, carrying_cost: 1.7, avg_submit_to_publish_s: 161, avg_publish_to_first_sale_s: 52 });
     expect(out).toContain('Where your sales went');
-    for (const l of ['Shipping', 'Storage', 'Hosting', 'Listing and discard fees']) expect(out).toContain(l);
+    for (const l of ['Shipping', 'Storage', 'Hosting', 'Release and discard costs']) expect(out).toContain(l);
     expect(out).toContain('$8.00');
     expect(out).toContain('$1.50');
     expect(out).toContain('$0.20');
@@ -314,7 +314,7 @@ describe('Marketing screen', () => {
       user: testUser(Role.QUALITY_CONTROL), config: TWO_COST_CONFIG,
       teamSummary: summary({ shipping_cost: 0, storage_cost: 0, hosting_cost: 0.2, avg_submit_to_publish_s: 161, avg_publish_to_first_sale_s: 52 }),
     }).replace(/<[^>]+>/g, ' ');
-    for (const l of ['Listing fees', 'Hosting', 'With Marketing 2:41', 'Waiting for first buyer 0:52']) expect(out).toContain(l);
+    for (const l of ['Release costs', 'Hosting', 'With Marketing 2:41', 'Waiting for first buyer 0:52']) expect(out).toContain(l);
     for (const l of ['Shipping', 'Storage', 'storage is charged', 'discard fees']) expect(out).not.toContain(l);
   });
 

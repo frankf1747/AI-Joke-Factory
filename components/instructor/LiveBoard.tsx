@@ -15,7 +15,7 @@ const FEE_COLOR: Record<FeeKind, string> = {
   storage: 'var(--chart-storage)', discard: 'var(--chart-discards)',
 };
 const FEE_LABEL: Record<FeeKind, string> = {
-  listing: 'Listing', hosting: 'Hosting', shipping: 'Shipping', storage: 'Storage', discard: 'Discard',
+  listing: 'Release', hosting: 'Hosting', shipping: 'Shipping', storage: 'Storage', discard: 'Discard',
 };
 
 export const QUIET_BUTTON =
@@ -50,7 +50,7 @@ export const ClassTotalsRow: React.FC<{ totals: ClassTotals; shown?: ShownFees }
             value={String(t.neverSold)}
             sub={t.neverSoldShare != null ? `${Math.round(t.neverSoldShare * 100)}% of released jokes` : undefined}
           />
-          <Kpi label="Fees paid" value={fmtMoney(t.fees!)} sub={feeNames(shown)} />
+          <Kpi label="Costs paid" value={fmtMoney(t.fees!)} sub={feeNames(shown)} />
         </>
       )}
     </div>

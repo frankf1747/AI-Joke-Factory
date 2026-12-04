@@ -17,7 +17,7 @@ export interface TeamRow {
   shipping: number;
   storage: number;
   hosting: number;
-  /** Listing fees: released jokes × cost_of_publishing. */
+  /** Release costs: released jokes × cost_of_publishing. */
   listing: number;
   /** Discard fees: dropped jokes × cost_of_discard. */
   discard: number;

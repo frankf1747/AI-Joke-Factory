@@ -83,7 +83,7 @@ export const MARKETING_STEPS: readonly DemoStep[] = [
     id: 'mk-welcome', target: null,
     title: "You're Marketing.",
     body: ({ fees }) => (shownFees(fees).listing
-      ? `You decide which jokes go to market. Listing a joke costs ${fmtFee(fees.costOfPublishing)}, and each sale earns ${fmtFee(fees.marketPrice)}.`
+      ? `You decide which jokes go to market. Releasing a joke costs ${fmtFee(fees.costOfPublishing)}, and each sale earns ${fmtFee(fees.marketPrice)}.`
       : `You decide which jokes go to market. Each sale earns ${fmtFee(fees.marketPrice)}.`),
   },
   {
@@ -123,12 +123,12 @@ export const MARKETING_STEPS: readonly DemoStep[] = [
   {
     id: 'mk-scoreboard', target: 'mk-stats',
     title: 'Your scoreboard.',
-    body: 'Your team rank, by profit, sits beside your profit and sales. "Found a buyer" shows how many of your released jokes have sold so far.',
+    body: 'Your team rank, by profit, sits beside your balance (your starting money plus profit) and sales. "Found a buyer" shows how many of your released jokes have sold so far.',
     onEnter: releaseSentBatch, beats: [{ atMs: 3000, apply: firstSale }],
   },
   {
     id: 'mk-fees', target: 'mk-more', durationMs: 9000,
-    title: 'Fees add up.',
+    title: 'Costs add up.',
     body: ({ fees }) => feesCaption(fees),
     onEnter: s => nextBatchArrives(openFees(s)),
   },
@@ -151,17 +151,17 @@ export const MARKETING_STEPS: readonly DemoStep[] = [
 ];
 
 /**
- * Marketing's fee step: listing and hosting in the spec's words ("Every joke you
- * release costs $0.10 to list, and 5¢ a minute while it sits unsold. Release
- * jokes that will sell."), then shipping and storage only in a round that still
- * charges them. A fee that is 0 is never named.
+ * Marketing's costs step: the release cost and hosting ("Every joke you release
+ * costs $0.50, plus 5¢ a minute while it sits unsold. Release jokes that will
+ * sell."), then shipping and storage only in a round that still charges them.
+ * A cost that is 0 is never named.
  */
 export function feesCaption(fees: TourRound['fees']): string {
   const shown = shownFees(fees);
-  const list = `${fmtFee(fees.costOfPublishing)} to list`;
+  const list = fmtFee(fees.costOfPublishing);
   const host = `${fmtCents(fees.hostingFeePerJokeMinute)} a minute while it sits unsold`;
   const parts: string[] = [];
-  if (shown.listing && shown.hosting) parts.push(`Every joke you release costs ${list}, and ${host}.`);
+  if (shown.listing && shown.hosting) parts.push(`Every joke you release costs ${list}, plus ${host}.`);
   else if (shown.listing) parts.push(`Every joke you release costs ${list}.`);
   else if (shown.hosting) parts.push(`Every joke you release costs ${host}.`);
   if (shown.shipping) parts.push('Every batch pays shipping.');

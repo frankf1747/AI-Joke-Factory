@@ -81,7 +81,7 @@ export const DEMO_KEEP: ReadonlyArray<{ index: number; topic: string; title: str
 export const EARLIER_BATCH_ID = 101;
 /** The batch the tour sends (Joke Maker) or receives (Marketing). */
 export const SENT_BATCH_ID = 102;
-/** The batch that lands on Marketing's desk during "Fees add up". */
+/** The batch that lands on Marketing's desk during "Costs add up". */
 export const NEXT_BATCH_ID = 103;
 
 /** Joke id of the n-th joke (0-based) of a demo batch. */
@@ -108,6 +108,8 @@ export interface TourMoney {
   shippingFeeLarge: number;
   storageFeePerJokeMinute: number;
   hostingFeePerJokeMinute: number;
+  /** Each team's cash at the start; the Scoreboard shows it plus profit. Absent: profit is shown. */
+  startingBalance?: number;
 }
 
 /** The round a tour is played for: its number (the shipping copy differs) and its money. */
@@ -148,6 +150,7 @@ export function demoOptionsFor(role: TourRole, config: GameConfig): DemoOptions 
       shippingFeeStandard: amount(config.shippingFeeStandard, 0),
       shippingFeeLarge: amount(config.shippingFeeLarge, 0),
       storageFeePerJokeMinute: amount(config.storageFeePerJokeMinute, 0),
+      startingBalance: amount(config.startingBalance, 0),
       hostingFeePerJokeMinute: amount(config.hostingFeePerJokeMinute, 0),
     },
   };
@@ -218,13 +221,15 @@ export function settle(s: DemoState): DemoState {
     avg_publish_to_first_sale_s: 75,
     batch_series: [],
   };
+  const profit = classic - lean.shipping - lean.storage - lean.hosting;
   const summary: ApiTeamSummaryResponse = {
     team: { id: DEMO_TEAM_ID, name: DEMO_TEAM_NAME },
     round_id: 1,
     rank: 2,
     points: sales,
     total_sales: sales,
-    profit: classic - lean.shipping - lean.storage - lean.hosting,
+    profit,
+    ...(fees.startingBalance != null ? { balance: fees.startingBalance + profit } : {}),
     batches_created: s.game.batches.length,
     batches_processed: decided.length,
     published_jokes: published,
@@ -398,7 +403,7 @@ export function topicsAndTitles(s: DemoState): DemoState {
 /** The note box holds Marketing's note (typed in by the stage). */
 export const writeNote = (s: DemoState) => withUi(s, { mkNote: DEMO_NOTE });
 
-/** "Fees and wait times" opens, showing the sales chart (shipping, storage, hosting) and the waits. */
+/** "Costs and wait times" opens, showing the sales chart (shipping, storage, hosting) and the waits. */
 export const openFees = (s: DemoState) => withUi(s, { feesOpen: true });
 
 /** The next batch, #103, has been waiting on Marketing's desk for 52 s. */

@@ -44,7 +44,7 @@ const TeamsList: React.FC<{ record: RunRecord }> = ({ record }) => {
               <dd className="text-right font-mono">{l.r1 && l.r2 ? signedProfit(l.r2.profit - l.r1.profit) : DASH}</dd>
               <dt>Never sold</dt>
               <dd className="text-right font-mono">{pair(l, t => (t.never_sold === null ? DASH : String(t.never_sold)))}</dd>
-              <dt>Fees</dt><dd className="text-right font-mono">{pair(l, t => formatProfit(t.fees.total))}</dd>
+              <dt>Costs</dt><dd className="text-right font-mono">{pair(l, t => formatProfit(t.fees.total))}</dd>
             </dl>
           </li>
         ))}

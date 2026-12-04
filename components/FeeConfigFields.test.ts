@@ -91,7 +91,7 @@ describe('FeeConfigFields', () => {
     expect(shippingOrderError({ ...config, shippingFeeSmall: 2, shippingFeeStandard: 2, shippingFeeLarge: 2 })).toBeNull();
     expect(shippingOrderError({ ...config, shippingFeeSmall: 3 })).toBe(SHIPPING_ORDER_TEXT);
     expect(shippingOrderError({ ...config, shippingFeeLarge: 1.5 })).toBe(SHIPPING_ORDER_TEXT);
-    expect(SHIPPING_ORDER_TEXT).toBe('Shipping fees must rise with batch size: 1–4 jokes ≤ 5 jokes ≤ 6–10 jokes.');
+    expect(SHIPPING_ORDER_TEXT).toBe('Shipping costs must rise with batch size: 1–4 jokes ≤ 5 jokes ≤ 6–10 jokes.');
   });
 
   it('shows the order message inline while the shipping fees fall, and not otherwise', () => {

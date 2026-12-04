@@ -118,17 +118,17 @@ describe('the demo plays on the real screen', () => {
     expect(renderStep(o, 'mk-note', 0, true)).toContain(`${DEMO_NOTE.length}/500`);
   });
 
-  it('opens "Fees and wait times" for the fees step, with the sales chart, and shows the new feedback card', () => {
+  it('opens "Costs and wait times" for the fees step, with the sales chart, and shows the new feedback card', () => {
     const o = opts('QUALITY_CONTROL');
-    expect(renderStep(o, 'mk-scoreboard')).toContain('Fees and wait times');
+    expect(renderStep(o, 'mk-scoreboard')).toContain('Costs and wait times');
     expect(renderStep(o, 'mk-scoreboard')).not.toContain('Where your sales went');
     const fees = renderStep(o, 'mk-fees');
-    for (const part of ['Where your sales went', 'Shipping', 'Storage', 'Hosting', 'Listing and discard fees']) expect(fees).toContain(part);
+    for (const part of ['Where your sales went', 'Shipping', 'Storage', 'Hosting', 'Release and discard costs']) expect(fees).toContain(part);
     expect(renderStep(o, 'mk-feedback')).toContain('To-Do Overload');
     expect(renderStep(o, 'mk-expand')).toContain('Pop out');
   });
 
-  it('ignores the student\'s own "Fees and wait times" choice and never writes it', () => {
+  it('ignores the student\'s own "Costs and wait times" choice and never writes it', () => {
     storage.setItem('jf_more_tiles_joke_maker', '1');
     storage.setItem('jf_more_tiles_quality_control', '1');
     storage.writes = [];

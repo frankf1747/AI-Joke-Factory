@@ -45,7 +45,7 @@ describe('Instructor Live tab, the leaderboard', () => {
     expect(headers(out)).toEqual(LEAN_HEADERS);
     expect(out).toMatch(/<th[^>]*aria-sort="descending"[^>]*><button[^>]*>Profit/);
     // An old round charges all five: listing 8 × $0.10 and discard 1 × $0.01 join the Lean fees.
-    expect(out).toContain('title="Listing $0.80, Hosting $0.20, Shipping $8.00, Storage $1.50, Discard $0.01"');
+    expect(out).toContain('title="Release $0.80, Hosting $0.20, Shipping $8.00, Storage $1.50, Discard $0.01"');
     expect(out).toContain('$10.51');
     // The waits are no longer on the board.
     expect(out).not.toContain('Sent to released');
@@ -102,7 +102,7 @@ describe('Instructor Live tab, the leaderboard', () => {
       user: instructor,
       instructorStatsRound1: { round_id: 1, leaderboard: [row(1, { setup_cost: 4, carrying_cost: 2.5 })] },
     });
-    expect(out).toContain('title="Listing $0.80, Hosting $0.00, Shipping $4.00, Storage $2.50, Discard $0.01"');
+    expect(out).toContain('title="Release $0.80, Hosting $0.00, Shipping $4.00, Storage $2.50, Discard $0.01"');
     expect(out).toContain('$7.31');
     expect(out).not.toContain('NaN');
   });
@@ -134,7 +134,7 @@ describe('Instructor Live tab, the leaderboard', () => {
       instructorStatsRound1: { round_id: 1, leaderboard: [row(1, lean)] },
       instructorStatsRound2: { round_id: 2, leaderboard: [row(1, lean)] },
     });
-    expect(out).toContain('Same rules and fees in both rounds, per team');
+    expect(out).toContain('Same rules and costs in both rounds, per team');
     expect(out).not.toContain('Push rules vs lean rules');
   });
 });
@@ -152,12 +152,12 @@ describe('Instructor Live tab, class totals', () => {
         ],
       },
     });
-    for (const text of ['Sales, all teams', 'Profit, all teams', 'Released, never sold', 'Fees paid']) expect(out).toContain(text);
+    for (const text of ['Sales, all teams', 'Profit, all teams', 'Released, never sold', 'Costs paid']) expect(out).toContain(text);
     expect(out).toContain('16 jokes released');
     expect(out).toContain('best $4.00, worst −$1.50');
     // 6 of the 8 jokes the batches released never sold (published_jokes says 16).
     expect(out).toContain('75% of released jokes');
-    expect(out).toContain('listing, hosting, shipping, storage and discard');
+    expect(out).toContain('release, hosting, shipping, storage and discard');
   });
 
   it('at the two-cost defaults: Fees = listing + hosting, named so, with a two-segment fee bar', () => {
@@ -165,8 +165,8 @@ describe('Instructor Live tab, class totals', () => {
       user: instructor, config: TWO_COST_CONFIG,
       instructorStatsRound1: { round_id: 1, leaderboard: [row(1, { shipping_cost: 0, storage_cost: 0, hosting_cost: 0.2 })] },
     });
-    expect(out).toContain('listing and hosting');
-    expect(out).toContain('title="Listing $0.80, Hosting $0.20"');
+    expect(out).toContain('release and hosting');
+    expect(out).toContain('title="Release $0.80, Hosting $0.20"');
     expect(out).toContain('$1.00');
     for (const gone of ['Shipping $', 'Storage $', 'shipping, storage', 'var(--chart-shipping)']) expect(out).not.toContain(gone);
   });
@@ -178,7 +178,7 @@ describe('Instructor Live tab, class totals', () => {
     });
     expect(out).toContain('Sales, all teams');
     expect(out).not.toContain('Released, never sold');
-    expect(out).not.toContain('Fees paid');
+    expect(out).not.toContain('Costs paid');
   });
 });
 

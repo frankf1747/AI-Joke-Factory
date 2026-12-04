@@ -68,10 +68,15 @@ export function feesTotal(f: TeamFees): number {
   return FEE_KINDS.reduce((sum, k) => sum + f[k], 0);
 }
 
-/** "listing and hosting", "listing, hosting and shipping": the shown fees in words; "no fees" when none. */
+/** What each cost is called in a sentence. */
+const COST_WORD: Record<FeeKind, string> = {
+  listing: 'release', hosting: 'hosting', shipping: 'shipping', storage: 'storage', discard: 'discard',
+};
+
+/** "release and hosting", "release, hosting and shipping": the shown costs in words; "no costs" when none. */
 export function feeNames(shown: ShownFees): string {
-  const names = FEE_KINDS.filter(k => shown[k]);
-  if (names.length === 0) return 'no fees';
+  const names = FEE_KINDS.filter(k => shown[k]).map(k => COST_WORD[k]);
+  if (names.length === 0) return 'no costs';
   if (names.length === 1) return names[0];
   return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 }

@@ -249,7 +249,7 @@ describe('buildDemoState', () => {
     expect(after.game.teamSummary!.unprocessed_batches).toBe(0);
   });
 
-  it('Marketing: "Fees add up" opens Fees and wait times and lands the next batch on the desk; the feedback card gets a new read', () => {
+  it('Marketing: "Costs add up" opens Costs and wait times and lands the next batch on the desk; the feedback card gets a new read', () => {
     const o = opts('QUALITY_CONTROL');
     expect(at(o, 'mk-scoreboard').ui.feesOpen).toBe(false);
     const fees = at(o, 'mk-fees');
@@ -290,7 +290,7 @@ describe('buildDemoState', () => {
     expect(joined.map(j => `B-${j.batchId} #${j.position}`)).toEqual(['B-102 #1', 'B-101 #4', 'B-101 #3']);
   });
 
-  it('the Joke Maker tour never opens Fees and wait times', () => {
+  it('the Joke Maker tour never opens Costs and wait times', () => {
     const o = opts('JOKE_MAKER');
     for (let k = 0; k < stepsOf(o).length; k++) expect(endOf(o, k).ui.feesOpen).toBe(false);
   });
@@ -380,8 +380,17 @@ describe('typing', () => {
 
 describe('demoOptionsFor', () => {
   it('reads the round number, prices and fees from the round, never fixed text', () => {
-    expect(demoOptionsFor('QUALITY_CONTROL', { ...TEST_CONFIG, round: 2, ...ODD_FEES })).toEqual(opts('QUALITY_CONTROL', 2, ODD_FEES));
-    expect(demoOptionsFor('JOKE_MAKER', TEST_CONFIG)).toEqual(opts('JOKE_MAKER', 1, DEFAULT_FEES));
+    // TEST_CONFIG starts each team at $20.
+    expect(demoOptionsFor('QUALITY_CONTROL', { ...TEST_CONFIG, round: 2, ...ODD_FEES }))
+      .toEqual(opts('QUALITY_CONTROL', 2, { ...ODD_FEES, startingBalance: 20 }));
+    expect(demoOptionsFor('JOKE_MAKER', TEST_CONFIG)).toEqual(opts('JOKE_MAKER', 1, { ...DEFAULT_FEES, startingBalance: 20 }));
+  });
+
+  it('shows the balance, the starting balance plus profit, on the demo scoreboard', () => {
+    const o = demoOptionsFor('QUALITY_CONTROL', TEST_CONFIG);
+    const s = endOf(o, 0);
+    expect(s.game.teamSummary?.balance).toBeCloseTo(20 + (s.game.teamSummary?.profit ?? 0));
+    expect(endOf(opts('QUALITY_CONTROL'), 0).game.teamSummary).not.toHaveProperty('balance');
   });
 
   it('falls back to the default prices and to no fee for broken values', () => {

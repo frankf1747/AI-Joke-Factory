@@ -19,7 +19,7 @@ describe('tourPlan', () => {
       'You choose the batch size now. Smaller batches reach customers and come back with feedback sooner.',
     );
     expect(tourPlan('QUALITY_CONTROL', CONFIG).steps.find(s => s.id === 'mk-fees')!.body)
-      .toContain('Every joke you release costs $0.10 to list, and 5¢ a minute while it sits unsold.');
+      .toContain('Every joke you release costs $0.10, plus 5¢ a minute while it sits unsold.');
     expect(tourPlan('QUALITY_CONTROL', CONFIG).steps).toHaveLength(12);
   });
 

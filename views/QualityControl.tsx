@@ -63,7 +63,7 @@ const QualityControl: React.FC = () => {
   const [selectedIdsState, setSelectedIds] = useState<Set<number>>(() => new Set());
   const [batchFeedbackState, setBatchFeedback] = useState('');
   /* Guided tour: inside the demo stage the script drives the picks, Topics,
-     titles, note, "Fees and wait times" and the Next step line's clock, and the cards
+     titles, note, "Costs and wait times" and the Next step line's clock, and the cards
      stay in the order they arrived (services/tour/demoUi.ts). In the real game
      there is no DemoUi and the marketer's own state does. */
   const demoUi = useDemoUi();
@@ -304,7 +304,7 @@ const QualityControl: React.FC = () => {
     () => computeAvgCreatedToPublishSeconds(batches.filter(b => b.team === user?.team)),
     [batches, user?.team],
   );
-  /* Lean market mode: the Fees and wait times disclosure (components/FeesAndWaits.tsx)
+  /* Lean market mode: the Costs and wait times disclosure (components/FeesAndWaits.tsx)
      replaces More numbers. Nothing of it renders for a CLASSIC round. The lean
      charts are instructor-only. */
   const leanMode = config.marketMode === 'LEAN';

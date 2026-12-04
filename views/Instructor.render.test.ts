@@ -98,8 +98,8 @@ describe('Instructor screen, the Setup tab', () => {
   });
 
   it('says inline why shipping fees that fall with batch size cannot be applied', () => {
-    expect(setup({ config: { ...between, shippingFeeSmall: 4 } })).toContain('Shipping fees must rise with batch size: 1–4 jokes ≤ 5 jokes ≤ 6–10 jokes.');
-    expect(setup()).not.toContain('Shipping fees must rise');
+    expect(setup({ config: { ...between, shippingFeeSmall: 4 } })).toContain('Shipping costs must rise with batch size: 1–4 jokes ≤ 5 jokes ≤ 6–10 jokes.');
+    expect(setup()).not.toContain('Shipping costs must rise');
   });
 
   it('with nothing changed: "No changes." and Apply is disabled', () => {

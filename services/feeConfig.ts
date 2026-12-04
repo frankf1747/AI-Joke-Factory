@@ -59,7 +59,7 @@ export function changedFees(local: FeeConfigValues, config: FeeConfigValues): Pa
   return out;
 }
 
-export const SHIPPING_ORDER_TEXT = 'Shipping fees must rise with batch size: 1–4 jokes ≤ 5 jokes ≤ 6–10 jokes.';
+export const SHIPPING_ORDER_TEXT = 'Shipping costs must rise with batch size: 1–4 jokes ≤ 5 jokes ≤ 6–10 jokes.';
 
 /**
  * The server refuses shipping fees that fall with batch size (400

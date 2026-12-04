@@ -1,4 +1,4 @@
-/* "Fees and wait times" (spec 4.4): the disclosure that replaces "More numbers"
+/* "Costs and wait times" (spec 4.4): the disclosure that replaces "More numbers"
    on Marketing's screen in Lean rounds. Collapsed by default. Two charts: where
    this round's sales went (the fees the round charges, then profit) and how
    long a joke waits on average. Only the fees whose amount is above 0 for the
@@ -25,7 +25,7 @@ const SEGMENT: Record<FeeSegmentKey, { name: string; color: string }> = {
   shipping: { name: 'Shipping', color: 'var(--chart-shipping)' },
   storage: { name: 'Storage', color: 'var(--chart-storage)' },
   hosting: { name: 'Hosting', color: 'var(--chart-hosting)' },
-  listing: { name: 'Listing fees', color: 'var(--chart-discards)' },
+  listing: { name: 'Release costs', color: 'var(--chart-discards)' },
   profit: { name: 'Profit', color: 'var(--selling)' },
 };
 
@@ -76,7 +76,7 @@ const SalesChart: React.FC<{ summary: ApiTeamSummaryResponse; config: GameConfig
   const isShown = (key: FeeSegmentKey) =>
     key === 'profit' || (key === 'listing' ? shown.listing || shown.discard : shown[key]);
   const nameOf = (key: FeeSegmentKey) =>
-    key === 'listing' && shown.discard ? 'Listing and discard fees' : SEGMENT[key].name;
+    key === 'listing' && shown.discard ? 'Release and discard costs' : SEGMENT[key].name;
   const pct = (amount: number) => (bar.revenue > 0 ? Math.round((amount / bar.revenue) * 100) : 0);
   const sub: Partial<Record<FeeSegmentKey, string | undefined>> = {
     shipping: typeof summary.batches_created === 'number'
@@ -155,7 +155,7 @@ const NO_EXTRAS: FeesAndWaitsExtra[] = [];
 export const FeesAndWaits: React.FC<{
   summary: ApiTeamSummaryResponse | null;
   config: GameConfig;
-  /** data-tour id for the guided tour (Marketing's "Fees add up" step). */
+  /** data-tour id for the guided tour (Marketing's "Costs add up" step). */
   tourId?: 'mk-more';
   /** The More numbers that no chart shows, as a plain list under the charts. */
   extras?: FeesAndWaitsExtra[];
@@ -185,7 +185,7 @@ export const FeesAndWaits: React.FC<{
         aria-controls={panelId}
         className="w-full flex items-center justify-between gap-1 py-1.5 text-xs font-semibold text-[color:var(--ink-3)] hover:text-[color:var(--ink)]"
       >
-        Fees and wait times
+        Costs and wait times
         <Chevron size={14} aria-hidden="true" />
       </button>
       <div
@@ -203,7 +203,7 @@ export const FeesAndWaits: React.FC<{
                 {marketing + market > 0 && <WaitChart marketing={marketing} market={market} shown={shownFees(config)} />}
               </>
             ) : (
-              <p className="text-sm text-[color:var(--ink-3)]">Fees and wait times appear once the round starts.</p>
+              <p className="text-sm text-[color:var(--ink-3)]">Costs and wait times appear once the round starts.</p>
             )}
             {extras.length > 0 && (
               <dl className="space-y-1 border-t pt-3" style={{ borderColor: 'var(--rule)' }}>
