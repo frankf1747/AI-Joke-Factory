@@ -15,7 +15,7 @@ vi.mock('./GuidedTour', async () => {
 });
 
 import { GameContext } from '../../context';
-import { RoleLayout, TOUR_REPLAY_LABEL } from '../../components';
+import { RoleLayout, TOUR_PROMPT_LABEL, TOUR_PROMPT_TEXT, TOUR_REPLAY_LABEL, tourPhaseAfterPoll } from '../../components';
 import { demoGameContext, type DemoGameData } from '../../services/tour/demoGame';
 import { TOUR_SEEN_PREFIX } from '../../services/tour/seen';
 import { TOUR_SEEN_PREFIX as E2E_TOUR_SEEN_PREFIX } from '../../scripts/e2e/browser/session';
@@ -40,20 +40,22 @@ class SpyStorage {
 /** The lobby before Round 1 starts, at the default fees. */
 const CONFIG: GameConfig = { ...TEST_CONFIG, status: 'LOBBY', isActive: false, startTime: null, elapsedTime: 0 };
 
-function game(role: Role, over: { isActive?: boolean; roundId?: number | null } = {}): DemoGameData {
+type Over = { isActive?: boolean; roundId?: number | null; roundStatuses?: DemoGameData['roundStatuses'] };
+
+function game(role: Role, over: Over = {}): DemoGameData {
   const user: User = {
     user_id: 5, display_name: 'Ann_bo', role, team_id: 3, id: '5', name: 'Ann_bo', team: '3', wallet: 0, purchasedJokes: [],
   };
   return {
     user, roster: [user], config: { ...CONFIG, isActive: over.isActive ?? false }, teamNames: {}, batches: [], sales: {},
-    roundId: over.roundId === undefined ? 7 : over.roundId, roundIds: { 1: null, 2: null }, roundStatuses: { 1: null, 2: null }, roundTimes: { 1: { startedAt: null, endedAt: null }, 2: { startedAt: null, endedAt: null } },
+    roundId: over.roundId === undefined ? 7 : over.roundId, roundIds: { 1: null, 2: null }, roundStatuses: over.roundStatuses ?? { 1: null, 2: null }, roundTimes: { 1: { startedAt: null, endedAt: null }, 2: { startedAt: null, endedAt: null } },
     marketItems: [], teamSummary: null, teamFeedback: null, instructorLobby: null, instructorStats: null,
     instructorStatsRound1: null, instructorStatsRound2: null, qcQueue: null, qcQueueSize: null,
   };
 }
 
 const Screen = () => createElement('main', null, 'the live screen');
-const render = (role: Role, over: { isActive?: boolean; roundId?: number | null } = {}) =>
+const render = (role: Role, over: Over = {}) =>
   renderToStaticMarkup(createElement(GameContext.Provider, { value: demoGameContext(game(role, over)) },
     createElement(RoleLayout, { tourView: Screen }, createElement(Screen))));
 
@@ -75,15 +77,28 @@ describe('a student\'s first visit', () => {
       expect(html).toContain(`aria-label="${TOUR_REPLAY_LABEL}"`);
     });
 
-    it(`${role}: mid-round too, the tour plays on its own, with no text prompt`, () => {
+    it(`${role}: mid-round the tour never opens on its own; the header offers it instead`, () => {
       const html = render(role, { isActive: true });
-      expect(html).toContain(`data-test-tour="${role}"`);
-      expect(html).not.toContain('Take the tour');
+      expect(html).not.toContain('data-test-tour');
+      expect(html).toContain(TOUR_PROMPT_TEXT);
+      expect(html).toContain(`title="${TOUR_PROMPT_LABEL}"`);
+      expect(html).toContain('aria-label="Dismiss the tour prompt"');
       expect(html).not.toContain(OLD_PILL_TEXT);
-      expect(html).not.toContain('aria-label="Dismiss the tour prompt"');
       expect(html).toContain(`aria-label="${TOUR_REPLAY_LABEL}"`);
     });
   }
+
+  it('a pair re-seated mid-round: the round statuses say running though config does not yet, so no tour', () => {
+    for (const roundStatuses of [{ 1: 'ACTIVE', 2: null }, { 1: 'ENDED', 2: 'ACTIVE' }] as const) {
+      const html = render(Role.QUALITY_CONTROL, { isActive: false, roundStatuses });
+      expect(html).not.toContain('data-test-tour');
+      expect(html).toContain(TOUR_PROMPT_TEXT);
+    }
+  });
+
+  it('between rounds (Round 1 over, Round 2 not started) the tour plays', () => {
+    expect(render(Role.QUALITY_CONTROL, { roundStatuses: { 1: 'ENDED', 2: 'CONFIGURED' } })).toContain('data-test-tour="QUALITY_CONTROL"');
+  });
 
   it('waits for the student\'s round before deciding', () => {
     const html = render(Role.JOKE_MAKER, { roundId: null });
@@ -97,6 +112,20 @@ describe('a student\'s first visit', () => {
     render(Role.QUALITY_CONTROL, { isActive: true });
     expect(storage.writes).toEqual([]);
     expect(render(Role.JOKE_MAKER)).toContain('data-test-tour="JOKE_MAKER"');
+  });
+});
+
+describe('a student who arrived mid-round', () => {
+  it('gets the tour once the round stops running, if they neither took nor dismissed it', () => {
+    expect(tourPhaseAfterPoll('prompt', false)).toBe('tour');
+  });
+  it('is never interrupted while the round runs', () => {
+    expect(tourPhaseAfterPoll('prompt', true)).toBe('prompt');
+  });
+  it('leaves every other phase alone', () => {
+    for (const phase of ['pending', 'idle', 'tour'] as const) {
+      for (const active of [false, true]) expect(tourPhaseAfterPoll(phase, active)).toBe(phase);
+    }
   });
 });
 

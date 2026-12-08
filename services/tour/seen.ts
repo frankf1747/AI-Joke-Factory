@@ -65,21 +65,22 @@ export interface LaunchInput {
   roundActive: boolean;
 }
 
-/** 'tour' auto-plays; 'none' leaves only the "?" to replay it. */
-export type LaunchMode = 'tour' | 'none';
+/** 'tour' auto-plays; 'prompt' shows the header's "Take the tour" link; 'none' leaves only the "?". */
+export type LaunchMode = 'tour' | 'prompt' | 'none';
 
-/* The first visit always plays the tour, mid-round too: students who logged in
-   after the round started (Marketing often does) used to get only a small
-   "Take the tour" text button, and missed the tour (course feedback,
-   December 2026). Mid-round the tour's skip button reads "Round started. Go to
-   the game.", so nobody is held up. `roundActive` stays in the input for that
-   caller and for the tests. */
-export function launchMode({ role, watch, seen }: LaunchInput): LaunchMode {
+/* The tour never opens on its own while the round is running: it would cover
+   the screen a student is playing on. Before a round (and between rounds) it
+   opens the first time. A student who arrives mid-round gets the header's
+   "Take the tour" link instead, and if they neither take nor dismiss it, the
+   tour opens once the round stops running, before the next one (components.tsx
+   tourPhaseAfterPoll). Marketing often arrives mid-round, which is how the
+   course feedback of December 2026 found students who never saw the tour. */
+export function launchMode({ role, watch, seen, roundActive }: LaunchInput): LaunchMode {
   if (!isTourRole(role) || watch || seen !== false) return 'none';
-  return 'tour';
+  return roundActive ? 'prompt' : 'tour';
 }
 
-/** A tour role, not watch mode, flag unset, in any round state. */
+/** A tour role, not watch mode, flag unset, round not running. */
 export function shouldAutoPlay(input: LaunchInput): boolean {
   return launchMode(input) === 'tour';
 }
