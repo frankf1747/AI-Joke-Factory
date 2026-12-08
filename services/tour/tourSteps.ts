@@ -13,7 +13,7 @@
 import { fmtCents, fmtFee, fmtPerMinute } from '../leanMode';
 import { shownFees } from '../shownFees';
 import {
-  batchArrives, certify, customersReport, firstSale, minuteLater, openFees, openSentBatch, pick,
+  batchCount, batchArrives, certify, customersReport, firstSale, minuteLater, openFees, openSentBatch, pick,
   releaseSentBatch, sendBatch, splitOnDesk, giveTitles, typeDraft,
   type DemoStep, type TourRound,
 } from './demoScript';
@@ -43,11 +43,14 @@ export const JOKE_MAKER_STEPS: readonly DemoStep[] = [
     onEnter: certify, beats: [{ atMs: 3000, apply: sendBatch }],
   },
   {
-    id: 'jm-batch-size', target: 'jm-send',
+    id: 'jm-batch-size', target: 'jm-batch-rule',
     title: 'Batch size.',
-    body: ({ roundNumber }) => (roundNumber === 1
-      ? 'Every batch is 5 jokes. Keep them coming.'
-      : 'You choose the batch size now. Smaller batches reach customers and come back with feedback sooner.'),
+    body: ({ roundNumber, round1BatchSize, round2BatchLimit }) => {
+      const exact = batchCount(round1BatchSize, 5);
+      return roundNumber === 1
+        ? `In Round 1, every batch is exactly ${exact} jokes. Ask your AI tool for ${exact} at a time.`
+        : `In Round 2 you choose the size, up to ${batchCount(round2BatchLimit, 10)} jokes per batch. Smaller batches reach customers and come back with feedback sooner.`;
+    },
   },
   {
     id: 'jm-value-stream', target: 'jm-value-stream', durationMs: 8000,
@@ -127,7 +130,7 @@ export const MARKETING_STEPS: readonly DemoStep[] = [
   {
     id: 'mk-goal', target: null, finishLabel: 'Start',
     title: 'Your goal.',
-    body: 'Ship what sells, share what customers said with your Joke Maker, and improve every batch.',
+    body: 'Release the jokes that will sell, read what customers said, and choose better with every batch.',
   },
 ];
 

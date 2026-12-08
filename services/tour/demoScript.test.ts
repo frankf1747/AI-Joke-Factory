@@ -358,8 +358,17 @@ describe('demoOptionsFor', () => {
   it('reads the round number, prices and fees from the round, never fixed text', () => {
     // TEST_CONFIG starts each team at $20.
     expect(demoOptionsFor('QUALITY_CONTROL', { ...TEST_CONFIG, round: 2, ...ODD_FEES }))
-      .toEqual(opts('QUALITY_CONTROL', 2, { ...ODD_FEES, startingBalance: 20 }));
-    expect(demoOptionsFor('JOKE_MAKER', TEST_CONFIG)).toEqual(opts('JOKE_MAKER', 1, { ...DEFAULT_FEES, startingBalance: 20 }));
+      .toEqual({ ...opts('QUALITY_CONTROL', 2, { ...ODD_FEES, startingBalance: 20 }), round1BatchSize: TEST_CONFIG.round1BatchSize, round2BatchLimit: TEST_CONFIG.round2BatchLimit });
+    expect(demoOptionsFor('JOKE_MAKER', TEST_CONFIG)).toEqual({ ...opts('JOKE_MAKER', 1, { ...DEFAULT_FEES, startingBalance: 20 }), round1BatchSize: TEST_CONFIG.round1BatchSize, round2BatchLimit: TEST_CONFIG.round2BatchLimit });
+  });
+
+  it('reads the batch rule from the round, falling back to 5 and 10 when it is missing or broken', () => {
+    expect(demoOptionsFor('JOKE_MAKER', { ...TEST_CONFIG, round1BatchSize: 4, round2BatchLimit: 8 }))
+      .toMatchObject({ round1BatchSize: 4, round2BatchLimit: 8 });
+    for (const bad of [0, -1, 2.5, NaN, undefined]) {
+      expect(demoOptionsFor('JOKE_MAKER', { ...TEST_CONFIG, round1BatchSize: bad as any, round2BatchLimit: bad as any }))
+        .toMatchObject({ round1BatchSize: 5, round2BatchLimit: 10 });
+    }
   });
 
   it('shows the balance, the starting balance plus profit, on the demo scoreboard', () => {
