@@ -3,12 +3,13 @@
 
    Every joke the team released, newest first, in a list that scrolls. Each
    joke shows its title (hover or focus it for the full joke) and, top right,
-   how many times it sold. Every released joke, sold or not, then shows a
-   red box with a thumbs down for each criterion it missed, with the joke's
+   how many times it sold. Every released joke, sold or not, then shows one
+   box per criterion. A missed one is red with a thumbs down and the joke's
    own level on it (Humor Style "Pun"): that is why it did not sell, or did
-   not sell more. Criteria it landed are not shown. Hover or focus a box for
-   what the criterion means and its levels. A joke the customers have not
-   judged yet shows no boxes.
+   not sell more. A landed one is green with a thumbs up and the criterion's
+   name only, no level, so the card does not spell out the ideal. Hover or
+   focus a box for what the criterion means and its levels. A joke the
+   customers have not judged yet shows no boxes.
 
    "What customers judge" is the six labels; each one's hover holds the same
    definition and levels.
@@ -38,14 +39,15 @@ export const GuideTip: React.FC<{ guide: DimensionGuide; level?: FeedbackLevel }
     <span className="mt-1.5 block opacity-80">{`Levels: ${levelsText(guide)}.`}</span>
     {level && (
       <span className="mt-1.5 block font-semibold">
-        {`This joke: ${levelText(level.id, level.category)}. ${level.landed ? 'Customers liked it.' : 'Customers did not like it.'}`}
+        {level.landed ? 'Customers liked this joke on it.' : `This joke: ${levelText(level.id, level.category)}. Customers did not like it.`}
       </span>
     )}
   </>
 );
 
-/** One criterion of a sold joke: the label with the thumb at the right, the level below
-    across the box's full width (a long level such as "Self-deprecating" needs it). */
+/** One criterion of a released joke: the label with the thumb at the right. A missed one
+    also shows the joke's level below, across the box's full width (a long level such as
+    "Self-deprecating" needs it); a landed one shows the label only. */
 export const LevelBox: React.FC<{ level: FeedbackLevel }> = ({ level }) => {
   const guide = guideFor(level.id);
   const Thumb = level.landed ? ThumbsUp : ThumbsDown;
@@ -55,7 +57,9 @@ export const LevelBox: React.FC<{ level: FeedbackLevel }> = ({ level }) => {
         <span className="min-w-0 truncate text-[11px] leading-tight opacity-80">{level.label}</span>
         <Thumb size={14} strokeWidth={2.25} aria-hidden="true" className="shrink-0" />
       </span>
-      <span className="mt-0.5 block break-words text-[12.5px] font-semibold leading-tight">{levelText(level.id, level.category)}</span>
+      {!level.landed && (
+        <span className="mt-0.5 block break-words text-[12.5px] font-semibold leading-tight">{levelText(level.id, level.category)}</span>
+      )}
       <span className="sr-only">{level.landed ? 'landed' : 'missed'}</span>
     </>
   );
@@ -75,11 +79,10 @@ export const LevelBox: React.FC<{ level: FeedbackLevel }> = ({ level }) => {
   );
 };
 
-/** One released joke: title, sale count, and a red box per criterion it missed. */
+/** One released joke: title, sale count, and a box per criterion (red with the level when missed, green when landed). */
 export const FeedbackItem: React.FC<{ row: FeedbackRow }> = ({ row }) => {
   const title = row.joke_title || 'Untitled joke';
   const sold = row.sold_count > 0;
-  const missed = row.levels.filter(l => !l.landed);
   return (
     <article className="py-3 mk-fade-in" data-feedback-joke={row.joke_id}>
       <div className="flex items-start justify-between gap-3">
@@ -109,16 +112,13 @@ export const FeedbackItem: React.FC<{ row: FeedbackRow }> = ({ row }) => {
       {row.joke_count != null && row.joke_count > 1 && (
         <p className="mt-1.5 text-[13px] font-medium" style={{ color: 'var(--warn)' }}>{severalJokesNote(row.joke_count)}</p>
       )}
-      {missed.length > 0 && (
+      {row.levels.length > 0 && (
         <ul
-          className="mt-2 grid gap-1.5 [grid-template-columns:repeat(auto-fill,minmax(112px,1fr))]"
-          aria-label={`What customers did not like about ${title}`}
+          className="mt-2 grid items-start gap-1.5 [grid-template-columns:repeat(auto-fill,minmax(112px,1fr))]"
+          aria-label={`What customers thought of ${title}`}
         >
-          {missed.map(l => <LevelBox key={l.id} level={l} />)}
+          {row.levels.map(l => <LevelBox key={l.id} level={l} />)}
         </ul>
-      )}
-      {row.levels.length > 0 && missed.length === 0 && (
-        <p className="mt-1.5 text-[13px]" style={{ color: 'var(--ink-3)' }}>Customers liked every criterion.</p>
       )}
     </article>
   );

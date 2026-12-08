@@ -290,7 +290,7 @@ function soldDims(...levels: [Level, Level, Level, Level, Level, Level]): NonNul
 
 /* What customers said about each earlier joke, newest first: every released joke,
    how many times it sold, and, sold or not, its level on all six criteria and
-   whether it landed (the card shows only the missed ones). The levels are what the AI customer would read in these
+   whether it landed (the card shows missed ones in red with the level, landed ones in green by name). The levels are what the AI customer would read in these
    texts; landed or not follows one hidden profile (Medium, Work, Observational,
    Moderate, Medium wordplay), so the boxes tell one consistent story.
    good/improve are the bots' partial read and stay as the backend sends them. */

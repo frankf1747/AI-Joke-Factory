@@ -26,8 +26,8 @@
    Since the course's December 2026 requests, every released joke, sold or
    not, also carries `dimensions` once it is judged: all six criteria, each
    with the joke's own level ("Animals", "Short") and whether it landed. That
-   is still no score and no ideal. Marketing's card shows only the missed ones
-   (why it did not sell). The payload also lists every released joke, not the
+   is still no score and no ideal. Marketing's card shows the missed ones in red
+   with their level (why it did not sell) and the landed ones in green, name only. The payload also lists every released joke, not the
    latest few, and how many times each sold.
 
    Pure and JSX-free so the mapping is testable without React
