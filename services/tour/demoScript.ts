@@ -270,14 +270,14 @@ function demoConfig(o: DemoOptions): GameConfig {
     shippingFeeSmall: o.fees.shippingFeeSmall, shippingFeeStandard: o.fees.shippingFeeStandard,
     shippingFeeLarge: o.fees.shippingFeeLarge, storageFeePerJokeMinute: o.fees.storageFeePerJokeMinute,
     hostingFeePerJokeMinute: o.fees.hostingFeePerJokeMinute, customersPerTeam: 0,
-    customersPerMinutePerTeam: 2, startingBalance: 20, buyThreshold: 3.5, jitter: 0,
+    customersPerMinutePerTeam: 2, startingBalance: 20, buyThreshold: 4, jitter: 0,
   };
 }
 
 /** The round's `feedback_joke_count` (its default): the feedback card never lists more jokes than this. */
 export const DEMO_FEEDBACK_JOKE_COUNT = 3;
 
-/* Each joke's customer read is 3 of the 5 criteria, pass or fail; a missed one on an ordered
+/* Each joke's customer read is 3 of the 6 criteria, pass or fail; a missed one on an ordered
    scale says which way to move (improve_hints), as the backend's feedback does. The ids are jokes of the demo
    batches, so the pop-out matrix can head each column "B-{id} #{position}". */
 const EARLIER_FEEDBACK: TeamFeedbackResponse = {

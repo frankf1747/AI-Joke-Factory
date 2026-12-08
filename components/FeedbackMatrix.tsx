@@ -242,7 +242,7 @@ export const FeedbackMatrix: React.FC<FeedbackMatrixProps> = ({ jokes, now }) =>
       </ol>
 
       <p className="mt-3 text-xs" style={{ color: 'var(--ink-3)' }}>
-        Customers say what landed and what missed, never by how much. Each joke shows 3 of the 5 criteria.
+        Customers say what landed and what missed, never by how much. Each joke shows 3 of the 6 criteria.
       </p>
     </div>
   );

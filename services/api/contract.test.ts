@@ -557,7 +557,7 @@ describe('team', () => {
    tests, so both shapes are spelled out once here. */
 
 const idealProfile: Record<IdealDimension, string> = {
-  LENGTH: 'Medium', TOPIC: 'Work', COMPLEXITY: 'Moderate',
+  LENGTH: 'Medium', TOPIC: 'Work', HUMOR_STYLE: 'Observational', COMPLEXITY: 'Moderate',
   WORDPLAY: 'Medium',
 };
 

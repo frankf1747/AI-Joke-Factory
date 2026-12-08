@@ -17,14 +17,25 @@ import {
 } from './dimensions';
 
 describe('DIMENSIONS catalog', () => {
-  it('has the five dimensions in backend order', () => {
+  it('has the six dimensions in backend order', () => {
     expect(DIMENSIONS.map(d => d.id)).toEqual([
-      'LENGTH', 'TOPIC', 'COMPLEXITY', 'WORDPLAY', 'TITLE_FIT',
+      'LENGTH', 'TOPIC', 'HUMOR_STYLE', 'COMPLEXITY', 'WORDPLAY', 'TITLE_FIT',
     ]);
   });
 
-  it('scores all five, so the ceiling is 5', () => {
-    expect(MAX_FIT).toBe(5);
+  it('scores all six, so the ceiling is 6', () => {
+    expect(MAX_FIT).toBe(6);
+  });
+
+  it('offers eight humor styles, no Callback, no slashes', () => {
+    const hs = dimById('HUMOR_STYLE');
+    expect(hs?.scoring).toBe('categorical');
+    expect(hs?.categories).toEqual([
+      'Pun', 'Observational', 'Irony', 'Absurdity', 'Exaggeration',
+      'Self-deprecating', 'Anti-joke', 'None of the above',
+    ]);
+    expect(hs?.categories.some(c => c.includes('/'))).toBe(false);
+    expect(DEFAULT_IDEAL_PROFILE.HUMOR_STYLE).toBe('Observational');
   });
 
   it('uses the course scales for Complexity and Wordplay, and has no Timeliness', () => {
@@ -33,8 +44,8 @@ describe('DIMENSIONS catalog', () => {
     expect(dimById('TIMELINESS')).toBeUndefined();
   });
 
-  it('offers an ideal for four dimensions — Title Fit is intrinsic', () => {
-    expect(IDEAL_DIMENSIONS).toHaveLength(4);
+  it('offers an ideal for five dimensions — Title Fit is intrinsic', () => {
+    expect(IDEAL_DIMENSIONS).toHaveLength(5);
     expect(IDEAL_DIMENSIONS.map(d => d.id)).not.toContain('TITLE_FIT');
     expect(dimById('TITLE_FIT')?.hasIdeal).toBe(false);
   });
@@ -106,6 +117,7 @@ describe('dimFit — categorical is all or nothing', () => {
   it('does not reward adjacency in the list', () => {
     // Relationships sits next to Work, but categorical has no notion of near.
     expect(dimFit('TOPIC', 'Work', 'Relationships')).toBe(0);
+    expect(dimFit('HUMOR_STYLE', 'Irony', 'Absurdity')).toBe(0);
   });
 });
 
@@ -183,29 +195,29 @@ describe('classifyLength', () => {
 });
 
 describe('trueFit', () => {
-  /** A classification that matches DEFAULT_IDEAL_PROFILE on all four, plus a grade. */
+  /** A classification that matches DEFAULT_IDEAL_PROFILE on all five, plus a grade. */
   const perfect = (): Record<string, string> => ({
     ...DEFAULT_IDEAL_PROFILE,
     TITLE_FIT: 'Perfect',
   });
 
-  it('scores a flawless joke the full 5', () => {
-    expect(trueFit(perfect(), DEFAULT_IDEAL_PROFILE)).toBe(5);
+  it('scores a flawless joke the full 6', () => {
+    expect(trueFit(perfect(), DEFAULT_IDEAL_PROFILE)).toBe(6);
   });
 
   it('docks half a point for a single adjacent ordinal miss', () => {
     const c = { ...perfect(), COMPLEXITY: 'Thoughtful' };
-    expect(trueFit(c, DEFAULT_IDEAL_PROFILE)).toBe(4.5);
+    expect(trueFit(c, DEFAULT_IDEAL_PROFILE)).toBe(5.5);
   });
 
   it('docks a whole point for a categorical miss', () => {
-    const c = { ...perfect(), TOPIC: 'Money' };
-    expect(trueFit(c, DEFAULT_IDEAL_PROFILE)).toBe(4);
+    expect(trueFit({ ...perfect(), TOPIC: 'Money' }, DEFAULT_IDEAL_PROFILE)).toBe(5);
+    expect(trueFit({ ...perfect(), HUMOR_STYLE: 'Pun' }, DEFAULT_IDEAL_PROFILE)).toBe(5);
   });
 
   it('docks a whole point for an ordinal miss of two or more steps', () => {
     const c = { ...perfect(), COMPLEXITY: 'Expert' };
-    expect(trueFit(c, DEFAULT_IDEAL_PROFILE)).toBe(4);
+    expect(trueFit(c, DEFAULT_IDEAL_PROFILE)).toBe(5);
   });
 
   it('scores an empty classification 0', () => {
@@ -219,12 +231,12 @@ describe('trueFit', () => {
       WORDPLAY: 'Heavy',
       TITLE_FIT: 'Strong',
     };
-    expect(trueFit(c, DEFAULT_IDEAL_PROFILE)).toBe(3.75);
+    expect(trueFit(c, DEFAULT_IDEAL_PROFILE)).toBe(4.75);
   });
 
   it('counts a two-topic joke as matching when the ideal topic is either one', () => {
-    expect(trueFit({ ...perfect(), TOPIC: `Animals${TOPIC_SEPARATOR}Work` }, DEFAULT_IDEAL_PROFILE)).toBe(5);
-    expect(trueFit({ ...perfect(), TOPIC: `Animals${TOPIC_SEPARATOR}Food` }, DEFAULT_IDEAL_PROFILE)).toBe(4);
+    expect(trueFit({ ...perfect(), TOPIC: `Animals${TOPIC_SEPARATOR}Work` }, DEFAULT_IDEAL_PROFILE)).toBe(6);
+    expect(trueFit({ ...perfect(), TOPIC: `Animals${TOPIC_SEPARATOR}Food` }, DEFAULT_IDEAL_PROFILE)).toBe(5);
   });
 
   it('never exceeds MAX_FIT', () => {

@@ -4,301 +4,361 @@
  "jokes": {
   "A01": {
    "TOPIC": "Technology",
+   "HUMOR_STYLE": "Anti-joke",
    "COMPLEXITY": "Moderate",
    "WORDPLAY": "Medium"
   },
   "A02": {
    "TOPIC": "Health",
+   "HUMOR_STYLE": "Observational",
    "COMPLEXITY": "Simple",
    "WORDPLAY": "None"
   },
   "A03": {
    "TOPIC": "Everyday",
+   "HUMOR_STYLE": "Pun",
    "COMPLEXITY": "Simple",
    "WORDPLAY": "Heavy"
   },
   "A04": {
    "TOPIC": "Animals",
+   "HUMOR_STYLE": "Absurdity",
    "COMPLEXITY": "Simple",
    "WORDPLAY": "None"
   },
   "A05": {
    "TOPIC": "Food",
+   "HUMOR_STYLE": "Pun",
    "COMPLEXITY": "Simple",
    "WORDPLAY": "Medium"
   },
   "A06": {
    "TOPIC": "Technology",
+   "HUMOR_STYLE": "Pun",
    "COMPLEXITY": "Simple",
    "WORDPLAY": "Heavy"
   },
   "A07": {
    "TOPIC": "Everyday",
+   "HUMOR_STYLE": "Pun",
    "COMPLEXITY": "Simple",
    "WORDPLAY": "Heavy"
   },
   "A08": {
    "TOPIC": "Everyday",
+   "HUMOR_STYLE": "Self-deprecating",
    "COMPLEXITY": "Simple",
    "WORDPLAY": "None"
   },
   "A09": {
    "TOPIC": "Everyday",
+   "HUMOR_STYLE": "Anti-joke",
    "COMPLEXITY": "Simple",
    "WORDPLAY": "None"
   },
   "A10": {
    "TOPIC": "Animals",
+   "HUMOR_STYLE": "Absurdity",
    "COMPLEXITY": "Simple",
    "WORDPLAY": "None"
   },
   "A11": {
    "TOPIC": "Everyday",
+   "HUMOR_STYLE": "Anti-joke",
    "COMPLEXITY": "Simple",
    "WORDPLAY": "None"
   },
   "A12": {
    "TOPIC": "Health",
+   "HUMOR_STYLE": "Pun",
    "COMPLEXITY": "Simple",
    "WORDPLAY": "Medium"
   },
   "A13": {
    "TOPIC": "Work",
+   "HUMOR_STYLE": "Observational",
    "COMPLEXITY": "Simple",
    "WORDPLAY": "None"
   },
   "A14": {
    "TOPIC": "Work",
+   "HUMOR_STYLE": "Observational",
    "COMPLEXITY": "Simple",
    "WORDPLAY": "None"
   },
   "A15": {
    "TOPIC": "Money",
+   "HUMOR_STYLE": "Observational",
    "COMPLEXITY": "Simple",
    "WORDPLAY": "None"
   },
   "A16": {
    "TOPIC": "Health",
+   "HUMOR_STYLE": "Observational",
    "COMPLEXITY": "Moderate",
    "WORDPLAY": "Medium"
   },
   "A17": {
    "TOPIC": "Technology",
+   "HUMOR_STYLE": "Observational",
    "COMPLEXITY": "Simple",
    "WORDPLAY": "None"
   },
   "A18": {
    "TOPIC": "Travel",
+   "HUMOR_STYLE": "Observational",
    "COMPLEXITY": "Simple",
    "WORDPLAY": "None"
   },
   "A19": {
    "TOPIC": "Everyday",
+   "HUMOR_STYLE": "Observational",
    "COMPLEXITY": "Simple",
    "WORDPLAY": "None"
   },
   "A20": {
    "TOPIC": "Technology",
+   "HUMOR_STYLE": "Observational",
    "COMPLEXITY": "Simple",
    "WORDPLAY": "None"
   },
   "A21": {
    "TOPIC": "Work",
+   "HUMOR_STYLE": "Self-deprecating",
    "COMPLEXITY": "Simple",
    "WORDPLAY": "None"
   },
   "A22": {
    "TOPIC": "Technology",
+   "HUMOR_STYLE": "Self-deprecating",
    "COMPLEXITY": "Simple",
    "WORDPLAY": "None"
   },
   "A23": {
    "TOPIC": "Work",
+   "HUMOR_STYLE": "Irony",
    "COMPLEXITY": "Simple",
    "WORDPLAY": "None"
   },
   "A24": {
    "TOPIC": "Everyday",
+   "HUMOR_STYLE": "Observational",
    "COMPLEXITY": "Simple",
    "WORDPLAY": "None"
   },
   "A25": {
    "TOPIC": "Everyday",
+   "HUMOR_STYLE": "Absurdity",
    "COMPLEXITY": "Moderate",
    "WORDPLAY": "None"
   },
   "A26": {
    "TOPIC": "Travel",
+   "HUMOR_STYLE": "Absurdity",
    "COMPLEXITY": "Simple",
    "WORDPLAY": "Medium"
   },
   "A27": {
    "TOPIC": "Animals",
+   "HUMOR_STYLE": "Observational",
    "COMPLEXITY": "Simple",
    "WORDPLAY": "None"
   },
   "A28": {
    "TOPIC": "Everyday",
+   "HUMOR_STYLE": "Observational",
    "COMPLEXITY": "Simple",
    "WORDPLAY": "Medium"
   },
   "A29": {
    "TOPIC": "Work",
+   "HUMOR_STYLE": "Exaggeration",
    "COMPLEXITY": "Simple",
    "WORDPLAY": "None"
   },
   "A30": {
    "TOPIC": "Everyday",
+   "HUMOR_STYLE": "Exaggeration",
    "COMPLEXITY": "Simple",
    "WORDPLAY": "None"
   },
   "A31": {
    "TOPIC": "Family",
+   "HUMOR_STYLE": "Exaggeration",
    "COMPLEXITY": "Simple",
    "WORDPLAY": "Medium"
   },
   "A32": {
    "TOPIC": "Technology",
+   "HUMOR_STYLE": "Exaggeration",
    "COMPLEXITY": "Simple",
    "WORDPLAY": "None"
   },
   "A33": {
    "TOPIC": "Food",
+   "HUMOR_STYLE": "Self-deprecating",
    "COMPLEXITY": "Simple",
    "WORDPLAY": "None"
   },
   "A34": {
    "TOPIC": "Health",
+   "HUMOR_STYLE": "Observational",
    "COMPLEXITY": "Simple",
    "WORDPLAY": "None"
   },
   "A35": {
    "TOPIC": "Work",
+   "HUMOR_STYLE": "Irony",
    "COMPLEXITY": "Simple",
    "WORDPLAY": "None"
   },
   "A36": {
    "TOPIC": "Language",
+   "HUMOR_STYLE": "Observational",
    "COMPLEXITY": "Simple",
    "WORDPLAY": "Medium"
   },
   "A37": {
    "TOPIC": "Language",
+   "HUMOR_STYLE": "Pun",
    "COMPLEXITY": "Simple",
    "WORDPLAY": "Heavy"
   },
   "A38": {
    "TOPIC": "Technology",
+   "HUMOR_STYLE": "Pun",
    "COMPLEXITY": "Simple",
    "WORDPLAY": "Heavy"
   },
   "A39": {
    "TOPIC": "Technology",
+   "HUMOR_STYLE": "Pun",
    "COMPLEXITY": "Simple",
    "WORDPLAY": "Medium"
   },
   "A40": {
    "TOPIC": "Everyday",
+   "HUMOR_STYLE": "Pun",
    "COMPLEXITY": "Simple",
    "WORDPLAY": "Heavy"
   },
   "A41": {
    "TOPIC": "Animals",
+   "HUMOR_STYLE": "Pun",
    "COMPLEXITY": "Simple",
    "WORDPLAY": "Heavy"
   },
   "A42": {
    "TOPIC": "Health",
+   "HUMOR_STYLE": "Pun",
    "COMPLEXITY": "Simple",
    "WORDPLAY": "Medium"
   },
   "A43": {
    "TOPIC": "Everyday",
+   "HUMOR_STYLE": "Pun",
    "COMPLEXITY": "Simple",
    "WORDPLAY": "Medium"
   },
   "A44": {
    "TOPIC": "Food",
+   "HUMOR_STYLE": "Irony",
    "COMPLEXITY": "Moderate",
    "WORDPLAY": "None"
   },
   "A45": {
    "TOPIC": "Food",
+   "HUMOR_STYLE": "Pun",
    "COMPLEXITY": "Simple",
    "WORDPLAY": "Heavy"
   },
   "A46": {
    "TOPIC": "Work",
+   "HUMOR_STYLE": "Irony",
    "COMPLEXITY": "Simple",
    "WORDPLAY": "None"
   },
   "A47": {
    "TOPIC": "Family",
+   "HUMOR_STYLE": "Absurdity",
    "COMPLEXITY": "Simple",
    "WORDPLAY": "None"
   },
   "A48": {
    "TOPIC": "Work",
+   "HUMOR_STYLE": "Observational",
    "COMPLEXITY": "Moderate",
    "WORDPLAY": "None"
   },
   "A49": {
    "TOPIC": "Technology",
+   "HUMOR_STYLE": "Observational",
    "COMPLEXITY": "Simple",
    "WORDPLAY": "None"
   },
   "A50": {
    "TOPIC": "Travel",
+   "HUMOR_STYLE": "Observational",
    "COMPLEXITY": "Simple",
    "WORDPLAY": "None"
   },
   "A51": {
    "TOPIC": "Relationships",
+   "HUMOR_STYLE": "Self-deprecating",
    "COMPLEXITY": "Moderate",
    "WORDPLAY": "None"
   },
   "A52": {
    "TOPIC": "Work",
+   "HUMOR_STYLE": "Pun",
    "COMPLEXITY": "Simple",
    "WORDPLAY": "Medium"
   },
   "A53": {
    "TOPIC": "Technology",
+   "HUMOR_STYLE": "Irony",
    "COMPLEXITY": "Simple",
    "WORDPLAY": "None"
   },
   "A54": {
    "TOPIC": "Technology",
+   "HUMOR_STYLE": "Observational",
    "COMPLEXITY": "Simple",
    "WORDPLAY": "None"
   },
   "A55": {
    "TOPIC": "Work",
+   "HUMOR_STYLE": "Observational",
    "COMPLEXITY": "Simple",
    "WORDPLAY": "None"
   },
   "A56": {
    "TOPIC": "Politics",
+   "HUMOR_STYLE": "Irony",
    "COMPLEXITY": "Moderate",
    "WORDPLAY": "None"
   },
   "A57": {
    "TOPIC": "Sports",
+   "HUMOR_STYLE": "Exaggeration",
    "COMPLEXITY": "Simple",
    "WORDPLAY": "Medium"
   },
   "A58": {
    "TOPIC": "Family",
+   "HUMOR_STYLE": "Irony",
    "COMPLEXITY": "Simple",
    "WORDPLAY": "None"
   },
   "A59": {
    "TOPIC": "Everyday",
+   "HUMOR_STYLE": "Observational",
    "COMPLEXITY": "Simple",
    "WORDPLAY": "None"
   },
   "A60": {
    "TOPIC": "Everyday",
+   "HUMOR_STYLE": "Exaggeration",
    "COMPLEXITY": "Simple",
    "WORDPLAY": "None"
   }
