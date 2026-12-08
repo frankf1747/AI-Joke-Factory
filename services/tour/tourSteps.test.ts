@@ -76,7 +76,7 @@ describe('captions (spec §4, verbatim)', () => {
       ['Your next step.', "The top of the Production line watches the game and tells you what to do next. Glance at it whenever you're unsure."],
       ['Write, then paste.', 'Write jokes with your AI tool and paste the whole reply here. Marketing splits it into separate jokes.'],
       ['Send a batch.', 'Tick the box and press Send to Marketing. Each send is one batch.'],
-      ['Batch size.', 'Every batch is 5 jokes. Keep them coming.'],
+      ['Batch size.', 'In Round 1, every batch is exactly 5 jokes. Ask your AI tool for 5 at a time.'],
       ['Follow your batches.', 'Each row is a batch and each square is a joke. Outline means with Marketing, green is sold, amber is waiting for a buyer, and grey was not released. Open a row to see each joke.'],
       ['Your scoreboard.', 'Team rank, by profit, is your place among all teams. "Found a buyer" counts the jokes that have sold, so you can see which batches worked.'],
       ['How customers buy.', 'AI customers are picky: they judge every joke on 6 criteria and only buy the ones that fit what they like. Better-aimed jokes beat lots of random ones.'],
@@ -86,12 +86,22 @@ describe('captions (spec §4, verbatim)', () => {
 
   it('Joke Maker, Round 2: the batch-size step hands over the choice', () => {
     expect(stepsFor('JOKE_MAKER', R2)[4].body).toBe(
-      'You choose the batch size now. Smaller batches reach customers and come back with feedback sooner.',
+      'In Round 2 you choose the size, up to 10 jokes per batch. Smaller batches reach customers and come back with feedback sooner.',
     );
     // Every other caption is the same in both rounds.
     const r1 = stepsFor('JOKE_MAKER', R1).map(s => s.body);
     const r2 = stepsFor('JOKE_MAKER', R2).map(s => s.body);
     expect(r2.filter((b, i) => b !== r1[i])).toHaveLength(1);
+  });
+
+  it('Joke Maker: the batch-size step quotes the round\'s own batch rule', () => {
+    const r = (n: 1 | 2, extra: object) => stepsFor('JOKE_MAKER', { ...R1, roundNumber: n, ...extra })[4].body;
+    expect(r(1, { round1BatchSize: 4 })).toBe('In Round 1, every batch is exactly 4 jokes. Ask your AI tool for 4 at a time.');
+    expect(r(2, { round2BatchLimit: 8 })).toMatch(/^In Round 2 you choose the size, up to 8 jokes per batch\./);
+  });
+
+  it('Marketing\'s tour never says Marketing writes to the Joke Maker (the note is gone)', () => {
+    for (const s of stepsFor('QUALITY_CONTROL', R1)) expect(s.body).not.toMatch(/share|tell|note|message/i);
   });
 
   it('Marketing, at the default fees', () => {
@@ -104,7 +114,7 @@ describe('captions (spec §4, verbatim)', () => {
       ['Your scoreboard.', 'Your team rank, by profit, sits beside your balance (your starting money plus profit) and sales. "Found a buyer" shows how many of your released jokes have sold so far.'],
       ['Costs add up.', 'Every joke you release costs $0.10, plus 5¢ a minute while it sits unsold. Release jokes that will sell.'],
       ['What customers said.', 'Every joke you released, with how many times it sold. A joke that sold shows its level on all 6 criteria: green landed, red missed. Hover or tap a box for what it means, or a title to read the joke.'],
-      ['Your goal.', 'Ship what sells, share what customers said with your Joke Maker, and improve every batch.'],
+      ['Your goal.', 'Release the jokes that will sell, read what customers said, and choose better with every batch.'],
     ]);
   });
 

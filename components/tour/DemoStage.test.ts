@@ -91,11 +91,21 @@ describe('the demo plays on the real screen', () => {
     }
   });
 
-  it('the batch-size step shows the send row and no shipping line, in either round', () => {
+  it('the batch-size step shows the batch rule it points at, and no shipping line, in either round', () => {
     for (const round of [1, 2] as const) {
       const out = renderStep(opts('JOKE_MAKER', round), 'jm-batch-size');
-      expect(out).toContain('data-tour="jm-send"');
+      expect(out).toContain('data-tour="jm-batch-rule"');
+      expect(out).toContain(round === 1 ? 'make exactly 5 jokes per batch' : 'make up to 10 jokes per batch');
       expect(out).not.toContain('Shipping');
+    }
+  });
+
+  it('the header names the round the tour is played for', () => {
+    for (const role of ['JOKE_MAKER', 'QUALITY_CONTROL'] as const) {
+      expect(renderStep(opts(role, 1), role === 'JOKE_MAKER' ? 'jm-welcome' : 'mk-welcome')).toMatch(/Round 1/);
+      const r2 = renderStep(opts(role, 2), role === 'JOKE_MAKER' ? 'jm-welcome' : 'mk-welcome');
+      expect(r2).toMatch(/Round 2/);
+      expect(r2).not.toMatch(/Round 1/);
     }
   });
 

@@ -157,7 +157,7 @@ const JokeMaker: React.FC = () => {
                 </div>
               )}
 
-              <p className="text-sm text-[color:var(--ink-2)]">
+              <p data-tour="jm-batch-rule" className="text-sm text-[color:var(--ink-2)]">
                 <b className="font-semibold text-[color:var(--ink)]">{isRound1 ? 'Round 1:' : 'Round 2:'}</b>{' '}
                 {isRound1
                   ? `make exactly ${targetBatchSize} jokes per batch`

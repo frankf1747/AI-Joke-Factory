@@ -110,11 +110,18 @@ export interface TourMoney {
   startingBalance?: number;
 }
 
-/** The round a tour is played for: its number (the shipping copy differs) and its money. */
+/** The round a tour is played for: its number, its batch rule and its money. */
 export interface TourRound {
   roundNumber: 1 | 2;
   fees: TourMoney;
+  /** Round 1's exact batch size; absent reads as 5, the game's rule. */
+  round1BatchSize?: number;
+  /** Round 2's batch cap; absent reads as 10. */
+  round2BatchLimit?: number;
 }
+
+/** A batch size the tour may quote: a whole number of at least 1, else the game's default. */
+export const batchCount = (v: unknown, fallback: number) => (typeof v === 'number' && Number.isInteger(v) && v >= 1 ? v : fallback);
 
 export interface DemoOptions extends TourRound {
   role: TourRole;
@@ -140,6 +147,8 @@ export function demoOptionsFor(role: TourRole, config: GameConfig): DemoOptions 
   return {
     role,
     roundNumber: config.round === 2 ? 2 : 1,
+    round1BatchSize: batchCount(config.round1BatchSize, 5),
+    round2BatchLimit: batchCount(config.round2BatchLimit, 10),
     fees: {
       marketPrice: amount(config.marketPrice, econ.marketPrice),
       costOfPublishing: amount(config.costOfPublishing, econ.costOfPublishing),
@@ -261,7 +270,7 @@ function demoUser(role: TourRole): User {
 function demoConfig(o: DemoOptions): GameConfig {
   return {
     status: 'PLAYING', round: o.roundNumber, isActive: true, showTeamPopup: false, startTime: null, elapsedTime: 0,
-    customerBudget: 5, round1BatchSize: 5, round2BatchLimit: 10,
+    customerBudget: 5, round1BatchSize: batchCount(o.round1BatchSize, 5), round2BatchLimit: batchCount(o.round2BatchLimit, 10),
     marketPrice: o.fees.marketPrice, costOfPublishing: o.fees.costOfPublishing, costOfDiscard: o.fees.costOfDiscard,
     marketingNudge1Seconds: 60, marketingNudge2Seconds: 45, idealProfile: {},
     marketMode: 'LEAN', arrivalWindowSeconds: 900, setupCostPerBatch: 0, carryingCostPerJokeMinute: 0, wipLimit: 0,
@@ -326,10 +335,19 @@ export function initialDemoState(options: DemoOptions): DemoState {
       batches: [earlier],
       sales: {},
       roundId: 1,
-      roundIds: { 1: 1, 2: null },
-      roundStatuses: { 1: 'ACTIVE', 2: null },
-      // Round 1 opened at the demo's start, so the header clock (driven by ui.clockMs) reads a few minutes, not 00:00.
-      roundTimes: { 1: { startedAt: at(0), endedAt: null }, 2: { startedAt: null, endedAt: null } },
+      // The demo's round (id 1) is the one the tour is played for, and it opened at the demo's
+      // start, so the header reads "Round 2" in a Round 2 tour and its clock reads a few minutes.
+      ...(options.roundNumber === 2
+        ? {
+            roundIds: { 1: null, 2: 1 },
+            roundStatuses: { 1: 'ENDED', 2: 'ACTIVE' },
+            roundTimes: { 1: { startedAt: at(-900), endedAt: at(-60) }, 2: { startedAt: at(0), endedAt: null } },
+          } as const
+        : {
+            roundIds: { 1: 1, 2: null },
+            roundStatuses: { 1: 'ACTIVE', 2: null },
+            roundTimes: { 1: { startedAt: at(0), endedAt: null }, 2: { startedAt: null, endedAt: null } },
+          } as const),
       marketItems: [],
       teamSummary: null,
       teamFeedback: EARLIER_FEEDBACK,
