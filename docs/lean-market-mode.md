@@ -148,9 +148,10 @@ change once a round has started.").
 **Hidden ideal joke.** The right side of the Setup tab sets "What the AI customers want. Students
 never see this.": one choice each for Length, Topic, Humor Style, Complexity and Wordplay (Title Fit
 has no ideal; it grades the title against its own joke). **Pick random customer** fills every
-choice; **Use defaults** sets Medium, Work, Observational, Moderate, Medium. In Round 2 a random
-pick never shares Round 1's topic and differs from Round 1 on at least 3 of the five. A round will
-not start until every choice is set. Once a round starts, an **Example ideal joke** card above the
+choice; **Use defaults** sets Medium, Work, Observational, Moderate, Medium. Round 2 needs no
+choice: pressing Start for Round 2 always draws a new random customer that never shares Round 1's
+topic and differs from Round 1 on at least 3 of the five, so the instructor cannot forget to change
+it (until then the choices read "Random at start"). Round 1 will not start until every choice is set. Once a round starts, an **Example ideal joke** card above the
 choices shows a joke the AI wrote to that profile and how the grader scored it.
 
 **Live tab.** At the top, four totals: **Sales, all teams**, **Profit, all teams** (with best and

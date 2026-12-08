@@ -54,3 +54,21 @@ export function randomRound2Profile(round1: Profile, rand: () => number = Math.r
   for (const id of others.slice(0, ROUND2_MIN_DIFFERENCES - 1)) differ(id);
   return out;
 }
+
+/** True when every ideal dimension holds one of its own categories. */
+function isFullProfile(p: Partial<Record<string, string>> | null | undefined): p is Profile {
+  return p != null && IDEAL_DIMENSIONS.every(d => d.categories.includes(p[d.id] as string));
+}
+
+/**
+ * The hidden ideal joke Round 2 starts with. Starting Round 2 always draws a
+ * fresh random customer, so the instructor cannot forget to change it: against
+ * Round 1's stored profile when that is known (new topic, at least
+ * ROUND2_MIN_DIFFERENCES differences), or freely when it is not.
+ */
+export function round2StartProfile(
+  round1: Partial<Record<string, string>> | null | undefined,
+  rand: () => number = Math.random,
+): Profile {
+  return isFullProfile(round1) ? randomRound2Profile(round1, rand) : randomIdealProfile(rand);
+}
