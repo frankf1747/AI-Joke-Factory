@@ -507,10 +507,10 @@ export function waitForBatchInMarketingQueue(
  * improve from them, so a joke with no fit yet comes back with BOTH arrays
  * EMPTY rather than absent. Non-empty arrays for a joke mean its fit exists.
  *
- * Caveat the caller must respect: feedback returns only the round's latest
- * `feedback_joke_count` published jokes for the team (default 3), so this is a
- * check on the jokes the panel covers, not proof that every joke in a large
- * batch was scored. Pass `expectJokes` to require a minimum count.
+ * Feedback lists every joke the team published, so a settled wait means every
+ * published joke visible so far has a fit. Pass `expectJokes` to require a
+ * minimum count (the number published), so the wait does not settle on a panel
+ * that has not caught up with the latest release.
  *
  * THE ELAPSED TIME OF THIS WAIT IS THE CLASSIFICATION LATENCY. Feed it to
  * judgeClassifier.
@@ -621,10 +621,10 @@ export function waitForSalesOnMarket(
  * end state, rather than the classification proxy above.
  *
  * The difference from waitForClassification is the acceptance bar: this one
- * requires the panel to carry the round's configured `feedback_joke_count`
- * jokes (pass `expectCount`, or let it read the round to find out), each with
- * dimensions on it. That is what a student actually sees, and it is the thing
- * worth asserting at the end of a round.
+ * requires the panel to carry `expectCount` jokes (the number the team
+ * published), each with dimensions on it. That is what a student actually
+ * sees, and it is the thing worth asserting at the end of a round. Without
+ * `expectCount` it settles on at least one joke.
  */
 export function waitForFeedbackPanel(
   teamMember: JokeFactoryClient,
@@ -632,16 +632,9 @@ export function waitForFeedbackPanel(
   teamId: number,
   opts: { expectCount?: number } & Partial<WaitOptions> = {},
 ): Promise<WaitResult<FeedbackJoke[]>> {
-  let want = opts.expectCount;
+  const want = Math.max(1, opts.expectCount ?? 1);
   return waitFor<FeedbackJoke[]>(
     async () => {
-      if (want === undefined) {
-        // Read it from the round rather than assuming the default of 3 — an
-        // instructor may have configured any count, and a hard-coded 3 would
-        // make this waiter wrong in exactly the class it is meant to protect.
-        const rounds = await teamMember.roundsActive();
-        want = rounds.rounds.find((r) => r.id === roundId)?.feedback_joke_count ?? 3;
-      }
       const res = await teamMember.teamFeedback(roundId, teamId);
       const scored = res.jokes.filter((j) => j.good_dimensions.length + j.improve_dimensions.length > 0);
       const observed = `panel has ${res.jokes.length}/${want} joke(s), ${scored.length} with dimensions`;
@@ -652,8 +645,8 @@ export function waitForFeedbackPanel(
       label: `round ${roundId} team ${teamId}'s feedback panel to fill`,
       budgetMs: 180_000,
       causes: [
-        'fewer jokes have been PUBLISHED than feedback_joke_count — the panel lists the latest N ' +
-          'published jokes, so it can never fill past what Marketing chose to publish',
+        'fewer jokes have been PUBLISHED than expectCount — the panel lists the published jokes, ' +
+          'so it can never fill past what Marketing chose to publish',
         'classification is incomplete for some of them — an unscored joke appears with both dimension ' +
           'arrays EMPTY rather than being absent, so the panel can look full and still be unfinished',
         'the Azure LLM or the classification worker is down — see the causes on waitForClassification; ' +

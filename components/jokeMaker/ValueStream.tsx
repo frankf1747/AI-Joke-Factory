@@ -1,18 +1,16 @@
 /* The Joke Maker's Value stream: one row per batch the team has sent, newest
-   first. Opening a row shows a paper-coloured tray holding Marketing's note (the
-   one raised surface) and one flat, state-tinted card per joke (spec section 5).
-   The note is untrusted student text and is rendered as a React text child. */
+   first. Opening a row shows a paper-coloured tray with one flat, state-tinted
+   card per joke (spec section 5). There is no written note from Marketing: the
+   course asked for none, and the Joke Maker sees which jokes sold here. */
 import React from 'react';
 import { ChevronRight } from 'lucide-react';
 import { useDemoUi } from '../../context';
 import { fmtDuration } from '../../services/format';
 import { batchSummary, jokeDetail, jokeState, type JokeState } from '../../services/jokeState';
 import type { Batch, Joke } from '../../types';
-import { MarketingNoteIcon, marketingNoteOf, MARKETING_NOTE_HEADING } from '../MarketingNote';
 import { useNow } from '../NextStep';
 
 const MONO = "'IBM Plex Mono', ui-monospace, monospace";
-const NOTE_SHADOW = '0 1px 2px rgba(20,32,43,.05), 0 10px 24px -14px rgba(20,32,43,.28)';
 
 /** Row square, joke card fill and top-right text colour per state. */
 const LOOK: Record<JokeState, { square: React.CSSProperties; card: React.CSSProperties; detail: React.CSSProperties }> = {
@@ -53,32 +51,6 @@ export const StateSquare: React.FC<{ state: JokeState; fade?: number }> = ({ sta
 
 const seconds = (fromMs: number, nowMs: number) => Math.max(0, (nowMs - fromMs) / 1000);
 
-/** Marketing's note: a white raised card with a small tail pointing up at the batch row. */
-export const NoteCard: React.FC<{ note: string; ratedAt?: number; now: number }> = ({ note, ratedAt, now }) => (
-  <div
-    data-tour="jm-marketing-note"
-    className="relative rounded-xl px-4 py-3"
-    style={{ background: 'var(--surface)', boxShadow: NOTE_SHADOW }}
-  >
-    <span
-      aria-hidden="true"
-      className="absolute"
-      style={{ top: -5, left: 24, width: 10, height: 10, background: 'var(--surface)', transform: 'rotate(45deg)' }}
-    />
-    <div className="relative flex items-baseline justify-between gap-3">
-      <span className="text-xs font-semibold" style={{ color: 'var(--navy)' }}>{MARKETING_NOTE_HEADING}</span>
-      {ratedAt != null && (
-        <span className="text-[11px]" style={{ color: 'var(--ink-3)' }}>
-          with the release, {fmtDuration(seconds(ratedAt, now))} ago
-        </span>
-      )}
-    </div>
-    <p className="relative mt-1 text-sm" style={{ color: 'var(--ink)', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
-      {note}
-    </p>
-  </div>
-);
-
 /** One joke in an opened batch. `position` is its place in the batch, counted from 1. */
 export const JokeCard: React.FC<{ joke: Joke; batch: Batch; position: number; now: number }> = ({ joke, batch, position, now }) => {
   const state = jokeState(joke, batch);
@@ -103,14 +75,13 @@ export const JokeCard: React.FC<{ joke: Joke; batch: Batch; position: number; no
   );
 };
 
-/** One batch: the row, and when open, the tray under it. Exported for components/MarketingNote.test.ts. */
+/** One batch: the row, and when open, the tray under it. */
 export const BatchRow: React.FC<{
   batch: Batch;
   open: boolean;
   onToggle: () => void;
   now: number;
 }> = ({ batch, open, onToggle, now }) => {
-  const note = marketingNoteOf(batch);
   const jokes = batch.jokes;
   // Jokes still with Marketing have no card; they show as outline squares in the row.
   const cards = jokes
@@ -133,7 +104,6 @@ export const BatchRow: React.FC<{
         {batch.submittedAt != null && (
           <span className="text-xs" style={{ color: 'var(--ink-3)' }}>Sent {fmtDuration(seconds(batch.submittedAt, now))} ago</span>
         )}
-        {note != null && <MarketingNoteIcon />}
         {jokes.length === 0 ? (
           <span
             className="rounded px-1.5 py-0.5 text-[11px]"
@@ -150,11 +120,10 @@ export const BatchRow: React.FC<{
       </button>
       {open && (
         <div className="space-y-1.5 px-3 pb-3 pt-1.5">
-          {note != null && <NoteCard note={note} ratedAt={batch.ratedAt} now={now} />}
           {cards.map(({ joke, position }) => (
             <JokeCard key={position} joke={joke} batch={batch} position={position} now={now} />
           ))}
-          {cards.length === 0 && note == null && (
+          {cards.length === 0 && (
             <p className="text-xs" style={{ color: 'var(--ink-3)' }}>With Marketing. Its jokes show here once Marketing releases them.</p>
           )}
         </div>

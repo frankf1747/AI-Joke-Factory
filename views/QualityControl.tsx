@@ -7,25 +7,23 @@ import {
   INITIAL_NUDGE_STATE, nudgeReducer,
   type NudgeEvent,
 } from '../services/marketingNudge';
-/* The feedback mapper lives in views/feedback.ts; the card, with its Pop out
-   button, in components/CustomerFeedbackCard.tsx. */
-import { toFeedbackRows } from './feedback';
+/* The feedback mapper lives in views/feedback.ts; the card in
+   components/CustomerFeedbackCard.tsx. */
+import { jokeTextsOf, toFeedbackRows } from './feedback';
 import { CustomerFeedbackCard, WhatCustomersJudge } from '../components/CustomerFeedbackCard';
 import { isWatchMode } from '../services/watchMode';
-import { MARKETING_NOTE_MAX } from '../services/marketingService';
 import { releaseCost, releaseOutcome } from './marketingRelease';
 import { StatTiles, moreTilesKey } from '../components/StatTiles';
 import { FeesAndWaits } from '../components/FeesAndWaits';
 import { Scoreboard } from '../components/Scoreboard';
 import { SaleCelebration } from '../components/SaleCelebration';
 import { foundABuyer, rankInputOf } from '../services/scoreboard';
-import { NextStepLive } from '../components/NextStep';
 import { BatchSplitter } from '../components/marketing/BatchSplitter';
 import { DeskBar } from '../components/marketing/DeskBar';
+import { BatchQueue } from '../components/marketing/BatchQueue';
 import { JokePick, PickFields, pickReady } from '../components/marketing/JokePick';
 import { DeskClear } from '../components/marketing/DeskClear';
-import { latestRelease, moreWaiting, moreWaitingLabel } from '../services/desk';
-import { marketingInputFrom, marketingNextStep } from '../services/nextStep';
+import { latestRelease, waitingBatchIds } from '../services/desk';
 import { isRoundOver } from '../services/headerRound';
 
 /* ---- Helpers ---- */
@@ -40,7 +38,7 @@ const MONO = "'IBM Plex Mono', ui-monospace, monospace";
 
 /* ============================ Marketing screen ============================ */
 const QualityControl: React.FC = () => {
-  const { user, roster, qcQueue, qcQueueSize, publishBatch, splitBatch, unsplitBatch, config, teamSummary, teamFeedback, batches, roundId, roundStatuses } = useGame();
+  const { user, roster, qcQueue, qcQueueSize, publishBatch, splitBatch, unsplitBatch, config, teamSummary, teamFeedback, batches, roundStatuses } = useGame();
 
   /* A watch tab shows a bot's seat read-only: no nudges, no modals, no writes. */
   const watching = isWatchMode();
@@ -61,9 +59,8 @@ const QualityControl: React.FC = () => {
   const [orderIdsState, setOrderIds] = useState<number[]>([]);
   const [titlesState, setTitles] = useState<Record<number, string>>({});
   const [selectedIdsState, setSelectedIds] = useState<Set<number>>(() => new Set());
-  const [batchFeedbackState, setBatchFeedback] = useState('');
-  /* Guided tour: inside the demo stage the script drives the picks, titles,
-     note, "Costs and wait times" and the Next step line's clock, and the cards
+  /* Guided tour: inside the demo stage the script drives the picks, titles and
+     "Costs and wait times", and the cards
      stay in the order they arrived (services/tour/demoUi.ts). In the real game
      there is no DemoUi and the marketer's own state does. */
   const demoUi = useDemoUi();
@@ -74,9 +71,10 @@ const QualityControl: React.FC = () => {
     () => (demoUi ? new Set(demoUi.mkSelectedIds) : selectedIdsState),
     [demoUi, selectedIdsState],
   );
-  const batchFeedback = demoUi ? demoUi.mkNote : batchFeedbackState;
   const [dragIdx, setDragIdx] = useState<number | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  /* Batches this screen released: kept out of the queue until the batch list's next poll says so too. */
+  const [releasedIds, setReleasedIds] = useState<ReadonlySet<number>>(() => new Set());
   const [dismissedTeamPopup, setDismissedTeamPopup] = useState(false);
 
   /* Decision clock. The reducer needs the instructor's durations, which live in
@@ -108,15 +106,21 @@ const QualityControl: React.FC = () => {
       setOrderIds(incomingJokes.map(j => j.id));
       setTitles({});
       setSelectedIds(new Set());
-      setBatchFeedback('');
     }
   }, [queueSig, incomingJokes]);
 
-  /* Marketing feedback panel. Real data from the backend now — see
-     toFeedbackRows. Nothing is seeded and nothing is appended locally: the poll
-     in context.tsx is the only source, so the panel can never show a joke the
-     scoring engine hasn't actually judged. */
-  const feedbackRows = useMemo(() => toFeedbackRows(teamFeedback), [teamFeedback]);
+  /* The empty desk's recap and the feedback's joke texts read this team's own batches. */
+  const teamBatches = useMemo(() => batches.filter(b => b.team === user?.team), [batches, user?.team]);
+
+  /* Marketing feedback panel. Real data from the backend — see toFeedbackRows.
+     Nothing is seeded and nothing is appended locally: the poll in context.tsx
+     is the only source, so the panel can never show a joke the scoring engine
+     hasn't actually judged. The joke texts (for the title hover) come from the
+     team's batch list, which the same poll refreshes. */
+  const feedbackRows = useMemo(
+    () => toFeedbackRows(teamFeedback, jokeTextsOf(teamBatches)),
+    [teamFeedback, teamBatches],
+  );
 
   const move = (idx: number, dir: -1 | 1) => setOrderIds(o => {
     const n = [...o];
@@ -187,7 +191,7 @@ const QualityControl: React.FC = () => {
   const release = async () => {
     if (watching) return;
     if (!canRelease || !qcQueue) return;
-    /* Titles and Marketing's note go on the wire. The backend stores no rating,
+    /* Titles go on the wire; there is no note to the Joke Maker. The backend stores no rating,
        no tag and no topic, so the old ratings/tags/topics payloads had nowhere to
        go; `submittingIds` already states exactly which jokes ship, which is what
        publish wants. There is no topic picker: the AI customer reads a joke's
@@ -199,24 +203,22 @@ const QualityControl: React.FC = () => {
 
     const batchId = String(qcQueue.batch.batch_id);
     const count = submittingIds.length;
-    const note = batchFeedback;
     dispatchNudge({ type: 'RELEASED' });   // no popup may ambush a team that shipped
-    const ok = await publishBatch(batchId, submittingIds, titlesOut, note);
+    const ok = await publishBatch(batchId, submittingIds, titlesOut);
+    if (ok) setReleasedIds(prev => new Set(prev).add(Number(batchId)));
 
     /* No local feedback entry is appended here. Releasing a joke does not mean a
        customer has judged it — the panel fills in from the backend's own
        feedback poll once the scoring engine has actually run. */
 
-    // A failed publish has already alerted: no toast, and the note stays in the box.
+    // A failed publish has already alerted: no toast, and the picks and titles stay.
     const outcome = releaseOutcome({
       ok,
       releasedCount: count,
       batchSize: orderIds.length,
       costOfPublishing: config.costOfPublishing,
       costOfDiscard: config.costOfDiscard,
-      note,
     });
-    if (outcome.clearNote) setBatchFeedback('');
     if (outcome.toast) {
       setToast(outcome.toast);
       window.setTimeout(() => setToast(null), 2800);
@@ -229,10 +231,13 @@ const QualityControl: React.FC = () => {
 
   /* Phase gate: a raw-text batch with no jokes yet must be split first. */
   const deskBatch = qcQueue?.batch ?? null;
-  const waitingLabel = moreWaitingLabel(moreWaiting(qcQueueSize, deskBatch !== null));
-  /* The empty desk: the recap reads this team's own batches; the round status is
-     the reliable "round over" signal (queue/next answers 409 then). */
-  const teamBatches = useMemo(() => batches.filter(b => b.team === user?.team), [batches, user?.team]);
+  /* The batches behind the desk, from the team's batch list, drawn left of the desk. */
+  const waitingIds = useMemo(
+    () => waitingBatchIds(teamBatches, deskBatch?.batch_id ?? null, releasedIds),
+    [teamBatches, deskBatch?.batch_id, releasedIds],
+  );
+  /* The empty desk: the round status is the reliable "round over" signal
+     (queue/next answers 409 then). */
   const lastRelease = useMemo(() => latestRelease(teamBatches), [teamBatches]);
   const roundOver = isRoundOver(roundStatuses ?? { 1: null, 2: null });
   const rawText = qcQueue?.batch?.raw_text;
@@ -339,27 +344,14 @@ const QualityControl: React.FC = () => {
             tour="mk-desk"
             title="Marketing desk"
             subtitle="Split the batch, choose what to sell, then release it to the market."
-            action={waitingLabel && (
-              <span className="text-xs" style={{ fontFamily: "'IBM Plex Mono', ui-monospace, monospace", color: 'var(--ink-3)' }}>
-                {waitingLabel}
-              </span>
-            )}
           >
-          <div className="space-y-4">
-            <div data-tour="mk-next-step">
-              <NextStepLive
-                step={now => marketingNextStep(marketingInputFrom({
-                  now: demoUi ? demoUi.clockMs : now,
-                  roundActive: config.isActive, round: config.round, roundId, roundStatuses,
-                  storageFeePerJokeMinute: config.storageFeePerJokeMinute,
-                  teamSummary, qcQueue, batches: batches.filter(b => b.team === user?.team), feedbackRows,
-                }))}
-              />
-            </div>
+          <div className="flex flex-col gap-4 sm:flex-row">
+          {/* The queue sits left of the desk whenever a batch is on it, or any waits. */}
+          {(deskBatch || waitingIds.length > 0) && <BatchQueue batchIds={waitingIds} />}
+          <div className="min-w-0 flex-1 space-y-4">
             {deskBatch && (
               <DeskBar
                 batchId={deskBatch.batch_id}
-                submittedAt={deskBatch.submitted_at}
                 stage={needsSplit ? 'split' : 'choose'}
               />
             )}
@@ -373,6 +365,7 @@ const QualityControl: React.FC = () => {
                 onComplete={(jokes) => {
                   if (qcQueue) splitBatch(String(qcQueue.batch.batch_id), jokes);
                 }}
+                revealOnMount={!demoUi && !watching}
               />
             ) : orderIds.length === 0 ? (
               <DeskClear roundOver={roundOver} last={lastRelease} />
@@ -433,43 +426,10 @@ const QualityControl: React.FC = () => {
                 })}
                 </div>
 
-                {/* Marketing's note to its Joke Maker. It goes out as `note` on this
-                    batch's publish call — Release or Discard batch alike — is stored
-                    on the batch (batches.marketing_note) and shows under the batch
-                    in the Joke Maker's Value stream. Written once: there is no
-                    editing after release. The box clears when the publish succeeds
-                    and keeps its text when it fails (views/marketingRelease.ts).
-                    maxLength stops input at MARKETING_NOTE_MAX. */}
                 <div
-                  data-tour="mk-note"
-                  className="mt-4 grid gap-3 pt-4"
+                  className="mt-4 pt-4"
                   style={{ borderTop: '1px solid var(--rule)' }}
                 >
-                  <label className="block">
-                    <span className="mb-1.5 flex justify-between text-[12.5px]" style={{ color: 'var(--ink-3)' }}>
-                      <span>Note to your Joke Maker, sent with this batch</span>
-                      <span
-                        className="tabular-nums"
-                        style={{
-                          fontFamily: "'IBM Plex Mono', ui-monospace, monospace",
-                          color: batchFeedback.length >= MARKETING_NOTE_MAX ? 'var(--warn)' : undefined,
-                        }}
-                      >
-                        {`${batchFeedback.length}/${MARKETING_NOTE_MAX}`}
-                      </span>
-                    </span>
-                    <textarea
-                      value={batchFeedback}
-                      onChange={(e) => setBatchFeedback(e.target.value.slice(0, MARKETING_NOTE_MAX))}
-                      maxLength={MARKETING_NOTE_MAX}
-                      rows={3}
-                      aria-label="Note to your Joke Maker"
-                      placeholder="What should they change next? What did customers like?"
-                      className="w-full resize-y px-3 py-2 text-[14.5px] leading-normal outline-none focus:border-[color:var(--navy)]"
-                      style={{ border: '1px solid var(--rule)', borderRadius: 'var(--r-md)', background: 'var(--paper)', color: 'var(--ink)' }}
-                    />
-                  </label>
-
                   <div className="flex items-center justify-between gap-4">
                     <span className="text-[13.5px]" style={{ color: 'var(--ink-2)' }}>
                       Selling <b className="font-semibold tabular-nums" style={{ fontFamily: MONO }}>{submittingIds.length}</b>, discarding{' '}
@@ -505,6 +465,7 @@ const QualityControl: React.FC = () => {
                 </div>
               </div>
             )}
+          </div>
           </div>
           </Card>
           </fieldset>
@@ -550,8 +511,7 @@ const QualityControl: React.FC = () => {
             )}
           </div>
 
-          {/* Pop out floats this list above the game; never offered in a watch tab. */}
-          <CustomerFeedbackCard rows={feedbackRows} batches={teamBatches} canPopOut={!watching} />
+          <CustomerFeedbackCard rows={feedbackRows} />
           <WhatCustomersJudge />
         </div>
       </div>

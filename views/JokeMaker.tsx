@@ -24,10 +24,9 @@ const fmtSeconds = (s: number | null) => {
   return `${m}m ${r}s`;
 };
 
-/* Customer feedback is Marketing-only: the Joke Maker hears from Marketing,
-   not from a panel both seats share (context.tsx TEAM_FEEDBACK_ROLES).
-   Marketing's note on each batch arrives with the batch-list poll and shows in
-   the Value stream (components/jokeMaker/ValueStream.tsx). */
+/* Customer feedback is Marketing-only: the Joke Maker sees which jokes sold
+   in the Value stream (components/jokeMaker/ValueStream.tsx) and hears the rest
+   from Marketing in person. There is no written note between the seats. */
 
 /* ============================ Joke Maker screen ============================ */
 const MIN_RAW_CHARS = 20;

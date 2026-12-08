@@ -1,15 +1,15 @@
 /* Has this browser's student seen the guided tour for their role, and should
    it start on its own?
 
-   The flag is `jf_tour_seen_v1:<ROLE>` in localStorage — a new key, so every
-   student sees the new tour once even if they dismissed the old tutorial
-   (jf_tutorial_seen_v1, kept for the instructor's modal). It is written when
-   the tour ends (finished or skipped) or when the mid-round prompt is
-   dismissed, never on mount, so React StrictMode's double mount cannot
+   The flag is `jf_tour_seen_v2:<ROLE>` in localStorage. v2 (December 2026):
+   the Marketing tour changed (queue, sale counts, six level boxes), so every
+   student sees it once more, including anyone who saw or dismissed v1.
+   (jf_tutorial_seen_v1 is the instructor's modal.) It is written when
+   the tour ends (finished or skipped), never on mount, so React StrictMode's double mount cannot
    suppress it. Storage that throws or is missing reads as "unknown", which
    never auto-plays (the "?" button still works). */
 
-export const TOUR_SEEN_PREFIX = 'jf_tour_seen_v1:';
+export const TOUR_SEEN_PREFIX = 'jf_tour_seen_v2:';
 
 /** The roles that have a guided tour. The UI enum calls Marketing QUALITY_CONTROL. */
 export type TourRole = 'JOKE_MAKER' | 'QUALITY_CONTROL';
@@ -65,15 +65,21 @@ export interface LaunchInput {
   roundActive: boolean;
 }
 
-/** 'tour' auto-plays, 'prompt' shows the header's "Take the tour" text button, 'none' does neither. */
-export type LaunchMode = 'tour' | 'prompt' | 'none';
+/** 'tour' auto-plays; 'none' leaves only the "?" to replay it. */
+export type LaunchMode = 'tour' | 'none';
 
-export function launchMode({ role, watch, seen, roundActive }: LaunchInput): LaunchMode {
+/* The first visit always plays the tour, mid-round too: students who logged in
+   after the round started (Marketing often does) used to get only a small
+   "Take the tour" text button, and missed the tour (course feedback,
+   December 2026). Mid-round the tour's skip button reads "Round started. Go to
+   the game.", so nobody is held up. `roundActive` stays in the input for that
+   caller and for the tests. */
+export function launchMode({ role, watch, seen }: LaunchInput): LaunchMode {
   if (!isTourRole(role) || watch || seen !== false) return 'none';
-  return roundActive ? 'prompt' : 'tour';
+  return 'tour';
 }
 
-/** Spec §3.3: a tour role, not watch mode, flag unset, round not ACTIVE. */
+/** A tour role, not watch mode, flag unset, in any round state. */
 export function shouldAutoPlay(input: LaunchInput): boolean {
   return launchMode(input) === 'tour';
 }

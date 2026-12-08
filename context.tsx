@@ -739,12 +739,12 @@ export interface GameContextType {
   /** Resolves true when the backend accepted the publish. Resolves false when
    *  it did not: silently when there is no active round or the batch is not the
    *  one claimed (nothing was sent), or after an alert when the backend rejected
-   *  it. Either way the caller keeps its decisions and the typed note. */
+   *  it. Either way the caller keeps its decisions. There is no note to the
+   *  Joke Maker: the course asked for none (the API still takes one; bots use it). */
   publishBatch: (
     batchId: string,
     publishedIds: number[],
     jokeTitles: { [jokeId: string]: string },
-    note?: string,
   ) => Promise<boolean>;
   
   sales: Record<string, number>; // jokeId -> count of purchases
@@ -2195,16 +2195,14 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     batchId: string,
     publishedIds: number[],
     jokeTitles: { [jokeId: string]: string },
-    note = '',
   ): Promise<boolean> => {
     if (!roundId) return false;
     const bid = Number(batchId) as BatchId;
     const active = qcQueue?.batch?.batch_id === bid ? qcQueue : null;
     if (!active) return false;
 
-    // One decision per joke in the batch, plus Marketing's note when it has any
-    // text — see buildPublishBody.
-    const body = buildPublishBody(active.jokes ?? [], publishedIds, jokeTitles, note);
+    // One decision per joke in the batch; no note — see buildPublishBody.
+    const body = buildPublishBody(active.jokes ?? [], publishedIds, jokeTitles, '');
 
     qcQueueGenRef.current += 1;
     try {
@@ -2215,9 +2213,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setQcQueueSize(queueSizeAfterRelease); // the released batch no longer waits; the next queue/count corrects it
       return true;
     } catch (e) {
-      // The batch stays claimed and the desk keeps its decisions and note, so the
-      // marketer can fix the problem and release again. A note over 500
-      // characters shows the server's own message (publishFailureMessage).
+      // The batch stays claimed and the desk keeps its decisions, so the
+      // marketer can fix the problem and release again (publishFailureMessage).
       alert(publishFailureMessage(e));
       return false;
     }

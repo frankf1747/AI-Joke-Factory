@@ -1,160 +1,118 @@
 import { describe, expect, it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { CustomerFeedbackCardView, WhatCustomersJudge } from './CustomerFeedbackCard';
-import { FeedbackCard } from './FeedbackCard';
+import { CustomerFeedbackCard, WhatCustomersJudge, soldText } from './CustomerFeedbackCard';
 import { DIMENSIONS } from '../config/dimensions';
-import type { FeedbackRow } from '../views/feedback';
-import type { Batch } from '../types';
+import { toFeedbackRows, jokeTextsOf } from '../views/feedback';
+import type { TeamFeedbackResponse } from '../types/api';
 
-const ROWS: FeedbackRow[] = [{
-  joke_id: 9101, joke_title: 'Corporate Comedy', was_bought: true,
-  good: [{ id: 'TOPIC', label: 'Topic' }], improve: [{ id: 'WORDPLAY', label: 'Wordplay' }],
-}, {
-  joke_id: 9100, joke_title: 'Standup Sprawl', was_bought: false,
-  good: [{ id: 'COMPLEXITY', label: 'Complexity' }], improve: [{ id: 'LENGTH', label: 'Length' }],
-}];
+const SOLD_DIMS = [
+  { dimension: 'LENGTH', category: 'Short', landed: true },
+  { dimension: 'TOPIC', category: 'Animals|Work', landed: true },
+  { dimension: 'HUMOR_STYLE', category: 'Self-deprecating', landed: true },
+  { dimension: 'COMPLEXITY', category: 'Simple', landed: false },
+  { dimension: 'WORDPLAY', category: 'Heavy', landed: false },
+  { dimension: 'TITLE_FIT', category: 'Strong', landed: true },
+] as const;
 
-const BATCHES = [{
-  batch_id: 5002, round_id: 1, team_id: 1, status: 'PROCESSED', id: '5002',
+const PAYLOAD: TeamFeedbackResponse = {
   jokes: [
-    { joke_id: 9100, joke_text: 'A standup that sprawls.', id: '9100', content: '', sold_count: 0 },
-    { joke_id: 9101, joke_text: 'Synergy, but funny.', id: '9101', content: '', sold_count: 2 },
+    {
+      joke_id: 9101, joke_title: 'Corporate Comedy', was_bought: false, sold_count: 3,
+      good_dimensions: ['TOPIC'], improve_dimensions: ['WORDPLAY'], dimensions: [...SOLD_DIMS],
+    },
+    {
+      joke_id: 9100, joke_title: 'Standup Sprawl', was_bought: false, sold_count: 0,
+      good_dimensions: ['COMPLEXITY'], improve_dimensions: ['LENGTH'], dimensions: [],
+    },
+    {
+      joke_id: 9102, joke_title: 'Two in One', was_bought: false, sold_count: 0, joke_count: 2,
+      good_dimensions: [], improve_dimensions: [], dimensions: [],
+    },
   ],
-}] as unknown as Batch[];
+};
 
-const render = (props: Partial<Parameters<typeof CustomerFeedbackCardView>[0]> = {}) =>
-  renderToStaticMarkup(createElement(CustomerFeedbackCardView, {
-    rows: ROWS, batches: BATCHES, canPopOut: true, popped: false, onPopOut: () => {}, onBringBack: () => {}, ...props,
-  }));
+const TEXTS = jokeTextsOf([{ jokes: [
+  { joke_id: 9100, joke_text: 'A standup that sprawls.' },
+  { joke_id: 9101, joke_text: 'My dog joined the standup and still said nothing useful.' },
+] }]);
 
-describe('CustomerFeedbackCardView', () => {
-  it('offers a Pop out button on Marketing\'s own screen and shows the list inline', () => {
+const render = (payload: TeamFeedbackResponse = PAYLOAD) =>
+  renderToStaticMarkup(createElement(CustomerFeedbackCard, { rows: toFeedbackRows(payload, TEXTS) }));
+
+describe('CustomerFeedbackCard', () => {
+  it('lists every released joke with no pop out', () => {
     const out = render();
     expect(out).toContain('Customer feedback');
-    expect(out).toContain('Pop out');
-    expect(out).not.toContain('Expand');
     expect(out).toContain('data-tour="mk-feedback"');
-    expect(out).toContain('data-tour="mk-expand"');
-    expect(out).toContain('title="Open the feedback in a floating window that stays on top"');
-    expect(out).toContain('Corporate Comedy');
-    expect(out).not.toContain('Showing in the floating window');
-    // The pattern summary lives in the floating window only.
-    expect(out).not.toContain('Keep doing');
+    expect(out).toContain('3 released jokes, newest first.');
+    for (const t of ['Corporate Comedy', 'Standup Sprawl', 'Two in One']) expect(out).toContain(t);
+    expect(out).not.toContain('Pop out');
+    expect(out).not.toContain('mk-expand');
+    expect(out).toContain('overflow-y-auto');
   });
 
-  it('counts the released jokes in the subtitle', () => {
-    expect(render()).toContain('Your latest 2 released jokes. Customers say what landed and what missed, never by how much.');
-    expect(render({ rows: ROWS.slice(0, 1) })).toContain('Your latest 1 released joke. Customers say');
-    expect(render({ rows: ROWS.slice(0, 1) })).not.toContain('1 released jokes');
-  });
-
-  it('tags each joke by whether it has a buyer right now', () => {
+  it('shows how many times each joke sold, top right', () => {
+    expect(soldText(0)).toBe('Not sold yet');
+    expect(soldText(1)).toBe('Sold once');
+    expect(soldText(3)).toBe('Sold 3 times');
     const out = render();
-    expect(out).toContain('Has a buyer');
-    expect(out).toContain('No buyer now');
-    expect(out).not.toContain('Not sold yet');
-    expect(out).not.toMatch(/>Sold</);
+    expect(out).toContain('Sold 3 times');
+    expect(out).toContain('Not sold yet');
+    expect(out).not.toContain('Has a buyer');
   });
 
-  it('shows each joke as Landed and Missed chips, one box per criterion', () => {
+  it('gives a sold joke six level boxes, green with a thumbs up or dark red with a thumbs down', () => {
     const out = render();
-    expect(out).toContain('Landed');
-    expect(out).toContain('Missed');
-    for (const label of ['Topic', 'Wordplay', 'Complexity', 'Length']) {
-      expect(out).toMatch(new RegExp(`<li[^>]*>${label}</li>`));
-    }
-    expect(out).not.toContain('Topic, ');
-    expect(out).not.toContain('×');
-    expect(out).not.toContain('Needs work');
+    const sold = out.slice(out.indexOf('data-feedback-joke="9101"'), out.indexOf('data-feedback-joke="9100"'));
+    expect(sold.match(/<li /g)).toHaveLength(6);
+    expect(sold.match(/var\(--landed-bg\)/g)).toHaveLength(4);
+    expect(sold.match(/var\(--missed-bg\)/g)).toHaveLength(2);
+    expect(sold.match(/lucide-thumbs-up/g)).toHaveLength(4);
+    expect(sold.match(/lucide-thumbs-down/g)).toHaveLength(2);
+    // The level shows as the joke's own category; two topics read as one phrase.
+    expect(sold).toContain('Animals and Work');
+    expect(sold).toContain('Self-deprecating');
   });
 
-  it('says a release of several jokes in one never sells, and only on that joke', () => {
-    const out = render({ rows: [{ ...ROWS[1], joke_count: 2 }, ROWS[0]] });
-    expect(out).toContain('This is 2 jokes released as one, so no customer will buy it. Cut them apart before you release.');
-    expect(out.match(/released as one/g)).toHaveLength(1);
-    expect(render()).not.toContain('released as one');
+  it('gives an unsold joke no boxes', () => {
+    const out = render();
+    const unsold = out.slice(out.indexOf('data-feedback-joke="9100"'));
+    expect(unsold).not.toContain('<li ');
   });
 
-  it('says so when a joke has no customer read yet', () => {
-    const out = render({ rows: [{ joke_id: 1, joke_title: '', was_bought: false, good: [], improve: [] }] });
-    expect(out).toContain('Untitled joke');
-    expect(out).toContain('No customer read on this one yet.');
+  it('puts each box\'s definition, levels and this joke\'s level in its hover text', () => {
+    const out = render();
+    expect(out).toContain('How long the joke is, counted in words.');
+    expect(out).toContain('Levels: Short (up to 15 words), Medium (16 to 40 words), Long (over 40 words).');
+    expect(out).toContain('This joke: Short. Customers liked it.');
+    expect(out).toContain('This joke: Heavy. Customers did not like it.');
+    expect(out).toMatch(/aria-describedby="[^"]+"/);
   });
 
-  it('offers no pop-out in watch mode, even if asked to be popped', () => {
-    for (const popped of [false, true]) {
-      const out = render({ canPopOut: false, popped });
-      expect(out).not.toContain('Pop out');
-      expect(out).not.toContain('data-tour="mk-expand"');
-      expect(out).not.toContain('Bring back');
-      expect(out).not.toContain('Showing in the floating window');
-      expect(out).not.toContain('role="dialog"');
-      expect(out).toContain('Corporate Comedy');
-    }
+  it('puts the full joke under its title', () => {
+    const out = render();
+    expect(out).toContain('My dog joined the standup and still said nothing useful.');
   });
 
-  it('while popped out, the card says so with exactly one Bring back; the window shows the matrix and its key', () => {
-    const out = render({ popped: true });
-    expect(out).toContain('Showing in the floating window');
-    expect(out.split('Bring back')).toHaveLength(2);
-    expect(out).not.toContain('data-tour="mk-expand"');
-    // No Document PiP under node, so the floating copy is the in-page panel.
-    expect(out).toContain('role="dialog"');
-    expect(out).toContain('What customers keep telling you');
-    expect(out).toContain('Keep doing');
-    expect(out).toContain('Fix next');
-    // Joined to the batch list: the column header and the key carry the joke's batch, position and text.
-    expect(out).toContain('B-5002 #2');
-    expect(out).toContain('B-5002, joke #2');
-    expect(out).toContain('Synergy, but funny.');
-    expect(out).toContain('2 buyers');
-    // The card's own list is not in the window any more.
-    expect(out).not.toContain('Landed</span>');
+  it('still warns about several jokes released as one', () => {
+    expect(render()).toContain('This is 2 jokes released as one, so no customer will buy it.');
   });
 
-  it('the window says there is no feedback yet when there is none', () => {
-    const out = render({ rows: [], popped: true });
-    expect(out).toContain('role="dialog"');
-    expect(out).not.toContain('What customers keep telling you');
-    expect(out.split('No feedback yet. Release jokes to start uncovering the target.')).toHaveLength(2);
-  });
-
-  it('shows the empty state when there is no feedback yet', () => {
-    const out = render({ rows: [] });
-    expect(out).toContain('No feedback yet. Release jokes to start uncovering the target.');
-    expect(out).not.toContain('—');
+  it('says so when nothing has been released', () => {
+    expect(render({ jokes: [] })).toContain('No feedback yet.');
   });
 });
 
 describe('WhatCustomersJudge', () => {
-  const html = () => renderToStaticMarkup(createElement(WhatCustomersJudge));
-
-  it('lists the five matched criteria, then Title Fit set apart', () => {
-    const out = html();
+  it('shows only the six labels, each with its definition and levels on hover', () => {
+    const out = renderToStaticMarkup(createElement(WhatCustomersJudge));
     expect(out).toContain('What customers judge');
-    expect(out).toContain('6 criteria. Pop out the feedback to see which ones keep landing or missing.');
-    for (const d of DIMENSIONS.filter(x => x.hasIdeal)) expect(out).toContain(`>${d.label}</li>`);
-    expect(out.match(/<li/g)).toHaveLength(6);
-    const titleFit = out.indexOf('Title Fit');
-    expect(titleFit).toBeGreaterThan(out.indexOf('Wordplay'));
-    expect(out).toContain('set by the title you write');
-  });
-
-  it('carries no tallies', () => {
-    expect(html()).not.toContain('×');
-  });
-});
-
-describe('feedback card direction words', () => {
-  it('shows the direction beside a missed criterion', () => {
-    const rows: FeedbackRow[] = [{
-      joke_id: 9, joke_title: 'Too Long', was_bought: false,
-      good: [{ id: 'TOPIC', label: 'Topic' }],
-      improve: [{ id: 'LENGTH', label: 'Length', direction: 'shorter' }, { id: 'TOPIC', label: 'Topic' }],
-    }];
-    const html = renderToStaticMarkup(createElement(FeedbackCard, { row: rows[0] }));
-    expect(html).toContain('Length: shorter');
-    expect(html).toContain('>Topic<');
+    expect(out.match(/<li /g)).toHaveLength(DIMENSIONS.length);
+    for (const d of DIMENSIONS) expect(out).toContain(`>${d.label}<`);
+    expect(out).toContain('The main thing that makes the joke funny.');
+    expect(out).toContain('How well the title you write names what the joke is about.');
+    expect(out).not.toContain('Pop out');
+    expect(out).not.toContain('criteria.');
   });
 });

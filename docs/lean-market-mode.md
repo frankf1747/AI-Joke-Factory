@@ -1,13 +1,12 @@
-# Lean market mode — a guide for instructors
+# Lean market mode: a guide for instructors
 
 This guide explains how to run the Joke Factory in **Lean market mode**: the one lesson it teaches,
-how a 90-minute class runs, what each person sees on which screen, what the fees are, how the
+how a 90-minute class runs, what each person sees on which screen, what things cost, how the
 simulated customers buy, and how to debrief.
 
-Everything here describes the code on the `feat/two-costs-feedback-bots` branches of both
-repositories, which play Lean only. The designs are
-`docs/superpowers/specs/2026-10-11-lean-fees-next-step-design.md` and, for the two costs and the
-bots that use feedback, `docs/superpowers/specs/2026-11-10-two-costs-feedback-bots-design.md`.
+Everything here describes the code on `main` in both repositories, plus the simpler Marketing desk
+and the full customer feedback list (every released joke, with its sales). Lean is the only mode the
+screens play: **Reset game** makes both rounds Lean, and no screen offers another mode.
 
 ---
 
@@ -15,16 +14,20 @@ bots that use feedback, `docs/superpowers/specs/2026-11-10-two-costs-feedback-bo
 
 One lesson, one rule set:
 
-- In **Round 1**, the Joke Maker keeps pushing jokes.
+- In **Round 1**, the Joke Maker keeps pushing jokes in batches of exactly 5.
 - In **Round 2**, the team discovers that smaller batches bring faster feedback and faster
   improvement.
 
-Both rounds keep the same rules and the same fees, so any change in results comes from how the team
-played, not from the game. The only difference is the batch size, which is the lever the lesson is
-about. Money is simple: **two costs, both Marketing's** (section 3). The Joke Maker pays nothing.
-With no setup cost the best batch is small, and Round 2's advantage comes from flow and feedback: a
-small batch reaches customers sooner (they arrive over the round, so a late joke misses buyers) and
-comes back with feedback sooner.
+Both rounds keep the same rules and the same costs, so a change in results comes from how the team
+played. Two things differ: the batch size, which is the lever the lesson is about, and the hidden
+ideal joke, which the instructor sets for each round (a random Round 2 customer is drawn to differ
+from Round 1's, section 4).
+
+Money is simple: **one cost**, the release cost, charged when Marketing releases a joke (section 3).
+The Joke Maker's screen names no cost. With no setup cost the best batch is small, and Round 2's
+advantage comes from flow and feedback: customers arrive steadily and each shops once, so a joke
+that is not yet on the market misses every customer who came before it; and a small batch sells
+sooner, so Marketing sees sooner which criteria the sold jokes landed.
 
 ---
 
@@ -34,71 +37,72 @@ comes back with feedback sooner.
 |---|---|---|
 | Jokes per batch | **exactly 5** | **1 to 10**, the team's choice |
 | Work-in-progress limit | none | none |
-| Fees | the same | the same |
-| Customers | **18 per team** (360 for 20 teams), arriving over 15 minutes (900 s) | the same, as a fresh market |
-| Buy threshold | 8 | 8 |
-| Preference base | 5 | 5 |
+| Costs | the same | the same |
+| Customers | **2 a minute per team**, from Start until you end the round | the same, as a fresh market |
+| Buy threshold | 4 of 6 | 4 of 6 |
+| Uncertainty around the threshold | 0 | 0 |
+| Customer budget, price per sale | $5, $1 | $5, $1 |
+| Starting balance | $20 per team | $20 per team |
 
 **Reset game** sets all of this: both rounds Lean, Round 1 batches of exactly 5, Round 2 batches of
-up to 10, the fees in section 3, 18 customers per team, buy threshold 8, preference base 5, arrival window
-900 s, no WIP limit. There is no market mode to choose and no preset button.
+up to 10, the release cost of section 3 (every other cost 0), 2 customers a minute per team, buy
+threshold 4, uncertainty 0, customer budget $5, price $1, starting balance $20, no WIP limit. It also
+clears every team, batch and sale, both rounds' hidden ideal jokes, and every student account, so
+students log in again after a reset.
 
-Suggested timeline for a 90-minute session (about 65 minutes of game time):
+Suggested timeline for a 90-minute session (about 65 minutes of game time). Rounds do not end on
+their own: the round lengths below are suggestions, and customers keep coming until you press End.
 
 | Step | Time | Instructor (Instructor screen) | Joke Makers | Marketing |
 |---|---|---|---|---|
-| Setup | 10 min | Presses **Reset game** at the bottom of the Setup tab if a previous class played, seats the pairs on the Teams tab, picks the hidden ideal joke on the Setup tab. Explains the two costs (section 3). | Log in, take their seat, read the brief. | Log in, take their seat, read "What customers judge" (the 12 criteria). |
-| Round 1 | 15 min | Presses **Start Round 1** in the control bar. Watches the Live tab, calls out cues (section 6). Presses **End Round 1** at about 15 minutes. | Write batches of exactly 5 and press **Send to Marketing**. | Split each batch, choose jokes, add a Topic and a title, **Release to market**. Open "Fees and wait times" to watch the listing and hosting fees. |
-| Debrief 1 | 10 min | Shows the Round 1 leaderboard (Fees, Sent to released, To first sale) and the lean charts on the Live tab. Asks where the money went. | Discuss. | Discuss; read the Customer feedback card. |
-| Round 2 | 15 min | Turns on **Show students their teammates**, presses **Start Round 2** in the control bar, ends at about 15 minutes. | Batches of 1 to 10 jokes, their choice. | Same desk; in Round 2 Marketing may also discard a whole batch. |
+| Setup | 10 min | Presses **Reset game** at the bottom of the Setup tab if a previous class played, seats the pairs on the Teams tab, sets the hidden ideal joke on the Setup tab. Explains the release cost (section 3). | Log in, take their seat. The guided tour opens on their first visit. | Log in, take their seat, take the tour, read "What customers judge" (the 6 criteria; hover each for its meaning). |
+| Round 1 | 15 min | Presses **Start Round 1** in the control bar. Watches the Live tab, calls out cues (section 6). Presses **End Round 1** when ready (about 15 minutes). | Write batches of exactly 5 and press **Send to Marketing**. | Split each batch, choose jokes, give each a title, **Release to market**. Open "Costs and wait times" to see where the sales went. |
+| Debrief 1 | 10 min | Shows the Round 1 leaderboard (Balance, Profit, Never sold, Costs) and the four charts on the Live tab. Asks where the money went. | Discuss. | Discuss; read the Customer feedback card. |
+| Round 2 | 15 min | Checks Round 2's hidden ideal joke on the Setup tab, turns on **Show students their teammates**, presses **Start Round 2** in the control bar, ends it when ready. | Batches of 1 to 10 jokes, their choice. | Same desk; in Round 2 Marketing may also discard a whole batch. |
 | Debrief 2 | 15+ min | Presses **Open debrief** for the **Round 1 vs Round 2** table and works through the debrief prompts in section 6. | Discuss. | Discuss. |
 
-Customers arrive over exactly 15 minutes. The rounds are ended by hand: ending early means the
-remaining customers never arrive, and running past 15 minutes brings no new customers while
-hosting keeps charging.
+Customers arrive at a steady rate for as long as a round runs. Ending a round stops arrivals;
+customers who arrived since the last refresh still shop before the round closes.
 
 ---
 
-## 3. Fees: two costs
+## 3. Costs: one release cost
 
-| Cost | When it is charged | Who | Starting amount |
+| Cost | When it is charged | Who | Default |
 |---|---|---|---|
-| **Listing fee** | Once for each joke Marketing releases | Marketing | **$0.10 per joke** |
-| **Hosting fee** | Each minute a released joke has not yet sold, from release to its first sale (or to the round's end) | Marketing | **$0.05 per joke per minute** |
+| **Release cost** | Once for each joke Marketing releases | Marketing | **$0.50 per joke** |
 
 ```
-profit = sales × $1 − listing − hosting
+profit  = sales × $1 − release cost
+balance = $20 starting balance + profit
 ```
 
-Everything else is 0 by default: shipping, storage and discard. The amounts are starting values;
-the cost sweep that will choose the final defaults is pending (section 7). Both stay editable per
-class on the Setup tab, and one value applies to both rounds: an edit is written to every round
-that has not started, and a round's fees are locked once it starts.
+A joke can be bought by many customers, and each sale earns $1, so a released joke pays for itself
+with its first sale. A released joke that never sells costs $0.50 and earns nothing.
 
-**A fee that is 0 is shown nowhere**, on any screen, in the tour or in the Next step line. The
-backend still accepts every fee (shipping by batch size, storage while a batch waits on Marketing's
-desk, discard per dropped joke), so an old round that charged shipping still shows it, and a class
-whose shipping, storage or discard is set above 0 (through the API, for example by a pilot) sees
-that fee again everywhere, with the same names and rules as before.
+Every other cost is 0 by default: hosting, shipping, storage and discard. **A cost that is 0 is not
+shown**: not on the leaderboard, Marketing's screen or the tour, and the Setup tab shows only the
+Release cost field. The backend still
+accepts each of them (hosting per joke-minute a released joke has not sold, shipping by batch size,
+storage while a batch waits on Marketing's desk, discard per dropped joke), so a round whose
+hosting, shipping, storage or discard is set above 0 (through the API) shows that cost again on
+every screen. The Setup tab shows a hosting, shipping or storage field only while that cost is above
+0, and never a discard field.
 
-**Waiting still costs, just not as a fee.** A batch held on Marketing's desk is charged nothing,
-but the customers who arrive meanwhile cannot buy it, and they never come back. A released joke
-that does not sell pays hosting every minute until it sells.
+The costs and the customer settings are one set for the whole class: **Apply** on the Setup tab
+writes them to every round that has not started, and a round's settings lock once it starts.
 
-Nothing is stored: the hosting fee is worked out from timestamps each time a screen refreshes, which
-is why it ticks up in "Fees and wait times" during the round, and the clock stops when the round
-ends. The inventory clock starts at release, so time spent waiting for AI classification counts as
-hosting.
+**Waiting still costs, just not as a fee.** A batch held on Marketing's desk is charged nothing, but
+the customers who arrive meanwhile cannot buy it, and each customer shops once and never comes
+back. A released joke also reaches the market only after the AI customer has classified it.
 
-**Worked example** (illustrative numbers, at the starting amounts):
+**Worked example** (illustrative numbers, at the default amounts):
 
-*A pushing team in Round 1.* Sends 8 batches of 5 and Marketing releases all 40 jokes: listing
-40 × $0.10 = $4.00. 30 of them sit unsold for 10 minutes on average: 30 × 10 × $0.05 = $15.00
-hosting. With 40 sales: fees $19.00, 48 % of revenue; profit $21.00.
+*A pushing team in Round 1.* Sends 8 batches of 5 and Marketing releases all 40 jokes: release cost
+40 × $0.50 = $20.00. With 25 sales: profit $25.00 − $20.00 = $5.00, balance $25.00.
 
-*A team that learned, in Round 2.* Sends 13 batches of 3 and releases 30 ($3.00 listing); 8 sit
-unsold for 4 minutes ($1.60 hosting). With 50 sales: fees $4.60; profit $45.40. It released less
-and earned more.
+*A team that learned, in Round 2.* Releases 20 jokes ($10.00) that are better aimed. With 30 sales:
+profit $20.00, balance $40.00. It released less and earned more.
 
 ---
 
@@ -106,76 +110,89 @@ and earned more.
 
 ### Instructor
 
-**Setup tab.** It edits the round in play (the **Round 1 / Round 2** switch in the control bar only
-changes which round is viewed). Under **Batches** it shows the batch rule as text, **Round 1: exactly
-5 jokes** and **Round 2: up to 10 jokes** (Reset game sets them; they are not edited here). The
-lean fields are:
+**Control bar.** The **Round 1 / Round 2** switch only changes which round the leaderboard, charts
+and debrief show. Beside it, the bar says where the class is ("Ready for Round 1", "Round 1 is
+running", "Round 1 is over", "Round 2 is running", "Class is over") and offers the one action that
+matters now: **Start Round 1**, **End Round 1** (with a confirm), the **Show students their
+teammates** switch with **Start Round 2**, **End Round 2**, then **Open debrief**. While a round
+runs it reads "{n} teams playing. Customers keep arriving until you end the round."
 
-| Label on screen | What it does |
-|---|---|
-| **Customers arrive over** | Customers arrive evenly over this many minutes from Start. |
-| **Listing** (Costs) | Per joke, charged once when Marketing releases it. |
-| **Hosting, unsold on the market** (Costs) | Per joke-minute, charged while a released joke waits for its first sale. |
-| **Customers per team** | How many AI customers each team brings (default 18, 0 to 1000; 0 keeps a fixed count). A hint beside it gives the class total, for example about 360 customers for 20 teams. |
+**Setup tab.** It edits the round in play. A banner says what is locked ("Round 1 is running.
+Settings are locked until it ends; the ideal joke is locked too.", "Round 1 is over and its settings
+are locked. Changes now apply to Round 2.", "Both rounds are over. Settings are read-only."). The
+fields come in four groups:
 
-Costs shows **Listing** and **Hosting** only. **Shipping per batch, by size** (three amounts, for
-1–4, 5 and 6–10 jokes, rising with size) and **Storage, waiting on Marketing** (per joke-minute)
-appear only while the round charges them, that is when their stored amount is above 0.
+| Group | Label on screen | What it does |
+|---|---|---|
+| Customers | **Customers arriving each minute** (per team) | Customers per staffed team who arrive every minute. The hint gives the class total for the teams in the lobby, for example "About 40 a minute for 20 teams. They keep coming until you end the round." |
+| Customers | **Buy threshold** (of 6) | The fit a customer needs before buying a joke. |
+| Customers | **Uncertainty** (±) | Each customer's threshold may differ by up to this much. 0 means all use the buy threshold. |
+| Customers | **Customer budget** | What each customer can spend. |
+| Money | **Starting balance** (per team) | Each team's cash at the start. Balance is this plus profit. |
+| Money | **Price per sale** | What a customer pays for a joke. |
+| Costs | **Release cost** (per joke) | Once for every joke Marketing releases. |
+| Batches | Round 1: exactly 5 jokes; Round 2: up to 10 jokes | Shown as text (Reset game sets them; they are not edited here). |
 
-Changes take effect when you press **Apply**. The fees, the window and customers per team are one set for the whole
-class: Apply writes them to every round that has not started yet (both rounds before Round 1), and
-says so next to the button, for example "Fees applied to Rounds 1 and 2". When shipping is shown,
-shipping fees that fall with batch size are flagged under its inputs ("Shipping fees must rise with
-batch size …") and are not sent; any other value the server refuses is shown with the server's own message. The
-fees and the window lock once a round has started: they are greyed out on the Setup tab, and the
-server refuses a change with "Fees and Lean settings can't change once a round has started."
+The Customers group also says "Rounds don't end on their own." Costs shows **Release cost** only.
+**Hosting, unsold on the market**, **Shipping per batch, by size** and **Storage, waiting on
+Marketing** appear only while the round charges them, that is when their stored amount is above 0.
 
-**Customers per team** is turned into a customer count when the round starts: the count becomes
-customers per team × the number of teams that have a Joke Maker or Marketing seat (at least 1), and
-the screens and stats then show that real number. Before the start the round still shows its old
-count; the hint is worked out from the teams in the lobby. About 18 per team keeps roughly 60 % of
-teams in profit at 20 teams; fewer customers per team make the market harder for everyone. The
-field shows the round's stored value. The
-other fields (Customer budget, Price per sale) work as before. Changed fields are
-outlined and **Apply** shows how many changes it will send. The nudge settings are gone.
+Changes take effect when you press **Apply**, which shows how many changes it will send; changed
+fields are outlined. The shared settings (arrival rate, buy threshold, uncertainty, starting balance
+and the costs) are written to every round that has not started yet (both rounds before Round 1), and
+the note beside the button says so, for example "Settings applied to Rounds 1 and 2". Customer
+budget and price per sale go to the round in play. The shared settings lock once a round has
+started: they are greyed out, and the server refuses a change ("Costs and market settings can't
+change once a round has started.").
 
-**Leaderboard.** On the Live tab, "Leaderboard, Round n" has the columns **#**, **Team**,
-**Profit**, **Sales**, **Released**, **Discarded**, then:
+**Hidden ideal joke.** The right side of the Setup tab sets "What the AI customers want. Students
+never see this.": one choice each for Length, Topic, Humor Style, Complexity and Wordplay (Title Fit
+has no ideal; it grades the title against its own joke). **Pick random customer** fills every
+choice; **Use defaults** sets Medium, Work, Observational, Moderate, Medium. In Round 2 a random
+pick never shares Round 1's topic and differs from Round 1 on at least 3 of the five. A round will
+not start until every choice is set. Once a round starts, an **Example ideal joke** card above the
+choices shows a joke the AI wrote to that profile and how the grader scored it.
+
+**Live tab.** At the top, four totals: **Sales, all teams**, **Profit, all teams** (with best and
+worst), **Released, never sold** (with its share of released jokes) and **Costs paid**.
+
+**Leaderboard.** "Leaderboard, Round n" (ranked by profit; click a column to sort) has the columns
+**#**, **Team**, **Balance**, **Profit**, **Sales**, **Released**, **Discarded**, **Never sold**
+and **Costs**:
 
 | Column | Meaning |
 |---|---|
+| **Balance** | Starting balance plus profit. |
 | **Never sold** | Released jokes with no sale at all. |
-| **Fees** | Every fee the round charges, so far: listing + hosting by default. A small bar is split by fee; hover it for each amount. |
-| **Sent to released** | Average time from a batch being sent to Marketing releasing it. |
-| **To first sale** | Average time from a joke being released to its first sale. |
+| **Costs** | Every cost the round charges, so far: the release cost by default. A small bar is split by cost; hover it for each amount. |
 
-Profit already has every fee subtracted. Click a column to sort (profit by default). **Present**
-opens a full-screen, large-type copy for the room.
+Profit already has every cost subtracted. **Present** opens a full-screen, large-type copy for the
+room. Below the charts, **Live market** lists the released jokes, best sellers first.
 
-**Round 1 vs Round 2 table.** The Debrief tab, once Round 2 has started, shows a card titled
-"Round 1 vs Round 2" (subtitle "Same rules and fees in both rounds, per team. Sorted by Round 2
-profit.") with, per team: profit R1 / R2 / change, never sold R1 / R2, fees R1 / R2 (listing +
-hosting, as the Fees column), and sent to released R1 / R2.
-
-**Lean charts.** Four charts on the Live tab, in a 2 × 2 grid. There is no team picker; the
-charts that compare rounds show both.
+**Lean charts.** Four charts on the Live tab, in a 2 × 2 grid, every team on each, so there is no
+team picker. The first two show the round in view; the last two show both rounds.
 
 | Chart | What it shows | How to read it |
 |---|---|---|
-| **Where the money leaked** | One bar per team, most waste first, split into **Hosting, unsold on the market** (amber) and **Listing fees, never sold** (purple), in dollars. A round that charges shipping (red), storage (blue) or discard (grey) shows those too. | Shorter bars are leaner. Listing on jokes that sold is not waste, so a bar is shorter than the team's Fees column. |
-| **Jokes standing still** | One row per team, biggest pile first: a bar of the jokes waiting on Marketing (blue) and unsold on the market (amber) right now, a dashed class-average tick, and a small trend over the round. Click a team for its full chart. | A growing pile costs: hosting charges for every unsold joke, and a joke on the desk cannot be bought. |
-| **Smaller batches, faster feedback** | One dot per batch: jokes in the batch across, minutes from sending it to its first sale up. Round 1 grey dots, Round 2 navy dots; hollow means no sale yet. | Lower is better. Small Round 2 batches should sit lower. |
-| **More cycles, more learning** | The class's sell-through over the round, one line per round, labelled at its end. | More dots in the same time means more chances to adjust. |
+| **% of jokes released but never sold** | One bar per team, highest share first, with the count behind it (for example "3 of 8") and the class share as a dashed line. | Every never-sold joke is a release cost with no sale. |
+| **Work-in-process inventory** | Jokes waiting for Marketing, one row per team, most first: the pile right now with a class-average tick, and its trend over the round. Click a team for its full chart. | A growing pile is jokes customers cannot buy yet. |
+| **Jokes discarded by Marketing over time** | The running total of discarded jokes across the class, one line per round (Round 1 grey, Round 2 navy). | Many discards late in a round mean work that never reached the market. |
+| **% of released jokes sold, by minute sent** | The sell-through of the batches sent in each minute, across the class, one line per round. Hollow dots are batches sent too recently to judge. | A line that rises over the round means teams are learning what sells. |
+
+**Round 1 vs Round 2 table.** The Debrief tab, once Round 2 has started, shows a card titled
+"Round 1 vs Round 2" (subtitle "Same rules and costs in both rounds, per team. Sorted by Round 2
+profit.") with, per team: profit R1 / R2 / change, never sold R1 / R2, and costs R1 / R2.
 
 ### Joke Maker
 
-The Joke Maker writes jokes with the AI tool, pastes them in, ticks "I certify these jokes are not
-offensive." and presses **Send to Marketing**. The brief reads "Generate 5 jokes" in Round 1 and
-"Generate up to 10 jokes … (smaller batches are fine)" in Round 2. The Joke Maker pays nothing, so
-its screen and its tour name no cost at all; its "More numbers" are its batches, its content waste
-and the time from sending to release. There is no WIP limit: the Joke Maker can always send.
+The Joke Maker writes jokes with an AI tool, pastes the whole reply in, ticks "I certify these jokes
+are not offensive." and presses **Send to Marketing**. The brief reads "Round 1: make exactly 5
+jokes per batch" or "Round 2: make up to 10 jokes per batch", then "with any AI tool and paste the
+whole response below. Marketing will split it into individual jokes." Its screen and its tour name no
+cost. There is no WIP limit: the Joke Maker can always send.
 
-The **Next step** line is the first row of the Production line card. It gives one instruction, the first that applies:
+The **Next step** line is the first row of the Production line card. It gives one instruction, the
+first that applies:
 
 1. Before the round (and between rounds): "Get your AI tool ready. The round starts soon." Once
    Round 2 has ended: "Round over. Join the debrief."
@@ -186,70 +203,136 @@ The **Next step** line is the first row of the Production line card. It gives on
 4. No batch sent for 90 s: "No batch sent in 90 s. Keep the line moving." (amber)
 5. Otherwise: "Keep writing. Every batch is another chance to sell."
 
-The line never quotes Marketing's note. A note shows only inside the opened batch in the Value
-stream, under "From Marketing".
+The **Value stream** has one row per batch sent, newest first, each joke a square: outlined while
+with Marketing, green once sold, amber while on the market with no buyer yet, grey when Marketing
+did not release it. Opening a row shows each joke with its state ("1 buyer", "No buyer yet", "Not
+released by Marketing"). **Jokes by stage** counts the batches still with Marketing, then the jokes
+on the market (Sold, No buyer yet) and those Not released. A joke that sold stays Sold.
 
-In **Value stream**, a batch Marketing left a note on shows a speech-bubble icon; expanding it shows
-the note under "From Marketing". The Joke Maker does not see the customer feedback panel.
+There is no written note between the seats: Marketing tells the Joke Maker in person what customers
+said. The Joke Maker does not see the customer feedback panel.
+
+### Both student screens
+
+The **Scoreboard** shows the team's rank by profit, its **Balance** (starting balance plus profit),
+how many released jokes have found a buyer ("Found a buyer {n} of {m} on market") and the number of
+sales. When the team's sales go up, a balloon floats up saying "Congratulations, you sold a joke!"
+(or "you sold {n} jokes!") with a short chime, and pops after a few seconds. At most one balloon
+appears every 10 seconds; sales made before the page loaded never count; the sound can be turned
+off from the balloon.
+
+In Round 2, once the instructor turns on **Show students their teammates**, both screens show a
+"Meet Your Team" pop-up listing the team members.
+
+The Joke Maker's **More numbers** holds Created to Publish, Batches and Content Waste.
 
 ### Marketing
 
-The next waiting batch appears on the **Marketing desk** automatically. Marketing **splits** it
-(Round 1 into exactly 5, Round 2 into up to 10), **decides** which jokes to sell with a Topic and a
-title (in Round 2 it may discard the whole batch), writes an optional **Note to your Joke Maker**,
-and **releases**.
+The next waiting batch appears on the **Marketing desk** automatically ("Split the batch, choose
+what to sell, then release it to the market."). The batches behind it wait in a **Queue**: small
+numbered boxes (B-12, B-13, ...) to the left of the desk, next up at the top. They cannot be
+clicked; a batch becomes workable when it reaches the desk. A bar above the desk names the batch
+and shows where Marketing is: Split, Choose, Release. There is no batch timer.
 
-The Scoreboard shows the team's rank by profit, its profit, how many released jokes have found a
-buyer ("Found a buyer {n} of {m} on market") and the number of sales. A collapsed **Fees and wait
-times** disclosure under it holds two charts:
+1. **Split.** Click between two jokes and press Enter (or **Cut**) to cut the text into jokes; the
+   wording stays as written. Round 1 needs exactly 5 jokes, Round 2 up to 10. **Confirm, next**
+   moves on.
+2. **Choose.** "Choose what to sell. Every joke you sell needs a **title**. The rest are discarded."
+   Marketing ticks jokes and writes a title for each one it sells. There is no topic picker: the AI
+   customer reads up to two topics from the joke itself. **Back to splitting** re-opens the split.
+3. **Release.** The footer reads "Selling {n}, discarding {m}, costs $x" and **Release to market**
+   sends the chosen jokes. In Round 1 at least one joke must be released; in Round 2, with nothing
+   ticked, the button becomes **Discard batch** and drops the whole batch.
 
-| Chart | What it shows |
+With nothing on the desk it reads "Desk is clear" and recaps the last release ("{n} to market, {m}
+discarded"), or "Round over. Nothing more to release." after the round. Marketing writes no note to
+the Joke Maker and has no Next step line.
+
+**Decision clock.** Once a split batch is on the choose stage, two pop-ups push Marketing to
+decide:
+
+- After **60 s**, the first: "Time to ship something" in Round 1, "Time to make a call" in Round 2.
+  In Round 1, if nothing is ticked, it ticks the top joke ("We've selected your top joke to get you
+  started. Change it if you disagree."). In Round 2 it ticks nothing and suggests passing on the
+  batch if none of it is worth selling. **Keep choosing** closes it.
+- **45 s** after the first is closed, the second: "Ready to publish this one?" (or "these?") with a
+  title field for each chosen joke and a **Publish** button. In Round 2 with nothing ticked it reads
+  "Publish or pass?" and offers **Publish nothing**. Closing it ends the clock for that batch.
+
+Releasing cancels any pending pop-up, and a new batch starts the clock again. The pop-ups never open
+during the guided tour.
+
+A collapsed **Costs and wait times** disclosure under the Scoreboard holds two charts and two counts:
+
+| Item | What it shows |
 |---|---|
-| **Where your sales went** | The listing and hosting fees, and what is left as profit (plus shipping, storage or discard in a round that charges them). |
-| **How long a joke waits, on average** | "With Marketing", then "Waiting for first buyer"; the second says "hosting is charged" (the first says "storage is charged" only in a round that charges storage). |
+| **Where your sales went** | The release costs, and what is left as profit (plus any other cost the round charges). |
+| **How long a joke waits, on average** | "With Marketing", then "Waiting for first buyer". |
+| Content Backlog, Content Waste | Batches waiting for Marketing; jokes discarded. |
 
-At the starting amounts a joke costs $0.10 to list, and 5¢ a minute while it sits unsold.
+The **Customer feedback** card lists every joke the team released, newest first, in a list that
+scrolls ("{n} released jokes, newest first. Hover or tap a title to read the joke."):
 
-The **Next step** line is the first row of the Marketing desk card:
+- Each joke shows its title; hover (or tap) it to read the joke. Top right is how often it sold:
+  "Not sold yet", "Sold once" or "Sold {n} times".
+- A joke that sold also shows six boxes, one per criterion, each with the joke's own level (Topic can
+  read "Animals and Work"): light green with a thumbs up where it landed, red with a thumbs down
+  where it missed. A criterion lands when it earns at least 0.75 of its point, so Length,
+  Complexity and Wordplay land only on the exact level and Title Fit lands at Strong or Perfect.
+  A level one step off still earns half a point toward the sale, so a joke can sell while showing
+  more red boxes than green (two landed plus four near misses is a fit of 4). Hover or tap a box for
+  what the criterion means, its levels, and this joke's level.
+- A joke that never sold shows no boxes: customers only explain a sale.
+- A joke the AI read as several jokes says "This is {n} jokes released as one, so no customer will
+  buy it. Cut them apart before you release."
 
-1. Before the round (and between rounds): "Watch the desk. Your Joke Maker's first batch is
-   coming." Once Round 2 has ended: "Round over. Join the debrief."
-2. A batch has been on the desk 45 s or more: "Batch waiting {duration}. Release what's good
-   enough: customers arriving now can't buy it." (amber; the duration reads like "52 s" or
-   "1 min 12 s"; a round that charges storage adds "Storage costs {fee} a joke each minute.")
-3. The last decision discarded 60 % or more of a batch: "You discarded {d} of {n} last time.
-   Customers can only buy what's on the shelf." (amber)
-4. The customer feedback has a Fix next item: "Tell your Joke Maker: fix {criterion} next."
-5. The desk is empty: "Desk is clear. Nudge your Joke Maker to send the next batch."
-6. Otherwise: "Release what's good enough, then tell your Joke Maker what to change."
+There is no pop-out window. Below the card, **What customers judge** shows the six criteria as
+labels; hover one for its definition and levels.
 
-The **Customer feedback** card lists the team's latest released jokes with the criteria that landed
-and the ones that missed, never by how much. **Pop out** opens a window that stays on top of the
-game: a criteria × jokes matrix grouped "Fix next" and "Keep doing" (✓ landed, ✕ missed, · not
-mentioned), with a key that shows each joke's text. Browsers without Document Picture-in-Picture
-show the same content in a panel inside the page. Below it, **What customers judge** lists the 12
-criteria.
+### The guided tour
+
+Each student role has a tour of about a minute (9 steps for the Joke Maker, 9 for Marketing),
+played on sample data. It opens by itself on a student's first visit in that browser, even when the
+round is already running (its skip button then reads "Round started. Go to the game."). Each step
+plays a short demo, then waits for **Next**; nothing advances on its own. The last step's button is
+**Start**. The question-mark button in the header ("Replay the 1-minute tour") plays it again.
+Marketing's tour names only the costs the round charges ("Every joke you release costs $0.50.
+Release jokes that will sell." at the defaults).
 
 ---
 
 ## 5. How customers buy
 
-Each round creates its customers when it starts (customers per team × teams, 18 per team by
-default), so Round 2 starts with a fresh market. Each has a personal quality bar of 8 ± 0.3 and a
-budget of $3. A joke's **fit** is how well it matches the hidden ideal profile:
-the sum of its scores on the 12 criteria, from 0 to 12.
+A joke's **fit** is how well it matches the round's hidden ideal joke: the sum of its scores on six
+criteria, from 0 to 6.
 
-- **Arrival.** Customers arrive evenly across the arrival window: with 360 customers (20 teams) and 900
-  seconds, one every 2.5 seconds. Arrival order is shuffled.
-- **Shopping once.** An arriving customer looks at every released, classified joke whose fit clears
-  their bar, and buys up to 3 (budget ÷ price), one weighted pick at a time: a joke's weight is 5 to
-  the power of its fit, so one fit point higher is five times as likely to be picked. A customer never
-  buys two jokes with the same text. Then they leave for good; there are no swaps.
-- **Lost demand.** A customer who finds nothing good enough leaves with their money. Customers who
-  have not arrived when the round ends are never served.
+| Criterion | Levels | Score |
+|---|---|---|
+| **Length** | Short (up to 15 words), Medium (16 to 40), Long (over 40); counted in code | 1 on the ideal level, 0.5 one level away, else 0 |
+| **Topic** | 15 topics; the AI gives each joke one or two | 1 when the ideal is one of the joke's topics, else 0 |
+| **Humor Style** | Pun, Observational, Irony, Absurdity, Exaggeration, Self-deprecating, Anti-joke, None of the above | 1 on the ideal, else 0 |
+| **Complexity** | Simple, Moderate, Thoughtful, Expert | 1 on the ideal level, 0.5 one level away, else 0 |
+| **Wordplay** | None, Medium, Heavy | 1 on the ideal level, 0.5 one level away, else 0 |
+| **Title Fit** | Perfect, Strong, Moderate, Weak, Mismatch: how well Marketing's title names what the joke is about | 1, 0.75, 0.5, 0.25, 0 |
 
-Customers are served whenever a screen polls and whenever a batch finishes classification, so within
-a few seconds of their arrival time.
+The AI customer judges each joke on its own, from its title and text. It also counts how many
+separate jokes the text holds: a release that holds several jokes gets a fit of 0 and is never
+offered to a customer.
+
+- **Arrival.** At Start the backend counts the teams with a Joke Maker or Marketing seat (at least
+  1). Customers then arrive evenly at 2 a minute per such team until the round ends: with 20 teams,
+  40 a minute. Each round creates its own customers as they arrive, so Round 2 starts with a fresh
+  market.
+- **Shopping once.** An arriving customer looks at every released joke that has been classified
+  and whose fit is at least their threshold (4, since the uncertainty is 0), and buys up to 5
+  (budget ÷ price), one weighted pick at a time: a joke's weight is 5 to the power of its fit, so one
+  fit point higher is five times as likely to be picked. A customer never buys two jokes with the
+  same text. Then they leave for good; there are no swaps. Many customers can buy the same joke.
+- **Lost demand.** A customer who finds nothing good enough leaves with their money. Once the round
+  ends, no more customers arrive.
+
+Customers are served whenever a screen refreshes and whenever a batch finishes classification, so
+within a few seconds of their arrival time.
 
 ---
 
@@ -257,32 +340,34 @@ a few seconds of their arrival time.
 
 ### Before class
 
-- [ ] Press **Reset game** at the bottom of the Setup tab (this also clears the ideal profile and every team).
+- [ ] Press **Reset game** at the bottom of the Setup tab (this also clears the ideal jokes, every
+      team and every student account).
 - [ ] Seat the pairs on the Teams tab: one Joke Maker and one Marketing pair per team.
-- [ ] Pick the hidden ideal joke on the Setup tab; a round will not start without a complete profile.
-- [ ] Check the Setup tab: Round 1 exactly 5 jokes, Round 2 up to 10, Costs showing only Listing
-      and Hosting (0.10 and 0.05 at the starting amounts), customers per team 18, customers arrive
-      over 15 min.
+- [ ] Set the hidden ideal joke on the Setup tab; a round will not start without every choice set.
+- [ ] Check the Setup tab: Round 1 exactly 5 jokes, Round 2 up to 10; Costs showing only Release
+      cost ($0.50); 2 customers arriving each minute per team; buy threshold 4 of 6; uncertainty 0;
+      customer budget $5; price per sale $1; starting balance $20.
 
 ### Cues to call out during a round
 
-- "Look at Jokes standing still: whose jokes are waiting longest on Marketing's desk?"
-- "Your hosting fee is going up every minute. What is sitting on the shelf unsold?"
+- "Look at Work-in-process inventory: whose pile is waiting on Marketing's desk?"
 - "Customers are arriving now. If your shelf is empty, those sales are gone."
+- "Every joke you release costs money. How many of yours have never sold?"
 - Round 2: "Smaller batches are allowed now. What does that do to your feedback?"
-- "Jokes standing still: whose pile is growing, and what is it waiting for?"
+- "Marketing: your customer feedback shows how each sold joke did on all six criteria. Have you told
+  your Joke Maker?"
 
 ### Debrief prompts
 
 | # | Prompt | Look at |
 |---|---|---|
-| 1 | Where did your money go: listing jokes, or hosting jokes nobody bought? | Leaderboard Fees column; Where the money leaked |
-| 2 | Which batch size got feedback fastest in Round 2? | Smaller batches, faster feedback |
-| 3 | Did Marketing hold batches? What did that cost? | Sent to released; fees R1 vs R2 on the Debrief tab |
+| 1 | Where did your money go: release costs on jokes that sold, or on jokes nobody bought? | Leaderboard Never sold and Costs; % of jokes released but never sold |
+| 2 | Which batch size got feedback fastest in Round 2? | % of released jokes sold, by minute sent; the Customer feedback card |
+| 3 | Did Marketing hold batches? What did that cost? | Work-in-process inventory |
 | 4 | Which team improved most from Round 1 to Round 2, and what did it change? | Profit change on the Debrief tab |
-| 5 | Did a batch held on the desk cost you sales? Who bought while it waited? | Sent to released; Jokes standing still |
-| 6 | Which jokes sat unsold longest, and what does that say about fit? | Where the money leaked (hosting); To first sale |
-| 7 | How did you use Marketing's notes and the customer feedback? | More cycles, more learning |
+| 5 | What did Marketing discard, and when? | Jokes discarded by Marketing over time |
+| 6 | Which jokes never sold, and what do the sold jokes' green and red boxes say about fit? | Never sold; the Customer feedback card |
+| 7 | How did Marketing pass on what customers said, with no written note? | % of released jokes sold, by minute sent |
 
 **Debrief note: standing still loses.** Customers are shared by every team. A team that changes
 nothing in Round 2 keeps its Round 1 behaviour while the teams around it improve, so it loses sales
@@ -291,48 +376,50 @@ teams that stayed the same what they expected, and what the improving teams took
 
 ### Keep a record, compare runs
 
-After a class, open the Debrief and press **Save run record**. Give it a name, say who played
-(students, bots or both) and add notes if you like. It saves two files: the record (`.jfrun.json`)
-and a spreadsheet (`.csv`). Keep the files; the game itself forgets a class when you reset it.
-To compare, open the **Compare** tab and press **Add record files**, then choose the records.
-Tick the measures that matter, say whether higher or lower is better, and set a target for each.
-A rehearsal with the Bot players panel is saved from the Debrief like any class (pick Bots under
-who played). The pilots (`feedback-pilot`, `cost-sweep`) write their records automatically, one per
-class, into `docs/pilots/<date>-…-records/`, so a rehearsal or a pilot can be compared with a real class.
+After a class, open the Debrief and press **Save run record** (available once Round 1 has ended).
+Give it a name, say who played (Students, Bots or Mixed) and add notes if you like. It saves two
+files: the record (`.jfrun.json`) and a spreadsheet (`.csv`). Keep the files; the game itself
+forgets a class when you reset it. To compare, open the **Compare** tab and press **Add record
+files**, then choose the records. Tick the measures that matter, say whether higher or lower is
+better, and set a target for each. A rehearsal with the Bot players panel (open the Instructor
+screen with `?bots=1`) is saved from the Debrief like any class (pick Bots under who played). The
+pilots (`feedback-pilot`, `cost-sweep`) write their records automatically, one per class, into
+`docs/pilots/<date>-…-records/`, so a rehearsal or a pilot can be compared with a real class.
 
 ---
 
 ## 7. Limits and open questions
 
-- **The amounts are starting values.** Listing $0.10 and hosting $0.05 per joke-minute. The cost
-  sweep that will choose the final defaults (the cheapest setting that passes checks 2, 3 and 5;
-  `scripts/pilot/cost-sweep.mts`, report under `docs/pilots/`) is pending: it has not been run yet.
-  The customer settings (18 per team, buy threshold 8, preference base 5) come from the fee sweep
-  of 2026-10-11 (`docs/pilots/2026-10-11-fee-sweep.md`). Human play will not match bot numbers
-  exactly.
+- **The defaults have not been piloted.** The release cost ($0.50), 2 customers a minute per team,
+  buy threshold 4 of 6, customer budget $5 and starting balance $20 are the backend's defaults
+  (`src/core/domain/defaults.go`). No report in `docs/pilots/` was run at these settings. The cost
+  sweep (`scripts/pilot/cost-sweep.mts`) sweeps a listing × hosting grid and has no report in
+  `docs/pilots/`. Human play will not match bot numbers exactly.
 - **Evidence that feedback matters: the feedback pilot.** `scripts/pilot/feedback-pilot.mts` plays
   classes of 20 bot teams at 10× on a local stack running the trait classifier
   (`APP_LLM_MODE=traits`): five matched pairs with Round 2 batches of 3 and five with batches of 10,
   each pair identical (Balanced pace, same seed and starting jokes, every joke released) except
-  that one team uses Marketing's feedback and its twin does not. With feedback on, the Marketing bot
-  reads the team's customer feedback and sends the Joke Maker a note with its next release, one
-  line per joke ("On "Office Memo No. 3": Keep: Topic, Length. Change: Humor Style, Energy. Energy:
-  calmer."); the Joke Maker bot reads every unread note, oldest first (so the newest evidence
-  wins), and picks its next jokes from the trait corpus (1,000 synthetic jokes whose categories it
-  knows) to match: keep what landed, avoid what missed, move one step on a scale that missed with a
-  direction. The pilot computes each released joke's
-  fit from the corpus and the round's ideal as the backend stored it, read back from the round's
-  config (the bots never see it), and stops a class whose stack is not on the trait classifier
-  (a class with too few over-the-bar jokes to tell is kept, with a note in its errors). A class
-  that fails or overruns its window is counted and listed in the report (classes ran / classes
-  expected, with the errors) and is left out of the checks. It checks: (1) feedback teams'
-  fit rises over Round 2 and their twins' does not; (2) feedback teams earn more in Round 2;
-  (3) the gain is larger for small batches; (4) feedback is gradual (at least 3 batches to first
-  clear the bar); (5) about half the teams or more end Round 2 in profit, and Round 1 fees are
-  40–60 % of revenue. Checks 2 and 3 use paired differences: each feedback team's Round 2 profit
-  minus its own twin's, a pair dropped when either twin is missing. If check 4 fails, the knobs are
-  the jokes per feedback (`feedback_joke_count`, 3) and the criteria shown per joke (5), not the
-  costs.
+  that one team uses Marketing's feedback and its twin does not. Customers arrive over a scaled
+  arrival window rather than at the steady rate, and the costs are a listing and a hosting fee. With
+  feedback on, the Marketing bot reads the team's customer feedback and sends the Joke Maker a note
+  through the API with its next release, one line per joke (`On "Office Memo No. 3": Keep: Topic.
+  Change: Length, Wordplay. Wordplay: more wordplay.`); students have no such note. The Joke Maker
+  bot reads every unread note, oldest first (so the newest evidence wins), and picks its next jokes
+  from the trait corpus (1,000 synthetic jokes whose categories it knows) to match: keep what
+  landed, avoid what missed, move one step on a scale that missed with a direction. The pilot
+  computes each released joke's fit from the corpus and the round's ideal as the backend stored it
+  (the bots never see it), and stops a class whose stack is not on the trait classifier. A class that
+  fails or overruns its window is counted and listed in the report and is left out of the checks.
+  It checks: (1) feedback teams' fit rises over Round 2 and their twins' does not; (2) feedback teams
+  earn more in Round 2; (3) the gain is larger for small batches; (4) feedback is gradual (at least
+  3 batches to first clear the bar); (5) about half the teams or more end Round 2 in profit, and
+  Round 1 fees are 40 to 60 % of revenue. Checks 2 and 3 use paired differences: each feedback
+  team's Round 2 profit minus its own twin's. For the bots, the feedback names up to three criteria
+  per joke, preferring one that landed and two that missed.
+- **The recorded feedback pilot predates the current rules.** `docs/pilots/2026-11-13-feedback-pilot.md`
+  ran on the older twelve-criterion rubric with a bar of 8, a listing fee of $0.10 and a hosting fee
+  of $0.05 per joke-minute. Its results describe that rule set, not the six criteria and the single
+  release cost of today.
 - **Read the feedback pilot as a best case.** Twins share one market: each customer shops once from
   a shelf every team stocks, so a feedback team's extra sales are partly sales its twin (or another
   team) would have made. The profit gap between twins therefore overstates the absolute gain from
@@ -340,16 +427,19 @@ class, into `docs/pilots/<date>-…-records/`, so a rehearsal or a pilot can be 
   known to them), while students do not know which categories their jokes fall into, so people will
   get less out of the same feedback.
 - **The older fees pilot.** `scripts/pilot/lean-pilot.mts` still plays the persona class of the
-  five-fee rule set (shipping and storage sent explicitly) with the hash classifier.
+  five-fee rule set (shipping, storage and hosting sent explicitly) with the hash classifier.
 - **No pilot uses the real classifier.** The feedback pilot uses the trait classifier, the fees
   pilot the hash classifier; both are local only and refuse to start without
   `APP_LLM_HASH_CONFIRM=local-pilot-only`. In class, jokes are classified by the LLM.
-- **Lean only.** The instructor screen has no Classic mode. The backend still contains the Classic
-  code, so returning to Classic is a matter of running the `main` branch.
+- **Lean only.** No screen offers Classic mode, and Reset game makes both rounds Lean. The backend
+  still contains the Classic market code (customers who buy and swap), but nothing on the screens
+  starts it.
 
 ---
 
 ## 8. Earlier pilot evidence
 
 The pilots of 2026-10-06 tested a different rule set (setup and carrying costs, and a WIP limit in
-Round 2 only); their numbers do not apply here. They remain in git history and in `docs/pilots/`.
+Round 2 only); the fee sweep and fees pilot of 2026-10-11 and the feedback pilot of 2026-11-13 also
+predate the current rules. Their numbers do not apply here. They remain in git history and in
+`docs/pilots/`.

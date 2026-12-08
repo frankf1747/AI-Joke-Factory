@@ -6,7 +6,7 @@ import JokeMaker from '../../views/JokeMaker';
 import QualityControl from '../../views/QualityControl';
 import { StatTiles } from '../StatTiles';
 import {
-  DEMO_JOKES, DEMO_NOTE, DEMO_RAW_BATCH, demoFrame, type DemoOptions, type TourMoney,
+  DEMO_JOKES, DEMO_RAW_BATCH, demoFrame, type DemoOptions, type TourMoney,
 } from '../../services/tour/demoScript';
 import { stepsFor } from '../../services/tour/tourSteps';
 import { stepDuration } from '../../services/tour/tourMachine';
@@ -76,19 +76,18 @@ describe('every step target is on the demo screen', () => {
 });
 
 describe('the demo plays on the real screen', () => {
-  it('types the batch into the Joke Maker textbox, and shows Marketing\'s note under the batch', () => {
+  it('types the batch into the Joke Maker textbox, then opens the sent batch to its jokes, with no note', () => {
     const o = opts('JOKE_MAKER');
     const typed = renderStep(o, 'jm-write', 7000);
     expect(typed).toContain(DEMO_JOKES[4].replace(/'/g, '&#x27;'));
     expect(typed).toContain(`${DEMO_RAW_BATCH.trim().length} chars`);
     expect(renderStep(o, 'jm-write', 0)).toContain('0 chars');
-    const note = renderStep(o, 'jm-note');
-    expect(note).toContain('From Marketing');
-    expect(note).toContain(DEMO_NOTE);
-    expect(note).toContain('Team Demo');
+    const opened = renderStep(o, 'jm-value-stream', 5000);
+    expect(opened).not.toContain('From Marketing');
+    expect(opened).toContain('Team Demo');
     // The opened batch shows a card per joke with its state detail.
-    for (const part of ['1 buyer', 'Sold before', 'No buyer yet, on market 20 s', 'Not released by Marketing', 'To-Do Overload']) {
-      expect(note).toContain(part);
+    for (const part of ['1 buyer', 'No buyer yet, on market 20 s', 'Not released by Marketing', 'To-Do Overload']) {
+      expect(opened).toContain(part);
     }
   });
 
@@ -103,19 +102,22 @@ describe('the demo plays on the real screen', () => {
   it('the Next step line reads the demo, not the wall clock', () => {
     expect(renderStep(opts('JOKE_MAKER'), 'jm-next')).toContain('Marketing&#x27;s desk is empty. Send your next batch of 5.');
     expect(renderStep(opts('JOKE_MAKER'), 'jm-batch-size')).toContain('Keep writing. Every batch is another chance to sell.');
-    expect(renderStep(opts('QUALITY_CONTROL'), 'mk-fees')).toContain(
-      'Batch waiting 52 s. Release what&#x27;s good enough: customers arriving now can&#x27;t buy it. Storage costs 5¢ a joke each minute.',
-    );
+    // Marketing has no Next step line at all.
+    for (const step of ['mk-arrives', 'mk-fees']) expect(renderStep(opts('QUALITY_CONTROL'), step)).not.toContain('Next step');
   });
 
-  it('splits the batch, picks three and types the note on Marketing\'s desk', () => {
+  it('lands the batch with the next one queued beside it, splits it and picks three', () => {
     const o = opts('QUALITY_CONTROL');
-    expect(renderStep(o, 'mk-arrives', 0)).toContain('to cut. The wording stays as written.');
+    const arrives = renderStep(o, 'mk-arrives', 0);
+    expect(arrives).toContain('to cut. The wording stays as written.');
+    expect(arrives).toContain('1 batch waiting: B-103');
     expect(renderStep(o, 'mk-arrives', 3000)).toContain('>Discard<');
     expect(renderStep(o, 'mk-pick', 3000).match(/aria-checked="true"/g)).toHaveLength(3);
-    expect(renderStep(o, 'mk-note', 7000)).toContain(`${DEMO_NOTE.length}/500`);
-    expect(renderStep(o, 'mk-note', 0)).toContain('0/500');
-    expect(renderStep(o, 'mk-note', 0, true)).toContain(`${DEMO_NOTE.length}/500`);
+    expect(renderStep(o, 'mk-release')).not.toContain('Note to your Joke Maker');
+    // Once #102 is released, #103 moves from the queue to the desk.
+    const after = renderStep(o, 'mk-scoreboard');
+    expect(after).toContain('>B-103<');
+    expect(after).toContain('aria-label="No batches waiting"');
   });
 
   it('opens "Costs and wait times" for the fees step, with the sales chart, and shows the new feedback card', () => {
@@ -124,8 +126,12 @@ describe('the demo plays on the real screen', () => {
     expect(renderStep(o, 'mk-scoreboard')).not.toContain('Where your sales went');
     const fees = renderStep(o, 'mk-fees');
     for (const part of ['Where your sales went', 'Shipping', 'Storage', 'Hosting', 'Release and discard costs']) expect(fees).toContain(part);
-    expect(renderStep(o, 'mk-feedback')).toContain('To-Do Overload');
-    expect(renderStep(o, 'mk-expand')).toContain('Pop out');
+    const feedback = renderStep(o, 'mk-feedback');
+    expect(feedback).toContain('To-Do Overload');
+    expect(feedback).toContain('Sold once');
+    expect(feedback).toContain('8 released jokes, newest first.');
+    expect(feedback).toContain('lucide-thumbs-up');
+    expect(feedback).not.toContain('Pop out');
   });
 
   it('ignores the student\'s own "Costs and wait times" choice and never writes it', () => {

@@ -119,7 +119,7 @@ describe('Value stream', () => {
   const three = [
     batch(5001),
     batch(5002, {
-      marketing_note: 'Shorter setups sell.',
+      marketing_note: 'Shorter setups sell.', // an old note from the wire is never shown
       jokes: [joke(1, { joke_title: 'The Self-Starter', sold_count: 6 }), joke(2, { publish_status: 'DISCARDED', is_published: false })],
     }),
     batch(5003, { status: 'SUBMITTED', jokes: [], ratedAt: undefined }),
@@ -141,12 +141,12 @@ describe('Value stream', () => {
     expect(out).toContain('not split yet');
   });
 
-  it('opens a batch to its note card and joke cards', () => {
+  it('opens a batch to its joke cards, with no note from Marketing', () => {
     const out = render(['5002']);
-    expect(out).toContain('data-tour="jm-marketing-note"');
-    expect(out).toContain('From Marketing');
-    expect(out).toContain('Shorter setups sell.');
-    expect(out).toContain('with the release, 2 min ago');
+    expect(out).not.toContain('jm-marketing-note');
+    expect(out).not.toContain('From Marketing');
+    expect(out).not.toContain('Shorter setups sell.');
+    expect(out).not.toContain('Marketing left a note');
     expect(out).toContain('#1');
     expect(out).toContain('The Self-Starter');
     expect(out).toContain('6 buyers');
@@ -154,8 +154,7 @@ describe('Value stream', () => {
     expect(out).toContain('joke-font');
   });
 
-  it('shows no note card on a batch without a note, and no jokes while closed', () => {
-    expect(render(['5001'])).not.toContain('jm-marketing-note');
+  it('shows no jokes while closed', () => {
     const closed = render([]);
     expect(closed).not.toContain('From Marketing');
     expect(closed).not.toContain('Shorter setups sell.');
@@ -337,64 +336,61 @@ describe('Marketing screen', () => {
 });
 
 describe('Marketing desk card', () => {
-  /** Marketing's screen with batch B-5004 on the desk, submitted `secondsAgo` before a fixed clock (null: no submitted_at). */
-  const deskGame = (over: Parameters<typeof renderWithGame>[1] = {}, secondsAgo: number | null = 72) => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date('2026-10-18T12:00:00Z'));
-    try {
-      const submitted_at = secondsAgo === null ? null : new Date(Date.now() - secondsAgo * 1000).toISOString();
-      return renderWithGame(QualityControl, {
-        user: testUser(Role.QUALITY_CONTROL),
-        teamSummary: summary({}),
-        qcQueueSize: 2,
-        qcQueue: {
-          batch: { batch_id: 5004, round_id: 1, team_id: 1, submitted_at: submitted_at as string, raw_text: 'one\n\ntwo' },
-          jokes: [], queue_size: 2,
-        },
-        ...over,
-      });
-    } finally {
-      vi.useRealTimers();
-    }
-  };
+  const waiting = (id: number, sentMs: number): Batch => ({
+    batch_id: id, round_id: 1, team_id: 1, status: 'SUBMITTED', jokes: [], id: String(id), team: '1', round: 1, submittedAt: sentMs,
+  });
+  /** Marketing's screen with batch B-5004 on the desk and B-5005, B-5006 waiting behind it. */
+  const deskGame = (over: Parameters<typeof renderWithGame>[1] = {}) => renderWithGame(QualityControl, {
+    user: testUser(Role.QUALITY_CONTROL),
+    teamSummary: summary({}),
+    qcQueueSize: 3,
+    qcQueue: {
+      batch: { batch_id: 5004, round_id: 1, team_id: 1, submitted_at: '2026-10-18T11:58:48Z', raw_text: 'one\n\ntwo' },
+      jokes: [], queue_size: 3,
+    },
+    batches: [waiting(5006, 3_000), waiting(5004, 1_000), waiting(5005, 2_000)],
+    ...over,
+  });
 
-  it('shows the title, the count, the batch bar, the position marker and the Enter keycap', () => {
+  it('shows the title, the batch bar, the position marker and the Enter keycap', () => {
     const out = deskGame();
     expect(out).toContain('Marketing desk');
-    expect(out).toContain('1 more waiting');
     expect(out).toContain('B-5004');
-    expect(out).toContain('waiting 1:12');
     for (const stage of ['Split', 'Choose', 'Release']) expect(out).toContain(`>${stage}</span>`);
     expect(out).toContain('<kbd');
     expect(out).toContain('Enter</kbd>');
     expect(out).toContain('data-tour="mk-desk"');
-    expect(out).toContain('data-tour="mk-next-step"');
   });
 
-  it('puts Next step first in the card, before the batch bar', () => {
+  it('draws the waiting batches as numbered boxes left of the desk batch, next up first, with nothing to click', () => {
     const out = deskGame();
-    expect(out.indexOf('Marketing desk')).toBeLessThan(out.indexOf('data-tour="mk-next-step"'));
-    expect(out.indexOf('data-tour="mk-next-step"')).toBeLessThan(out.indexOf('B-5004'));
+    const queue = out.slice(out.indexOf('data-tour="mk-queue"'), out.indexOf('</ol>', out.indexOf('data-tour="mk-queue"')));
+    expect(queue).toContain('2 batches waiting: B-5005, B-5006');
+    expect(queue.indexOf('B-5005')).toBeLessThan(queue.lastIndexOf('B-5006'));
+    expect(queue).not.toContain('>B-5004<');
+    expect(queue).not.toMatch(/<button|tabindex|href=/i);
+    // Left of the desk: the queue comes before the batch bar.
+    expect(out.indexOf('data-tour="mk-queue"')).toBeLessThan(out.indexOf('>B-5004<'));
   });
 
-  it('says nothing else is waiting at zero and shows no count while it is unknown', () => {
-    expect(deskGame({ qcQueueSize: 1 })).toContain('nothing else waiting');
-    const unknown = deskGame({ qcQueueSize: null });
-    expect(unknown).not.toContain('more waiting');
-    expect(unknown).not.toContain('nothing else waiting');
-  });
-
-  it('omits the time when the batch has no submitted_at', () => {
-    const out = deskGame({}, null);
-    expect(out).toContain('B-5004');
+  it('has no Next step line, no waiting count and no waiting timer', () => {
+    const out = deskGame();
+    expect(out).not.toContain('mk-next-step');
+    expect(out).not.toContain('more waiting');
+    expect(out).not.toContain('nothing else waiting');
     expect(out).not.toMatch(/waiting \d+:\d\d/);
   });
 
-  it('keeps both tour targets with no batch on the desk', () => {
+  it('keeps an empty queue slot when nothing waits, and no "nothing else waiting" text', () => {
+    const out = deskGame({ batches: [waiting(5004, 1_000)] });
+    expect(out).toContain('aria-label="No batches waiting"');
+    expect(out).not.toContain('nothing else waiting');
+  });
+
+  it('keeps the desk tour target with no batch on the desk, and no queue', () => {
     const out = renderWithGame(QualityControl, { user: testUser(Role.QUALITY_CONTROL), qcQueue: null, qcQueueSize: 0 });
     expect(out).toContain('data-tour="mk-desk"');
-    expect(out).toContain('data-tour="mk-next-step"');
-    expect(out).toContain('nothing else waiting');
+    expect(out).not.toContain('mk-queue');
     expect(out).not.toContain('B-');
   });
 });
@@ -421,17 +417,12 @@ describe('Desk clear', () => {
     const t = text(out);
     expect(t).toContain("Your Joke Maker's next batch shows up here as soon as they send it.");
     expect(t).toContain('Last release, B-5004');
-    expect(t).toContain('3 to market, 2 discarded, note sent');
+    expect(t).toContain('3 to market, 2 discarded');
+    expect(t).not.toContain('note');
     expect(t).not.toContain('Round over');
     expect(out).not.toContain('All Clear');
     expect(out).not.toContain('>Split</span>');
     expect(out).toContain('data-tour="mk-desk"');
-  });
-
-  it('leaves out "note sent" when the batch had no note', () => {
-    const out = text(clear({ batches: [released({ marketing_note: undefined })] }));
-    expect(out).toContain('3 to market, 2 discarded');
-    expect(out).not.toContain('note sent');
   });
 
   it('shows no recap row before anything is released, or for another team', () => {
@@ -478,11 +469,21 @@ describe('Split stage', () => {
     expect(confirmButton(out)).toMatch(DISABLED);
   });
 
-  it('enables Confirm once five pieces are cut and nothing remains', () => {
+  it('enables Confirm once five pieces are cut and nothing remains, and the text box goes away', () => {
     const out = render({ rawText: 'a b c d e', initialCuts: [2, 4, 6, 8, 9] });
     expect(out).toContain('All split. Check the jokes, then confirm.');
     expect(out).toContain('5 of 5');
     expect(confirmButton(out)).not.toMatch(DISABLED);
+    expect(out).not.toContain('<textarea');
+    expect(out).not.toContain('All text split');
+    expect(out).not.toContain('Still to split');
+  });
+
+  it('shows the whole text from its first word while nothing is cut', () => {
+    const out = render({});
+    expect(out).toContain('<textarea');
+    expect(out).toContain('Still to split');
+    expect(out).toMatch(/<textarea[^>]*>one two three four<\/textarea>/);
   });
 
   it('Round 2 shows the cut count and the limit', () => {
@@ -557,9 +558,10 @@ describe('Choose stage', () => {
     expect(none).not.toContain('costs $0.00');
   });
 
-  it('keeps the four tour targets on the screen', () => {
+  it('keeps the tour targets on the screen, and no note target', () => {
     const out = choose(THREE);
-    for (const t of ['mk-jokes', 'mk-title', 'mk-note', 'mk-release', 'mk-desk']) {
+    expect(out).not.toContain('mk-note');
+    for (const t of ['mk-jokes', 'mk-title', 'mk-release', 'mk-desk']) {
       expect(out).toContain(`data-tour="${t}"`);
     }
   });
@@ -572,14 +574,15 @@ describe('Choose stage', () => {
     expect(cards(out)[3]).not.toContain('Market title');
   });
 
-  it('shows the title counter, the header line and the note box', () => {
+  it('shows the title counter and the header line, and no note box', () => {
     const out = choose(THREE);
     expect(out).toContain('0/120');
     expect(out).toContain('16/120');
     expect(out.replace(/<[^>]+>/g, '')).toContain('Choose what to sell. Every joke you sell needs a title. The rest are discarded.');
     expect(out).toContain('Back to splitting');
-    expect(out).toContain('Note to your Joke Maker, sent with this batch');
-    expect(out).toContain('0/500');
+    expect(out).not.toContain('Note to your Joke Maker');
+    expect(out).not.toContain('<textarea');
+    expect(out).not.toContain('/500');
   });
 
   const releaseButton = (out: string) =>

@@ -17,11 +17,9 @@
  * arrays empty rather than absent. Non-empty arrays mean a fit exists. That is
  * an inference, and it is stated here rather than buried.
  *
- * COVERAGE CAVEAT — read before trusting a pass. The panel carries only the
- * round's latest `feedback_joke_count` published jokes. If that number is lower
- * than the number of jokes a team published, this claim covers the jokes the
- * panel reaches and SAYS SO in its notes; it does not quietly redefine "every
- * published joke" to mean "the three the panel happened to show".
+ * COVERAGE. The panel lists every joke a team published (since the December
+ * 2026 course feedback; `feedback_joke_count` no longer caps it), so this claim
+ * checks every published joke.
  *
  * THIS IS NOT THE SALES CHECK. EvaluatePurchases runs after fits persist and
  * its failure is logged and swallowed separately, so classification completing
@@ -32,7 +30,6 @@
 import { fail, pass, type Assertion } from './types';
 
 export const asyncPipeline: Assertion = (evidence) => {
-  const panelSize = evidence.round.feedback_joke_count;
   const byTeam = new Map(evidence.convergence.map((c) => [c.teamNumber, c]));
 
   const rows: Array<Record<string, unknown>> = [];
@@ -40,17 +37,12 @@ export const asyncPipeline: Assertion = (evidence) => {
   const latencies: number[] = [];
   let coveredJokes = 0;
   let scoredJokes = 0;
-  let uncoveredJokes = 0;
 
   for (const o of evidence.outcomes) {
     if (!o.ok) continue; // a team that never published has nothing to converge on
     const published = o.publishedJokeIds;
-    // The panel shows the LATEST N published jokes. Highest joke_id is latest —
-    // jokes are inserted in split order within one batch, so this is the same
-    // ordering the backend applies and does not depend on a timestamp the
-    // harness cannot see.
-    const expected = [...published].sort((a, b) => b - a).slice(0, panelSize);
-    uncoveredJokes += published.length - expected.length;
+    // The panel lists every published joke of the team.
+    const expected = [...published];
 
     const conv = byTeam.get(o.teamNumber);
     const panel = conv?.jokes ?? [];
@@ -100,22 +92,13 @@ export const asyncPipeline: Assertion = (evidence) => {
   };
 
   const data = {
-    feedbackJokeCount: panelSize,
     jokesCoveredByPanel: coveredJokes,
     jokesScored: scoredJokes,
-    jokesBeyondPanel: uncoveredJokes,
     classificationMs: { p50: at(50), p95: at(95), min: at(0), max: at(100), n: sorted.length },
     teams: rows,
   };
 
   const notes: string[] = [];
-  if (uncoveredJokes > 0) {
-    notes.push(
-      `COVERAGE GAP: ${uncoveredJokes} published joke(s) are beyond the panel's ` +
-        `feedback_joke_count of ${panelSize} and were NOT checked. Raise feedback_joke_count to at ` +
-        'least the number of jokes a team publishes if you want this claim to cover all of them.',
-    );
-  }
   if (sorted.length) {
     notes.push(
       `classification latency across ${sorted.length} team(s): p50 ${at(50)}ms, p95 ${at(95)}ms, ` +

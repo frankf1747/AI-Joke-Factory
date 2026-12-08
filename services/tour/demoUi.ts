@@ -3,9 +3,9 @@
    Most of what the tour shows is game data, which reaches the student views
    through a demo GameContext (services/tour/demoGame.ts). A few things on those
    screens are the views' own local state instead: the Joke Maker's textbox, its
-   certify box and which Value stream batches are open; Marketing's picks,
-   Topics, titles and note; whether "Costs and wait times" is open; and the clock the
-   Next step line reads. Inside the demo stage the views read these from a
+   certify box and which Value stream batches are open; Marketing's picks and
+   titles; whether "Costs and wait times" is open; and the clock the Joke
+   Maker's Next step line reads. Inside the demo stage the views read these from a
    DemoUi (context.tsx useDemoUi) in place of their own state, so the script can
    "type" jokes and tick boxes without touching the real game or the student's
    remembered preferences. Outside the stage there is no DemoUi and the views
@@ -21,8 +21,6 @@ export interface DemoUi {
   mkSelectedIds: number[];
   /** Marketing: market title per joke id. */
   mkTitles: Record<number, string>;
-  /** Marketing: the "Note to your Joke Maker" box. */
-  mkNote: string;
   /** Both: the "Costs and wait times" disclosure under the Scoreboard is open. Never read
       from or written to the student's own remembered choice. */
   feesOpen: boolean;
@@ -37,7 +35,6 @@ export const EMPTY_DEMO_UI: DemoUi = {
   jmOpenBatchIds: [],
   mkSelectedIds: [],
   mkTitles: {},
-  mkNote: '',
   feesOpen: false,
   clockMs: 0,
 };

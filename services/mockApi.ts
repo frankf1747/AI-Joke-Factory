@@ -342,14 +342,18 @@ function getMarketItems(db: MockDb, round_id: RoundId): ApiMarketResponse {
  * same chips on every reload instead of reshuffling under the user. A joke that
  * sold gets a longer "good" list, which is the one thing the mock does know
  * about it.
+ *
+ * Like the real route since December 2026, it lists every published joke,
+ * counts every sale (returns included) and gives a sold joke its six levels.
+ * With no classifier, the level is a fixed pick per joke from each dimension's
+ * categories, and "landed" mirrors the good list, so the boxes and the chips
+ * never disagree.
  */
 function getTeamFeedback(db: MockDb, round_id: RoundId, team_id: TeamId): TeamFeedbackResponse {
   const pool = DIMENSIONS.map(d => String(d.id));
-  const soldJokeIds = new Set<number>(
-    Object.values(db.purchases)
-      .filter(p => p.round_id === round_id && !p.returned_at)
-      .map(p => Number(p.joke_id)),
-  );
+  const roundPurchases = Object.values(db.purchases).filter(p => p.round_id === round_id);
+  const soldJokeIds = new Set<number>(roundPurchases.filter(p => !p.returned_at).map(p => Number(p.joke_id)));
+  const salesOf = (id: number) => roundPurchases.filter(p => Number(p.joke_id) === id).length;
 
   const jokes = Object.values(db.batches)
     .filter(b => b.round_id === round_id && b.team_id === team_id)
@@ -361,14 +365,25 @@ function getTeamFeedback(db: MockDb, round_id: RoundId, team_id: TeamId): TeamFe
       const start = ((id % pool.length) + pool.length) % pool.length;
       const rotated = [...pool.slice(start), ...pool.slice(0, start)];
       const goodCount = (was_bought ? 4 : 1) + (id % 3);
+      const good = rotated.slice(0, goodCount);
+      const sold_count = salesOf(id);
       return {
         joke_id: id,
         joke_title: String(j.joke_title ?? ''),
         was_bought,
-        good_dimensions: rotated.slice(0, goodCount),
+        sold_count,
+        good_dimensions: good,
         improve_dimensions: rotated.slice(goodCount, goodCount + 3),
+        dimensions: sold_count > 0
+          ? DIMENSIONS.map(d => ({
+            dimension: d.id,
+            category: d.categories[id % d.categories.length],
+            landed: good.includes(d.id),
+          }))
+          : [],
       };
-    });
+    })
+    .reverse();
 
   return { jokes } as TeamFeedbackResponse;
 }

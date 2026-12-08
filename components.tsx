@@ -8,7 +8,7 @@ import { headerRound, type HeaderRound } from './services/headerRound';
 import { useNow } from './components/NextStep';
 import Tutorial from './components/Tutorial';
 import { GuidedTour, TourErrorBoundary } from './components/tour/GuidedTour';
-import { isTourRole, launchMode, markTourSeen, readTourSeen, recordTourEnd } from './services/tour/seen';
+import { isTourRole, launchMode, readTourSeen, recordTourEnd } from './services/tour/seen';
 // Presentational primitives live in components/ui.tsx so leaf modules can import
 // them without cycling back through this barrel. Re-exported for existing callers.
 export { Button, Card, StatBox, SectionLabel } from './components/ui';
@@ -47,17 +47,13 @@ export const Modal: React.FC<{ isOpen: boolean; onClose: () => void; title: stri
  *  tour has its own key: services/tour/seen.ts TOUR_SEEN_PREFIX. */
 export const TUTORIAL_SEEN_PREFIX = 'jf_tutorial_seen_v1:';
 
-/** The first-time prompt, a quiet text button beside the "?" (spec 4.1). */
-export const TOUR_PROMPT_TEXT = 'Take the tour';
-/** Its hover hint: the full phrase. The accessible name stays the visible text. */
-export const TOUR_PROMPT_LABEL = 'Take the 1-minute tour';
 /** The students' "?" button. */
 export const TOUR_REPLAY_LABEL = 'Replay the 1-minute tour';
 
 const HEADER_ICON_BUTTON =
   'inline-flex h-8 w-8 items-center justify-center rounded-md text-[color:var(--ink-3)] hover:bg-[color:var(--paper-2)] hover:text-[color:var(--navy)] transition-colors';
 
-type TourPhase = 'pending' | 'idle' | 'tour' | 'prompt';
+type TourPhase = 'pending' | 'idle' | 'tour';
 
 /**
  * The header's "?" button and what opens on its own. Kept as its own component
@@ -66,9 +62,9 @@ type TourPhase = 'pending' | 'idle' | 'tour' | 'prompt';
  *
  * Instructor: the "How this works" modal, opened once on its own.
  * Joke Maker and Marketing: the guided tour of their own screen
- * (components/tour/GuidedTour.tsx). It plays on its own the first time, when
- * the round is not ACTIVE; a student arriving mid-round gets a quiet "Take the
- * 1-minute tour" text button (with a dismiss), and "?" replays it (services/tour/seen.ts launchMode).
+ * (components/tour/GuidedTour.tsx). It plays on its own the first time, even
+ * when the student arrives mid-round (its skip button then reads "Round
+ * started. Go to the game."), and "?" replays it (services/tour/seen.ts launchMode).
  * A watch tab gets none of this: it shows someone else's seat, and a seen-flag
  * written there would land in the shared localStorage of whoever else uses the
  * browser.
@@ -100,10 +96,9 @@ const TutorialLauncher: React.FC<{ role: Role; tourView?: React.ComponentType }>
     }
   };
 
-  // ---- Students: the tour, decided once the round's state is known. roundId
-  // arrives in the same poll update as config.isActive; before it, config
-  // still holds its defaults (not ACTIVE), so deciding earlier would auto-play
-  // the tour over a student who joined mid-round.
+  // ---- Students: the tour, decided once the student's round is known (roundId
+  // arrives in the same poll update as config.isActive), so the tour opens on
+  // the screen the student will actually play.
   const [phase, setPhase] = React.useState<TourPhase>('pending');
   if (phase === 'pending' && tourRole && roundId != null) {
     const mode = launchMode({ role: tourRole, watch, seen: readTourSeen(tourRole), roundActive: config.isActive });
@@ -134,27 +129,6 @@ const TutorialLauncher: React.FC<{ role: Role; tourView?: React.ComponentType }>
 
   return (
     <>
-      {phase === 'prompt' && (
-        <span role="status" className="flex shrink-0 items-center">
-          <button
-            onClick={() => setPhase('tour')}
-            className="whitespace-nowrap text-sm font-medium text-[color:var(--navy)] hover:underline underline-offset-2"
-            title={TOUR_PROMPT_LABEL}
-          >
-            {TOUR_PROMPT_TEXT}
-          </button>
-          <button
-            onClick={() => {
-              markTourSeen(tourRole);
-              setPhase('idle');
-            }}
-            className={HEADER_ICON_BUTTON}
-            aria-label="Dismiss the tour prompt"
-          >
-            <X size={14} />
-          </button>
-        </span>
-      )}
       <button
         onClick={() => setPhase('tour')}
         className={HEADER_ICON_BUTTON}

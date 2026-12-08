@@ -15,13 +15,13 @@ const broken: SeenStore = {
 };
 
 describe('the seen flag', () => {
-  it('is jf_tour_seen_v1:<ROLE>, a new key, separate from the old tutorial', () => {
-    expect(TOUR_SEEN_PREFIX).toBe('jf_tour_seen_v1:');
+  it('is jf_tour_seen_v2:<ROLE>, separate from the old tutorial and the v1 tour', () => {
+    expect(TOUR_SEEN_PREFIX).toBe('jf_tour_seen_v2:');
     const store = new MemoryStore();
     store.setItem('jf_tutorial_seen_v1:JOKE_MAKER', '1');
     expect(readTourSeen('JOKE_MAKER', store)).toBe(false);
     markTourSeen('JOKE_MAKER', store);
-    expect(store.getItem('jf_tour_seen_v1:JOKE_MAKER')).toBe('1');
+    expect(store.getItem('jf_tour_seen_v2:JOKE_MAKER')).toBe('1');
     expect(readTourSeen('JOKE_MAKER', store)).toBe(true);
     expect(readTourSeen('QUALITY_CONTROL', store)).toBe(false);
   });
@@ -62,7 +62,7 @@ describe('shouldAutoPlay and launchMode, every combination', () => {
         for (const roundActive of [false, true]) {
           const student = role === 'JOKE_MAKER' || role === 'QUALITY_CONTROL';
           const eligible = student && !watch && seen === false;
-          const want = !eligible ? 'none' : roundActive ? 'prompt' : 'tour';
+          const want = !eligible ? 'none' : 'tour';
           it(`${role} watch=${watch} seen=${seen} roundActive=${roundActive} → ${want}`, () => {
             const input = { role, watch, seen, roundActive };
             expect(launchMode(input)).toBe(want);
