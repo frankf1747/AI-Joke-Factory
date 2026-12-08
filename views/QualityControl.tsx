@@ -334,21 +334,21 @@ const QualityControl: React.FC = () => {
       </Modal>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* LEFT: Marketing Desk */}
-        <div className="lg:col-span-2 space-y-6">
+        {/* LEFT: the queue card beside the Marketing desk card (above it on a narrow
+            screen). The queue always shows, so the desk never shifts when a batch arrives. */}
+        <div className="lg:col-span-2 flex flex-col gap-4 sm:flex-row sm:items-start">
+          <BatchQueue batchIds={waitingIds} />
           {/* Read-only in watch mode: this tab shows a bot's seat and must not act for it.
               A disabled fieldset disables every control inside natively; `contents`
               keeps it out of the layout. The rest of the view stays interactive. */}
           <fieldset disabled={watching} className="contents">
           <Card
             tour="mk-desk"
+            className="min-w-0 flex-1"
             title="Marketing desk"
             subtitle="Split the batch, choose what to sell, then release it to the market."
           >
-          <div className="flex flex-col gap-4 sm:flex-row">
-          {/* The queue sits left of the desk whenever a batch is on it, or any waits. */}
-          {(deskBatch || waitingIds.length > 0) && <BatchQueue batchIds={waitingIds} />}
-          <div className="min-w-0 flex-1 space-y-4">
+          <div className="space-y-4">
             {deskBatch && (
               <DeskBar
                 batchId={deskBatch.batch_id}
@@ -465,7 +465,6 @@ const QualityControl: React.FC = () => {
                 </div>
               </div>
             )}
-          </div>
           </div>
           </Card>
           </fieldset>

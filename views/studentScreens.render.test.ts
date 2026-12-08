@@ -387,11 +387,21 @@ describe('Marketing desk card', () => {
     expect(out).not.toContain('nothing else waiting');
   });
 
-  it('keeps the desk tour target with no batch on the desk, and no queue', () => {
+  it('keeps the desk tour target with no batch on the desk, and an empty queue card', () => {
     const out = renderWithGame(QualityControl, { user: testUser(Role.QUALITY_CONTROL), qcQueue: null, qcQueueSize: 0 });
     expect(out).toContain('data-tour="mk-desk"');
-    expect(out).not.toContain('mk-queue');
+    expect(out).toContain('aria-label="No batches waiting"');
     expect(out).not.toContain('B-');
+  });
+
+  it('puts the queue in its own card, outside the Marketing desk card', () => {
+    const out = deskGame();
+    const queueAt = out.indexOf('data-tour="mk-queue"');
+    const deskAt = out.indexOf('data-tour="mk-desk"');
+    expect(queueAt).toBeGreaterThan(-1);
+    // The queue card closes before the desk card opens: siblings, not nested.
+    expect(out.indexOf('</section>', queueAt)).toBeLessThan(deskAt);
+    expect(out.slice(queueAt, out.indexOf('</section>', queueAt))).toContain('>Queue</h2>');
   });
 });
 

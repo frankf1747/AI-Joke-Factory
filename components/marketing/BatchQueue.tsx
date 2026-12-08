@@ -1,10 +1,9 @@
 /* The batches waiting behind the one on Marketing's desk, drawn as small
-   numbered rectangles to the left of it, next up at the top. Nothing to click:
-   a batch becomes workable when it reaches the desk. With none waiting, one
-   empty dashed slot keeps the column (and the desk beside it) from jumping.
-   The column is a light blue panel set off from the desk by a solid Bruin
-   blue line (on its right, or below it on a narrow screen), so the queue
-   reads as its own place. */
+   numbered rectangles, next up at the top. Nothing to click: a batch becomes
+   workable when it reaches the desk. With none waiting, one empty dashed slot
+   keeps the card from collapsing.
+   The queue is its own card, beside the Marketing desk card (above it on a
+   narrow screen), framed like every other card: no coloured edge line. */
 import React from 'react';
 
 const MONO = "'IBM Plex Mono', ui-monospace, monospace";
@@ -15,14 +14,14 @@ export const BatchQueue: React.FC<{ batchIds: readonly number[] }> = ({ batchIds
   const shown = batchIds.slice(0, QUEUE_SHOWN);
   const more = batchIds.length - shown.length;
   return (
-    <div
+    <section
       data-tour="mk-queue"
-      className="shrink-0 rounded-l-[var(--r-sm)] border-b-[3px] px-2.5 py-2 sm:w-[84px] sm:border-b-0 sm:border-r-[3px]"
-      style={{ background: 'var(--navy-tint)', borderColor: 'var(--bruin-blue)' }}
+      className="shrink-0 p-4 sm:w-[104px]"
+      style={{ background: 'var(--sheet)', border: '1px solid var(--rule)', borderRadius: 'var(--r-3)' }}
     >
-      <div className="mb-2 flex items-baseline justify-between gap-1 text-[12px] font-semibold" style={{ color: 'var(--bruin-blue)' }} aria-hidden="true">
-        <span>Queue</span>
-        <span style={{ fontFamily: MONO }}>{batchIds.length}</span>
+      <div className="mb-3 flex items-baseline justify-between gap-1" aria-hidden="true">
+        <h2 className="text-base font-semibold" style={{ color: 'var(--ink)' }}>Queue</h2>
+        <span className="text-[13px] font-semibold" style={{ fontFamily: MONO, color: 'var(--bruin-blue)' }}>{batchIds.length}</span>
       </div>
       <ol
         className="m-0 flex list-none flex-wrap gap-1.5 p-0 sm:flex-col sm:flex-nowrap"
@@ -58,7 +57,7 @@ export const BatchQueue: React.FC<{ batchIds: readonly number[] }> = ({ batchIds
           </li>
         )}
       </ol>
-    </div>
+    </section>
   );
 };
 
