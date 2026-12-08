@@ -9,7 +9,9 @@
    the grader gave the same category to the same joke 82% of the time across
    two gradings. On 2026-12-04 the grades were mapped onto the five-dimension
    rubric (Very simple to Simple, Light and Moderate wordplay to Medium); the
-   criteria the rubric dropped, Freshness among them, were removed.
+   criteria the rubric dropped, Freshness among them, were removed. On
+   2026-12-08 Humor Style came back as a sixth criterion, with the grader's
+   own Humor Style grades from 2026-11-16 restored.
 
    It is never the ideal and never a fit score: the bot still learns only from
    Marketing's notes. */

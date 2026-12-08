@@ -69,7 +69,7 @@ export const JOKE_MAKER_STEPS: readonly DemoStep[] = [
   {
     id: 'jm-customers', target: null, durationMs: 9000,
     title: 'How customers buy.',
-    body: 'AI customers are picky: they judge every joke on 5 criteria and only buy the ones that fit what they like. Better-aimed jokes beat lots of random ones.',
+    body: 'AI customers are picky: they judge every joke on 6 criteria and only buy the ones that fit what they like. Better-aimed jokes beat lots of random ones.',
   },
   {
     id: 'jm-goal', target: null, finishLabel: 'Start',

@@ -130,12 +130,12 @@ describe('CustomerFeedbackCardView', () => {
 describe('WhatCustomersJudge', () => {
   const html = () => renderToStaticMarkup(createElement(WhatCustomersJudge));
 
-  it('lists the four matched criteria, then Title Fit set apart', () => {
+  it('lists the five matched criteria, then Title Fit set apart', () => {
     const out = html();
     expect(out).toContain('What customers judge');
-    expect(out).toContain('5 criteria. Pop out the feedback to see which ones keep landing or missing.');
+    expect(out).toContain('6 criteria. Pop out the feedback to see which ones keep landing or missing.');
     for (const d of DIMENSIONS.filter(x => x.hasIdeal)) expect(out).toContain(`>${d.label}</li>`);
-    expect(out.match(/<li/g)).toHaveLength(5);
+    expect(out.match(/<li/g)).toHaveLength(6);
     const titleFit = out.indexOf('Title Fit');
     expect(titleFit).toBeGreaterThan(out.indexOf('Wordplay'));
     expect(out).toContain('set by the title you write');

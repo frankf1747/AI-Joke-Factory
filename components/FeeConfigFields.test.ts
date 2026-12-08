@@ -37,12 +37,12 @@ describe('FeeConfigFields', () => {
     expect(out).not.toContain('Shipping fee (1–4 / 5 / 6–10 jokes):');
   });
 
-  it('customers: the arrival rate, the buy threshold out of 5 and the uncertainty', () => {
+  it('customers: the arrival rate, the buy threshold out of 6 and the uncertainty', () => {
     const out = render(false, config, 3, 'customers');
     expect(out).toMatch(/id="cfg-arrival-rate"[^>]*value="2"/);
     expect(out).toContain('About 6 a minute for 3 teams. They keep coming until you end the round.');
     expect(out).toMatch(/id="cfg-buy-threshold"[^>]*step="0.25"[^>]*value="4"/);
-    expect(out).toContain('>of 5<');
+    expect(out).toContain('>of 6<');
     expect(out).toMatch(/id="cfg-jitter"[^>]*value="0"/);
   });
 
@@ -79,7 +79,7 @@ describe('FeeConfigFields', () => {
     expect(changedFees({ ...config, storageFeePerJokeMinute: 0.2, shippingFeeLarge: 4 }, config))
       .toEqual({ storageFeePerJokeMinute: 0.2, shippingFeeLarge: 4 });
     expect(changedFees({ ...config, hostingFeePerJokeMinute: Number.NaN }, config)).toEqual({});
-    expect(changedFees({ ...config, buyThreshold: 9 }, config)).toEqual({ buyThreshold: 5 });
+    expect(changedFees({ ...config, buyThreshold: 9 }, config)).toEqual({ buyThreshold: 6 });
     expect(changedFees({ ...config, buyThreshold: 4.25 }, config)).toEqual({ buyThreshold: 4.25 });
     expect(changedFees({ ...config, jitter: -1 }, config)).toEqual({ jitter: 0 });
     expect(changedFees({ ...config, customersPerMinutePerTeam: 100 }, config)).toEqual({ customersPerMinutePerTeam: 60 });

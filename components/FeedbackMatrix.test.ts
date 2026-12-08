@@ -93,14 +93,14 @@ describe('FeedbackMatrix', () => {
   });
 
   it('lists the criteria no joke mentions', () => {
-    expect(render()).toContain('No word yet: Length.');
+    expect(render()).toContain('No word yet: Length, Humor Style.');
   });
 
   it('gives a joke with no customer read an all-"·" column that leaves No word yet alone', () => {
     const unread = joke({ joke_id: 25, joke_title: 'Fresh Off the Line', position: 5, text: 'Still warm.' });
     const out = render([...JOKES, unread]);
     expect(out).toContain('Your latest 4 released jokes');
-    expect(out).toContain('No word yet: Length.');
+    expect(out).toContain('No word yet: Length, Humor Style.');
     const complexity = rowOf(out, 'Complexity');
     expect(count(complexity, '<td')).toBe(4); // the label is a <th scope="row">, then one cell per joke
     // Each row's last cell is the unread joke's, and it is never marked.
@@ -137,7 +137,7 @@ describe('FeedbackMatrix', () => {
 
   it('closes on the reading note and keeps to the copy rules', () => {
     const out = render();
-    expect(out).toContain('Customers say what landed and what missed, never by how much. Each joke shows 3 of the 5 criteria.');
+    expect(out).toContain('Customers say what landed and what missed, never by how much. Each joke shows 3 of the 6 criteria.');
     expect(out).not.toContain('—');
     expect(out).not.toContain('!');
   });
