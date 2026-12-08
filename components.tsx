@@ -58,9 +58,11 @@ const HEADER_ICON_BUTTON =
 
 type TourPhase = 'pending' | 'prompt' | 'idle' | 'tour';
 
-/** A student still holding the mid-round prompt gets the tour once the round stops running. */
-export function tourPhaseAfterPoll(phase: TourPhase, roundActive: boolean): TourPhase {
-  return phase === 'prompt' && !roundActive ? 'tour' : phase;
+/** A student still holding the mid-round prompt gets the tour once the round stops running,
+ *  unless that was Round 2: the class is over, so the prompt just goes. */
+export function tourPhaseAfterPoll(phase: TourPhase, roundActive: boolean, classOver: boolean): TourPhase {
+  if (phase !== 'prompt' || roundActive) return phase;
+  return classOver ? 'idle' : 'tour';
 }
 
 /**
@@ -90,6 +92,7 @@ const TutorialLauncher: React.FC<{ role: Role; tourView?: React.ComponentType }>
      room's "not running" for one render after a pair is re-seated mid-round.
      Either one saying "running" keeps the tour shut. */
   const roundRunning = config.isActive || roundStatuses[1] === 'ACTIVE' || roundStatuses[2] === 'ACTIVE';
+  const classOver = roundStatuses[2] === 'ENDED';
   const tourRole = isTourRole(role) && tourView ? role : null;
 
   // ---- Instructor: the modal, auto-opened once.
@@ -115,10 +118,10 @@ const TutorialLauncher: React.FC<{ role: Role; tourView?: React.ComponentType }>
   // the screen the student will actually play.
   const [phase, setPhase] = React.useState<TourPhase>('pending');
   if (phase === 'pending' && tourRole && roundId != null) {
-    const mode = launchMode({ role: tourRole, watch, seen: readTourSeen(tourRole), roundActive: roundRunning });
+    const mode = launchMode({ role: tourRole, watch, seen: readTourSeen(tourRole), roundActive: roundRunning, classOver });
     setPhase(mode === 'none' ? 'idle' : mode);
   }
-  const nextPhase = tourPhaseAfterPoll(phase, roundRunning);
+  const nextPhase = tourPhaseAfterPoll(phase, roundRunning, classOver);
   if (nextPhase !== phase) setPhase(nextPhase);
 
   if (watch) return null;

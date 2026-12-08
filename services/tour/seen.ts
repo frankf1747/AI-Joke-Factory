@@ -63,6 +63,8 @@ export interface LaunchInput {
   seen: boolean | null;
   /** The student's round is ACTIVE (config.isActive). */
   roundActive: boolean;
+  /** Round 2 has ended: the class is over and nothing is left to prepare for. */
+  classOver?: boolean;
 }
 
 /** 'tour' auto-plays; 'prompt' shows the header's "Take the tour" link; 'none' leaves only the "?". */
@@ -74,13 +76,15 @@ export type LaunchMode = 'tour' | 'prompt' | 'none';
    "Take the tour" link instead, and if they neither take nor dismiss it, the
    tour opens once the round stops running, before the next one (components.tsx
    tourPhaseAfterPoll). Marketing often arrives mid-round, which is how the
-   course feedback of December 2026 found students who never saw the tour. */
-export function launchMode({ role, watch, seen, roundActive }: LaunchInput): LaunchMode {
-  if (!isTourRole(role) || watch || seen !== false) return 'none';
+   course feedback of December 2026 found students who never saw the tour.
+   Once Round 2 has ended the class is over, so nothing opens and no link
+   shows; "?" still replays it. */
+export function launchMode({ role, watch, seen, roundActive, classOver }: LaunchInput): LaunchMode {
+  if (!isTourRole(role) || watch || seen !== false || classOver) return 'none';
   return roundActive ? 'prompt' : 'tour';
 }
 
-/** A tour role, not watch mode, flag unset, round not running. */
+/** A tour role, not watch mode, flag unset, round not running, class not over. */
 export function shouldAutoPlay(input: LaunchInput): boolean {
   return launchMode(input) === 'tour';
 }

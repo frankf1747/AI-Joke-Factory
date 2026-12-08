@@ -100,6 +100,13 @@ describe('a student\'s first visit', () => {
     expect(render(Role.QUALITY_CONTROL, { roundStatuses: { 1: 'ENDED', 2: 'CONFIGURED' } })).toContain('data-test-tour="QUALITY_CONTROL"');
   });
 
+  it('after Round 2 has ended (class over) nothing opens and there is no prompt; "?" still replays', () => {
+    const html = render(Role.QUALITY_CONTROL, { roundStatuses: { 1: 'ENDED', 2: 'ENDED' } });
+    expect(html).not.toContain('data-test-tour');
+    expect(html).not.toContain(TOUR_PROMPT_TEXT);
+    expect(html).toContain(`aria-label="${TOUR_REPLAY_LABEL}"`);
+  });
+
   it('waits for the student\'s round before deciding', () => {
     const html = render(Role.JOKE_MAKER, { roundId: null });
     expect(html).not.toContain('data-test-tour');
@@ -116,15 +123,18 @@ describe('a student\'s first visit', () => {
 });
 
 describe('a student who arrived mid-round', () => {
-  it('gets the tour once the round stops running, if they neither took nor dismissed it', () => {
-    expect(tourPhaseAfterPoll('prompt', false)).toBe('tour');
+  it('gets the tour once Round 1 stops running, if they neither took nor dismissed it', () => {
+    expect(tourPhaseAfterPoll('prompt', false, false)).toBe('tour');
   });
   it('is never interrupted while the round runs', () => {
-    expect(tourPhaseAfterPoll('prompt', true)).toBe('prompt');
+    expect(tourPhaseAfterPoll('prompt', true, false)).toBe('prompt');
+  });
+  it('when Round 2 ends the class is over: the prompt goes, and no tour opens', () => {
+    expect(tourPhaseAfterPoll('prompt', false, true)).toBe('idle');
   });
   it('leaves every other phase alone', () => {
     for (const phase of ['pending', 'idle', 'tour'] as const) {
-      for (const active of [false, true]) expect(tourPhaseAfterPoll(phase, active)).toBe(phase);
+      for (const active of [false, true]) for (const over of [false, true]) expect(tourPhaseAfterPoll(phase, active, over)).toBe(phase);
     }
   });
 });
