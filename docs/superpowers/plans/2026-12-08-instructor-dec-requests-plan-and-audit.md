@@ -21,8 +21,8 @@ Repos and branches:
 
 | Repo | Branch | State |
 | --- | --- | --- |
-| Frontend (AI-Joke-Factory) | `feat/marketing-simplify` (from `main`) | d4e7ea2: Marketing desk and feedback card; not merged |
-| Backend (jokefactory_be) | `feat/marketing-feedback-all-jokes` (from `main`) | 61fc075: feedback lists every joke with sales and levels; no migration; not merged |
+| Frontend (AI-Joke-Factory) | `feat/marketing-simplify` (from `main`) | Marketing desk and feedback card; merged to `main` on 8 Dec 2026 |
+| Backend (jokefactory_be) | `feat/marketing-feedback-all-jokes` (from `main`) | Feedback lists every joke with sales and levels; no migration; merged (PR 4, 3439eed) and deployed 8 Dec 2026 |
 | Superseded | `feat/six-dims-marketing-simplify`, `feat/six-dims-marketing-feedback` | Timeliness version; keep for reference, do not merge |
 
 ---
@@ -228,4 +228,5 @@ Status key: **Code** = checked by reading the code; **Test** = covered by a pass
 2. Real-model probe for topics, Humor Style and Title Fit (user runs it).
 3. Decisions for the user: tutorial opening by itself (G1); bots still sending hidden notes; the
    v2 tour key shows every student the tour once more.
-4. Go-ahead for backend deploy (first), frontend merge, then Reset Game (no migration needed).
+4. Done 8 Dec 2026: backend merged and deployed (3439eed), then the frontend merged. Still to do: press
+   Reset Game before the next class.
