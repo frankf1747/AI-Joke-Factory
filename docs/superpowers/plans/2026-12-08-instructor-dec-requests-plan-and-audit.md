@@ -170,7 +170,7 @@ Status key: **Code** = checked by reading the code; **Test** = covered by a pass
 
 | # | What was built | Where | Status | Audit step still to do |
 | --- | --- | --- | --- | --- |
-| G1 | First visit always opens the tour; mid-round the skip reads "Round started. Go to the game." | `services/tour/seen.ts` `launchMode`; `components.tsx` | Code, Test, Browser | Seen: fresh browser, Marketing, mid-round, tour opens and the skip reads "Round started. Go to the game."; all 9 steps play. The seen key moved to `jf_tour_seen_v2:` so every student sees the new tour once. Confirm with the user that opening by itself is fine. |
+| G1 | The tour opens on a student's first visit, but never while the round runs (user, 8 Dec: opening mid-round is not acceptable). A pair seated mid-round gets a "Take the tour" header link, and the tour once Round 1 stops running if they neither took nor dismissed it (never after Round 2: the class is over). "Running" is `config.isActive` or either round status ACTIVE, so a pair re-seated mid-round never sees the tour pop up | `services/tour/seen.ts` `launchMode`; `components.tsx` `tourPhaseAfterPoll` | Code, Test | Before the round: seen in the browser earlier (all 9 steps). The new key `jf_tour_seen_v2:` shows every student the new tour once, before a round. |
 | G2 | Six dimensions with Humor Style (backend developer, on `main`); our hover guide gives each of the eight styles a one-line gloss taken from the classifier prompt | `config/dimensions.ts`, `config/dimensionGuide.ts`; backend `llm/prompt.go` | Code, Test, Browser | Humor Style chip and box tips show all eight glossed levels and stay inside the window at 800 to 1440 px and on touch. Setup dropdowns not seen (needs an instructor login, which I do not type). |
 | G3 | Default threshold 4 in both repos and the mock (on `main`) | `services/leanMode.ts`, backend `defaults.go` | Code, Test | None for us; local DB migrated to the Humor Style 0011 and integration tests pass. |
 | G4 | Balloon on both student screens | `components/SaleCelebration.tsx`, used by both views | Code, Browser | Seen on Marketing on a real sale ("Congratulations, you sold a joke!" with the balloon). |
@@ -226,7 +226,6 @@ Status key: **Code** = checked by reading the code; **Test** = covered by a pass
 1. Watch mode and the instructor Setup tab in the browser (needs an instructor login; I do not type
    passwords).
 2. Real-model probe for topics, Humor Style and Title Fit (user runs it).
-3. Decisions for the user: tutorial opening by itself (G1); bots still sending hidden notes; the
-   v2 tour key shows every student the tour once more.
+3. Decided 8 Dec 2026: the tour never opens mid-round (fixed, see G1); bots are out of scope.
 4. Done 8 Dec 2026: backend merged and deployed (3439eed), then the frontend merged. Still to do: press
    Reset Game before the next class.

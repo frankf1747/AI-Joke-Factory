@@ -8,7 +8,7 @@ import { headerRound, type HeaderRound } from './services/headerRound';
 import { useNow } from './components/NextStep';
 import Tutorial from './components/Tutorial';
 import { GuidedTour, TourErrorBoundary } from './components/tour/GuidedTour';
-import { isTourRole, launchMode, readTourSeen, recordTourEnd } from './services/tour/seen';
+import { isTourRole, launchMode, markTourSeen, readTourSeen, recordTourEnd } from './services/tour/seen';
 // Presentational primitives live in components/ui.tsx so leaf modules can import
 // them without cycling back through this barrel. Re-exported for existing callers.
 export { Button, Card, StatBox, SectionLabel } from './components/ui';
@@ -49,11 +49,21 @@ export const TUTORIAL_SEEN_PREFIX = 'jf_tutorial_seen_v1:';
 
 /** The students' "?" button. */
 export const TOUR_REPLAY_LABEL = 'Replay the 1-minute tour';
+/** The header link a student who arrived mid-round gets instead of the tour. */
+export const TOUR_PROMPT_TEXT = 'Take the tour';
+export const TOUR_PROMPT_LABEL = 'Take the 1-minute tour';
 
 const HEADER_ICON_BUTTON =
   'inline-flex h-8 w-8 items-center justify-center rounded-md text-[color:var(--ink-3)] hover:bg-[color:var(--paper-2)] hover:text-[color:var(--navy)] transition-colors';
 
-type TourPhase = 'pending' | 'idle' | 'tour';
+type TourPhase = 'pending' | 'prompt' | 'idle' | 'tour';
+
+/** A student still holding the mid-round prompt gets the tour once the round stops running,
+ *  unless that was Round 2: the class is over, so the prompt just goes. */
+export function tourPhaseAfterPoll(phase: TourPhase, roundActive: boolean, classOver: boolean): TourPhase {
+  if (phase !== 'prompt' || roundActive) return phase;
+  return classOver ? 'idle' : 'tour';
+}
 
 /**
  * The header's "?" button and what opens on its own. Kept as its own component
@@ -62,9 +72,10 @@ type TourPhase = 'pending' | 'idle' | 'tour';
  *
  * Instructor: the "How this works" modal, opened once on its own.
  * Joke Maker and Marketing: the guided tour of their own screen
- * (components/tour/GuidedTour.tsx). It plays on its own the first time, even
- * when the student arrives mid-round (its skip button then reads "Round
- * started. Go to the game."), and "?" replays it (services/tour/seen.ts launchMode).
+ * (components/tour/GuidedTour.tsx). It plays on its own the first time, but
+ * never while the round is running: a student who arrives mid-round gets a
+ * "Take the tour" link, and the tour itself once the round stops running if
+ * they neither took nor dismissed it. "?" replays it (services/tour/seen.ts launchMode).
  * A watch tab gets none of this: it shows someone else's seat, and a seen-flag
  * written there would land in the shared localStorage of whoever else uses the
  * browser.
@@ -74,8 +85,14 @@ type TourPhase = 'pending' | 'idle' | 'tour';
  * suppress the auto-open on mount #2.
  */
 const TutorialLauncher: React.FC<{ role: Role; tourView?: React.ComponentType }> = ({ role, tourView }) => {
-  const { config, roundId } = useGame();
+  const { config, roundId, roundStatuses } = useGame();
   const watch = isWatchMode();
+  /* Running by either source. Every poll refreshes the round statuses, the
+     waiting room's included, while config.isActive can still hold the waiting
+     room's "not running" for one render after a pair is re-seated mid-round.
+     Either one saying "running" keeps the tour shut. */
+  const roundRunning = config.isActive || roundStatuses[1] === 'ACTIVE' || roundStatuses[2] === 'ACTIVE';
+  const classOver = roundStatuses[2] === 'ENDED';
   const tourRole = isTourRole(role) && tourView ? role : null;
 
   // ---- Instructor: the modal, auto-opened once.
@@ -101,9 +118,11 @@ const TutorialLauncher: React.FC<{ role: Role; tourView?: React.ComponentType }>
   // the screen the student will actually play.
   const [phase, setPhase] = React.useState<TourPhase>('pending');
   if (phase === 'pending' && tourRole && roundId != null) {
-    const mode = launchMode({ role: tourRole, watch, seen: readTourSeen(tourRole), roundActive: config.isActive });
+    const mode = launchMode({ role: tourRole, watch, seen: readTourSeen(tourRole), roundActive: roundRunning, classOver });
     setPhase(mode === 'none' ? 'idle' : mode);
   }
+  const nextPhase = tourPhaseAfterPoll(phase, roundRunning, classOver);
+  if (nextPhase !== phase) setPhase(nextPhase);
 
   if (watch) return null;
 
@@ -129,6 +148,27 @@ const TutorialLauncher: React.FC<{ role: Role; tourView?: React.ComponentType }>
 
   return (
     <>
+      {phase === 'prompt' && (
+        <span role="status" className="flex shrink-0 items-center">
+          <button
+            onClick={() => setPhase('tour')}
+            className="whitespace-nowrap text-sm font-medium text-[color:var(--navy)] hover:underline underline-offset-2"
+            title={TOUR_PROMPT_LABEL}
+          >
+            {TOUR_PROMPT_TEXT}
+          </button>
+          <button
+            onClick={() => {
+              markTourSeen(tourRole);
+              setPhase('idle');
+            }}
+            className={HEADER_ICON_BUTTON}
+            aria-label="Dismiss the tour prompt"
+          >
+            <X size={14} />
+          </button>
+        </span>
+      )}
       <button
         onClick={() => setPhase('tour')}
         className={HEADER_ICON_BUTTON}
@@ -152,7 +192,7 @@ const TutorialLauncher: React.FC<{ role: Role; tourView?: React.ComponentType }>
             role={tourRole}
             view={tourView}
             config={config}
-            roundActive={config.isActive}
+            roundActive={roundRunning}
             onEnd={outcome => {
               recordTourEnd(tourRole, outcome);
               setPhase('idle');

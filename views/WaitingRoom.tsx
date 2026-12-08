@@ -33,7 +33,7 @@ const ROLES: { key: SeatRole; summary: string; steps: string[] }[] = [
   },
   {
     key: 'marketing',
-    summary: 'Splits each batch into jokes, picks the ones to sell, and tells the Joke Maker what customers want.',
+    summary: 'Splits each batch into jokes, picks the ones to sell, and releases them with a title.',
     steps: ['Split the batch', 'Choose what to sell, with a title', 'Release it to market'],
   },
 ];

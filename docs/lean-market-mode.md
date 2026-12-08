@@ -292,8 +292,11 @@ labels; hover one for its definition and levels.
 ### The guided tour
 
 Each student role has a tour of about a minute (9 steps for the Joke Maker, 9 for Marketing),
-played on sample data. It opens by itself on a student's first visit in that browser, even when the
-round is already running (its skip button then reads "Round started. Go to the game."). Each step
+played on sample data. It opens by itself on a student's first visit in that browser, but never while
+a round is running. A pair seated mid-round gets a **Take the tour** link in the header instead; if
+they neither take nor dismiss it, the tour opens once Round 1 ends, before Round 2. After Round 2
+nothing opens by itself. Seat
+students before you press Start and everyone sees it first. Each step
 plays a short demo, then waits for **Next**; nothing advances on its own. The last step's button is
 **Start**. The question-mark button in the header ("Replay the 1-minute tour") plays it again.
 Marketing's tour names only the costs the round charges ("Every joke you release costs $0.50.

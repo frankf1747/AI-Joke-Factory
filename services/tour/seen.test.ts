@@ -59,12 +59,14 @@ describe('shouldAutoPlay and launchMode, every combination', () => {
   for (const role of roles) {
     for (const watch of [false, true]) {
       for (const seen of seens) {
-        for (const roundActive of [false, true]) {
+        for (const [roundActive, classOver] of [[false, false], [true, false], [false, true]] as const) {
           const student = role === 'JOKE_MAKER' || role === 'QUALITY_CONTROL';
           const eligible = student && !watch && seen === false;
-          const want = !eligible ? 'none' : 'tour';
-          it(`${role} watch=${watch} seen=${seen} roundActive=${roundActive} → ${want}`, () => {
-            const input = { role, watch, seen, roundActive };
+          // Never on its own mid-round: a student who arrives then gets the header prompt.
+          // After Round 2 the class is over: nothing left to prepare for, so nothing opens.
+          const want = !eligible || classOver ? 'none' : roundActive ? 'prompt' : 'tour';
+          it(`${role} watch=${watch} seen=${seen} roundActive=${roundActive} classOver=${classOver} → ${want}`, () => {
+            const input = { role, watch, seen, roundActive, classOver };
             expect(launchMode(input)).toBe(want);
             expect(shouldAutoPlay(input)).toBe(want === 'tour');
           });
