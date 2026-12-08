@@ -440,10 +440,6 @@ export const firstSale = (s: DemoState) =>
     ...j, sold_count: (j.sold_count ?? 0) + 1, first_sold_at: j.first_sold_at ?? iso(DEMO_TIMES.released),
   }));
 
-/** A customer bought the second kept joke and swapped it out again: sold before, no buyers now. No sale is counted. */
-export const swapOutSale = (s: DemoState) =>
-  mapJoke(s, SENT_BATCH_ID, DEMO_KEEP[1].index, j => ({ ...j, sold_count: 0, first_sold_at: iso(DEMO_TIMES.released) }));
-
 /** Levels of the first kept joke, which sold: closer to the hidden profile than the earlier batch. */
 const FIRST_KEPT_DIMS = soldDims(
   ['Short', false], ['Work', true], ['Observational', true], ['Moderate', true], ['Medium', true], ['Perfect', true]);

@@ -86,7 +86,7 @@ describe('CustomerFeedbackCard', () => {
     expect(out).toContain('How long the joke is, counted in words.');
     expect(out).toContain('Levels: Short (up to 15 words), Medium (16 to 40 words), Long (over 40 words).');
     expect(out).toContain('This joke: Short. Customers liked it.');
-    expect(out).toContain('This joke: Heavy. Customers did not.');
+    expect(out).toContain('This joke: Heavy. Customers did not like it.');
     expect(out).toMatch(/aria-describedby="[^"]+"/);
   });
 

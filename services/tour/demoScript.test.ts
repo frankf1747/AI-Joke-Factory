@@ -104,10 +104,11 @@ describe('joke states in the demo (publish_status, published_at, first_sold_at)'
 
   it('the opened batch shows every state: sold, no buyer yet and not released', () => {
     const s = at(o, 'jm-scoreboard');
-    expect(statesOf(s)).toEqual(['sold', 'not-released', 'sold', 'not-released', 'no-buyer'] satisfies JokeState[]);
+    // No customer returns a joke in a Lean round, so the demo never shows a joke that "sold before".
+    expect(statesOf(s)).toEqual(['sold', 'not-released', 'no-buyer', 'not-released', 'no-buyer'] satisfies JokeState[]);
     const details = sentBatch(s).jokes.map(j => jokeDetail(j, s.ui.clockMs, sentBatch(s)));
     expect(details).toEqual([
-      '1 buyer', 'Not released by Marketing', 'Sold before', 'Not released by Marketing', 'No buyer yet, on market 20 s',
+      '1 buyer', 'Not released by Marketing', 'No buyer yet, on market 20 s', 'Not released by Marketing', 'No buyer yet, on market 20 s',
     ]);
   });
 
@@ -144,8 +145,8 @@ describe('joke states in the demo (publish_status, published_at, first_sold_at)'
 
   it('the Joke Maker scoreboard counts the jokes that found a buyer', () => {
     const s = endOf(o, stepsOf(o).length - 1);
-    // 4 earlier + the first sale + the joke that sold and was swapped out.
-    expect(foundABuyer(s.game.batches)).toBe(6);
+    // 4 earlier + the first sale.
+    expect(foundABuyer(s.game.batches)).toBe(5);
   });
 });
 

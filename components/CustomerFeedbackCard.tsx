@@ -37,32 +37,36 @@ export const GuideTip: React.FC<{ guide: DimensionGuide; level?: FeedbackLevel }
     <span className="mt-1.5 block opacity-80">{`Levels: ${levelsText(guide)}.`}</span>
     {level && (
       <span className="mt-1.5 block font-semibold">
-        {`This joke: ${levelText(level.id, level.category)}. ${level.landed ? 'Customers liked it.' : 'Customers did not.'}`}
+        {`This joke: ${levelText(level.id, level.category)}. ${level.landed ? 'Customers liked it.' : 'Customers did not like it.'}`}
       </span>
     )}
   </>
 );
 
-/** One criterion of a sold joke: its label and level, the thumb at the right. */
+/** One criterion of a sold joke: the label with the thumb at the right, the level below
+    across the box's full width (a long level such as "Self-deprecating" needs it). */
 export const LevelBox: React.FC<{ level: FeedbackLevel }> = ({ level }) => {
   const guide = guideFor(level.id);
   const Thumb = level.landed ? ThumbsUp : ThumbsDown;
   const body = (
     <>
-      <span className="min-w-0">
-        <span className="block text-[11px] leading-tight opacity-80">{level.label}</span>
-        <span className="block break-words text-[12.5px] font-semibold leading-tight">{levelText(level.id, level.category)}</span>
+      <span className="flex items-center justify-between gap-1.5">
+        <span className="min-w-0 truncate text-[11px] leading-tight opacity-80">{level.label}</span>
+        <Thumb size={14} strokeWidth={2.25} aria-hidden="true" className="shrink-0" />
       </span>
-      <Thumb size={14} strokeWidth={2.25} aria-hidden="true" className="shrink-0" />
+      <span className="mt-0.5 block break-words text-[12.5px] font-semibold leading-tight">{levelText(level.id, level.category)}</span>
       <span className="sr-only">{level.landed ? 'landed' : 'missed'}</span>
     </>
   );
-  const className = 'flex cursor-default items-center justify-between gap-1.5 rounded-md px-2 py-1.5 outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--navy)]';
+  const className = 'cursor-default rounded-md px-2 py-1.5';
   const style: React.CSSProperties = level.landed
     ? { background: 'var(--landed-bg)', color: 'var(--landed)' }
     : { background: 'var(--missed-bg)', color: 'var(--missed)' };
   return guide ? (
-    <HoverTip as="li" tip={<GuideTip guide={guide} level={level} />} className={className} style={style}>
+    // Not a tab stop: six per joke would bury the keyboard in a long list. The same
+    // definitions are tab stops under "What customers judge", and a screen reader
+    // reads this box's tip through aria-describedby.
+    <HoverTip as="li" focusable={false} tip={<GuideTip guide={guide} level={level} />} className={className} style={style}>
       {body}
     </HoverTip>
   ) : (
@@ -104,7 +108,10 @@ export const FeedbackItem: React.FC<{ row: FeedbackRow }> = ({ row }) => {
         <p className="mt-1.5 text-[13px] font-medium" style={{ color: 'var(--warn)' }}>{severalJokesNote(row.joke_count)}</p>
       )}
       {row.levels.length > 0 && (
-        <ul className="mt-2 grid grid-cols-3 gap-1.5" aria-label={`What customers said about ${title}`}>
+        <ul
+          className="mt-2 grid gap-1.5 [grid-template-columns:repeat(auto-fill,minmax(112px,1fr))]"
+          aria-label={`What customers said about ${title}`}
+        >
           {row.levels.map(l => <LevelBox key={l.id} level={l} />)}
         </ul>
       )}
@@ -112,7 +119,7 @@ export const FeedbackItem: React.FC<{ row: FeedbackRow }> = ({ row }) => {
   );
 };
 
-const subtitle = (n: number) => `${n} released ${n === 1 ? 'joke' : 'jokes'}, newest first. Hover a title to read the joke.`;
+const subtitle = (n: number) => `${n} released ${n === 1 ? 'joke' : 'jokes'}, newest first. Hover or tap a title to read the joke.`;
 
 export const CustomerFeedbackCard: React.FC<{ rows: FeedbackRow[] }> = ({ rows }) => (
   <Card

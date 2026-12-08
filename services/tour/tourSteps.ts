@@ -14,7 +14,7 @@ import { fmtCents, fmtFee, fmtPerMinute } from '../leanMode';
 import { shownFees } from '../shownFees';
 import {
   batchArrives, certify, customersReport, firstSale, minuteLater, openFees, openSentBatch, pick,
-  releaseSentBatch, sendBatch, splitOnDesk, swapOutSale, giveTitles, typeDraft,
+  releaseSentBatch, sendBatch, splitOnDesk, giveTitles, typeDraft,
   type DemoStep, type TourRound,
 } from './demoScript';
 import type { TourRole } from './seen';
@@ -54,7 +54,7 @@ export const JOKE_MAKER_STEPS: readonly DemoStep[] = [
     title: 'Follow your batches.',
     body: 'Each row is a batch and each square is a joke. Outline means with Marketing, green is sold, amber is waiting for a buyer, and grey was not released. Open a row to see each joke.',
     beats: [
-      { atMs: 2000, apply: releaseSentBatch }, { atMs: 3000, apply: swapOutSale }, { atMs: 4000, apply: firstSale },
+      { atMs: 2000, apply: releaseSentBatch }, { atMs: 4000, apply: firstSale },
       { atMs: 5000, apply: openSentBatch },
     ],
   },
@@ -121,7 +121,7 @@ export const MARKETING_STEPS: readonly DemoStep[] = [
   {
     id: 'mk-feedback', target: 'mk-feedback', durationMs: 10000,
     title: 'What customers said.',
-    body: 'Every joke you released, with how many times it sold. A joke that sold shows its level on all 6 criteria: green landed, red missed. Hover a box for what it means, or a title to read the joke.',
+    body: 'Every joke you released, with how many times it sold. A joke that sold shows its level on all 6 criteria: green landed, red missed. Hover or tap a box for what it means, or a title to read the joke.',
     onEnter: customersReport,
   },
   {

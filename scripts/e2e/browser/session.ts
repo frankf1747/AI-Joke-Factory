@@ -38,7 +38,7 @@ export const LS = {
 export const TUTORIAL_SEEN_PREFIX = 'jf_tutorial_seen_v1:';
 
 /** services/tour/seen.ts — `${TOUR_SEEN_PREFIX}${Role}` stops the students' guided tour auto-playing. */
-export const TOUR_SEEN_PREFIX = 'jf_tour_seen_v1:';
+export const TOUR_SEEN_PREFIX = 'jf_tour_seen_v2:';
 
 export type SeedableRole = 'INSTRUCTOR' | 'UNASSIGNED';
 

@@ -1,14 +1,15 @@
 /* Has this browser's student seen the guided tour for their role, and should
    it start on its own?
 
-   The flag is `jf_tour_seen_v1:<ROLE>` in localStorage — a new key, so every
-   student sees the new tour once even if they dismissed the old tutorial
-   (jf_tutorial_seen_v1, kept for the instructor's modal). It is written when
+   The flag is `jf_tour_seen_v2:<ROLE>` in localStorage. v2 (December 2026):
+   the Marketing tour changed (queue, sale counts, six level boxes), so every
+   student sees it once more, including anyone who saw or dismissed v1.
+   (jf_tutorial_seen_v1 is the instructor's modal.) It is written when
    the tour ends (finished or skipped), never on mount, so React StrictMode's double mount cannot
    suppress it. Storage that throws or is missing reads as "unknown", which
    never auto-plays (the "?" button still works). */
 
-export const TOUR_SEEN_PREFIX = 'jf_tour_seen_v1:';
+export const TOUR_SEEN_PREFIX = 'jf_tour_seen_v2:';
 
 /** The roles that have a guided tour. The UI enum calls Marketing QUALITY_CONTROL. */
 export type TourRole = 'JOKE_MAKER' | 'QUALITY_CONTROL';

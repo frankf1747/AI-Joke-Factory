@@ -25,6 +25,16 @@ describe('waitingBatchIds', () => {
   it('is empty with nothing waiting', () => {
     expect(waitingBatchIds([], null)).toEqual([]);
   });
+  it('keeps a batch just released out of the queue while the batch list still says SUBMITTED', () => {
+    const list = [
+      batch(5, { status: 'SUBMITTED', submittedAt: 100, jokes: [] }),
+      batch(6, { status: 'SUBMITTED', submittedAt: 200, jokes: [] }),
+    ];
+    // Batch 5 was released; the desk is empty until queue/next hands over batch 6.
+    expect(waitingBatchIds(list, null, new Set([5]))).toEqual([6]);
+    // Batch 6 reaches the desk: nothing waits.
+    expect(waitingBatchIds(list, 6, new Set([5]))).toEqual([]);
+  });
 });
 
 describe('queueSizeAfterRelease', () => {

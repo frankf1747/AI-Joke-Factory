@@ -73,6 +73,8 @@ const QualityControl: React.FC = () => {
   );
   const [dragIdx, setDragIdx] = useState<number | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  /* Batches this screen released: kept out of the queue until the batch list's next poll says so too. */
+  const [releasedIds, setReleasedIds] = useState<ReadonlySet<number>>(() => new Set());
   const [dismissedTeamPopup, setDismissedTeamPopup] = useState(false);
 
   /* Decision clock. The reducer needs the instructor's durations, which live in
@@ -203,6 +205,7 @@ const QualityControl: React.FC = () => {
     const count = submittingIds.length;
     dispatchNudge({ type: 'RELEASED' });   // no popup may ambush a team that shipped
     const ok = await publishBatch(batchId, submittingIds, titlesOut);
+    if (ok) setReleasedIds(prev => new Set(prev).add(Number(batchId)));
 
     /* No local feedback entry is appended here. Releasing a joke does not mean a
        customer has judged it — the panel fills in from the backend's own
@@ -229,7 +232,10 @@ const QualityControl: React.FC = () => {
   /* Phase gate: a raw-text batch with no jokes yet must be split first. */
   const deskBatch = qcQueue?.batch ?? null;
   /* The batches behind the desk, from the team's batch list, drawn left of the desk. */
-  const waitingIds = useMemo(() => waitingBatchIds(teamBatches, deskBatch?.batch_id ?? null), [teamBatches, deskBatch?.batch_id]);
+  const waitingIds = useMemo(
+    () => waitingBatchIds(teamBatches, deskBatch?.batch_id ?? null, releasedIds),
+    [teamBatches, deskBatch?.batch_id, releasedIds],
+  );
   /* The empty desk: the round status is the reliable "round over" signal
      (queue/next answers 409 then). */
   const lastRelease = useMemo(() => latestRelease(teamBatches), [teamBatches]);

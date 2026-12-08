@@ -4,10 +4,17 @@ import type { Batch } from '../types';
 import { isProcessed, isOnMarket, jokeState } from './jokeState';
 
 /** The team's batches waiting behind the one on the desk, next up first: every
-    SUBMITTED batch but the desk's, oldest submission first (then by id). */
-export function waitingBatchIds(batches: readonly Batch[], deskBatchId: number | null): number[] {
+    SUBMITTED batch but the desk's, oldest submission first (then by id).
+    `released` are batches this screen just released: the batch list still says
+    SUBMITTED for them until its next poll, and they must not flash back into
+    the queue meanwhile. */
+export function waitingBatchIds(
+  batches: readonly Batch[],
+  deskBatchId: number | null,
+  released: ReadonlySet<number> = new Set(),
+): number[] {
   return batches
-    .filter(b => b.status === 'SUBMITTED' && b.batch_id !== deskBatchId)
+    .filter(b => b.status === 'SUBMITTED' && b.batch_id !== deskBatchId && !released.has(b.batch_id))
     .sort((a, b) => (a.submittedAt ?? Infinity) - (b.submittedAt ?? Infinity) || a.batch_id - b.batch_id)
     .map(b => b.batch_id);
 }

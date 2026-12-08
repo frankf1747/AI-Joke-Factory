@@ -67,15 +67,20 @@ export const BatchSplitter: React.FC<{
   const markerRef = React.useRef<HTMLSpanElement>(null);
   const [caretPos, setCaretPos] = useState<{ top: number; left: number } | null>(null);
   const rootRef = React.useRef<HTMLDivElement>(null);
+  const confirmRef = React.useRef<HTMLButtonElement>(null);
 
-  // A new batch (the caller keys this component on batch_id) starts at its first word:
-  // if the splitter's top is off screen, scroll it into view below the header.
+  // A new batch (the caller keys this component on batch_id) starts at its first word.
+  // The page is often still scrolled down to where the last Release button was, so the
+  // splitter shows up with its top cut off and the student reads from the middle of the
+  // batch. Only then scroll its top into view below the header. A student who scrolled
+  // away from the desk (reading feedback below it on a narrow screen) is left where
+  // they are: the splitter is not on screen at all.
   React.useEffect(() => {
     if (!revealOnMount) return;
     const el = rootRef.current;
     if (!el || typeof window === 'undefined') return;
-    const top = el.getBoundingClientRect().top;
-    if (top < 0 || top > window.innerHeight - 120) {
+    const { top, bottom } = el.getBoundingClientRect();
+    if (top < 0 && bottom > 80) {
       window.scrollTo({ top: Math.max(0, window.scrollY + top - 96), behavior: 'smooth' });
     }
     // Mount only: a new batch remounts the splitter.
@@ -147,7 +152,8 @@ export const BatchSplitter: React.FC<{
     setCaret(0);
     requestAnimationFrame(() => {
       const t = taRef.current;
-      if (t) { t.focus(); t.setSelectionRange(0, 0); }
+      // The last cut removes the text box; keep the keyboard on the next step.
+      if (t) { t.focus(); t.setSelectionRange(0, 0); } else confirmRef.current?.focus();
       suppressSyncRef.current = false;
     });
   };
@@ -265,6 +271,7 @@ export const BatchSplitter: React.FC<{
           <span className="text-[13px]" style={{ color: 'var(--ink-3)' }} role="status">{status.message}</span>
         </div>
         <button
+          ref={confirmRef}
           type="button"
           onClick={confirm}
           disabled={!status.valid}
