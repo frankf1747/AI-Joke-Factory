@@ -37,6 +37,7 @@ import { DEFAULT_IDEAL_PROFILE } from './config/dimensions';
 import { DEFAULT_CUSTOMER_BUDGET, customerBudgetFromRound, listingAndDiscardFromRound, isRouteMissing, needsRound1Config, storedConfigPatch, storedConfigSettled } from './services/roundConfig';
 import { LEAN_DEFAULTS, MARKET_MODE_LOCKED_TEXT, WIP_LIMIT_TEXT, configBodies, configSaveErrorText, isMarketModeLocked, isWipLimitReached, leanConfigFromRound, leanConfigToBody, leanTargetRounds, saveRoundConfig } from './services/leanMode';
 import { isCompleteProfile } from './components/IdealProfilePicker';
+import { round2StartProfile } from './services/randomProfile';
 import type { DemoUi } from './services/tour/demoUi';
 import { clearBotTeams } from './services/runRecord/botRegistry';
 
@@ -2285,6 +2286,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return;
     }
     try {
+      let ideal_profile = config.idealProfile;
       if (isActive) {
         const batch_size = config.round === 2 ? config.round2BatchLimit : config.round1BatchSize;
         const customer_budget = config.customerBudget;
@@ -2310,7 +2312,20 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         // The backend validates the profile unconditionally on start and answers a bare
         // 409 CONFLICT with no `field` key when it is unset (usecase/instructor.go:239-245).
         // Check it here so a partial profile reads as a fixable instruction instead.
-        if (!isCompleteProfile(config.idealProfile)) {
+        // Round 2 always starts with a fresh random customer, drawn against Round 1's
+        // stored ideal joke, so the instructor cannot forget to change it.
+        if (config.round === 2) {
+          let round1Profile: Record<string, string> | null = null;
+          if (roundIds[1] != null) {
+            try {
+              round1Profile = (await instructorService.getRoundConfig(roundIds[1])).round?.ideal_profile ?? null;
+            } catch {
+              // Unknown Round 1 profile: draw Round 2 freely.
+            }
+          }
+          ideal_profile = round2StartProfile(round1Profile);
+        }
+        if (!isCompleteProfile(ideal_profile)) {
           alert('Set every dimension of the hidden ideal joke before starting the round.');
           return;
         }
@@ -2322,7 +2337,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
             batch_size,
             market_price,
             cost_of_publishing,
-            ideal_profile: config.idealProfile,
+            ideal_profile,
           });
         } catch (err) {
           // A second Start for the same round (a double click, or a click while the
@@ -2337,6 +2352,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         ...prev,
         isActive,
         status: 'PLAYING',
+        ...(isActive ? { idealProfile: ideal_profile } : {}),
         startTime: isActive ? Date.now() : prev.startTime,
         elapsedTime: isActive ? 0 : prev.elapsedTime,
       }));

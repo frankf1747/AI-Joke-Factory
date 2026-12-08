@@ -10,14 +10,16 @@
 
    config/dimensions.ts already models both, so this module leans on it rather
    than restating the vocabulary. "Pick random customer" fills every select
-   (services/randomProfile.ts); in Round 2 it draws against Round 1's profile. */
+   (services/randomProfile.ts). Round 2 has no choice to make: starting it draws
+   a new random customer against Round 1's (context.tsx setGameActive), so until
+   then the selects read "Random at start". */
 import React from 'react';
 import { Shuffle } from 'lucide-react';
 import {
   IDEAL_DIMENSIONS, DEFAULT_IDEAL_PROFILE,
   type DimensionSpec, type IdealDimension,
 } from '../config/dimensions';
-import { ROUND2_MIN_DIFFERENCES, randomIdealProfile, randomRound2Profile } from '../services/randomProfile';
+import { ROUND2_MIN_DIFFERENCES, randomIdealProfile } from '../services/randomProfile';
 
 export type IdealProfile = Record<IdealDimension, string>;
 
@@ -43,13 +45,7 @@ interface Props {
   onChange: (next: IdealProfile) => void;
   /** Locked while a round is ACTIVE and once both rounds have ended; the buttons are hidden then too. */
   disabled?: boolean;
-  /**
-   * Round 2 only: Round 1's profile. "Pick random customer" then never repeats
-   * Round 1's topic and differs from it on at least three dimensions. Null when
-   * Round 2 is in view but Round 1's profile is not known.
-   */
-  round1Profile?: IdealProfile | null;
-  /** The round in view; Round 2 draws against round1Profile. */
+  /** The round in view; before Round 2 starts its profile is drawn at Start. */
   round?: 1 | 2;
   /** The random source, for tests. */
   rand?: () => number;
@@ -57,10 +53,12 @@ interface Props {
 
 /** One row per dimension: its label and a select whose option values and labels are the
     backend's exact strings (config/dimensions.backend-parity.test.ts guards them). */
-export function IdealProfilePicker({ value, onChange, disabled = false, round = 1, round1Profile = null, rand = Math.random }: Props) {
+export function IdealProfilePicker({ value, onChange, disabled = false, round = 1, rand = Math.random }: Props) {
   const complete = isCompleteProfile(value);
-  const againstRound1 = round === 2 && round1Profile != null && isCompleteProfile(round1Profile);
-  const pickRandom = () => onChange(againstRound1 ? randomRound2Profile(round1Profile!, rand) : randomIdealProfile(rand));
+  // Before Round 2 starts there is nothing to choose: Start draws a new random customer
+  // (context.tsx setGameActive), so the selects show that instead of a stale profile.
+  const randomAtStart = round === 2 && !disabled;
+  const pickRandom = () => onChange(randomIdealProfile(rand));
   return (
     <div>
       <div className="flex items-baseline justify-between gap-3 px-[18px] pb-1.5 pt-4">
@@ -70,7 +68,7 @@ export function IdealProfilePicker({ value, onChange, disabled = false, round = 
             What the AI customers want. Students never see this.
           </p>
         </div>
-        {!disabled && (
+        {!disabled && !randomAtStart && (
           <div className="flex shrink-0 items-center gap-3">
             <button
               type="button"
@@ -102,13 +100,13 @@ export function IdealProfilePicker({ value, onChange, disabled = false, round = 
             <label htmlFor={`ideal-${dim.id}`} className="text-[14px]" style={{ color: 'var(--ink-2)' }}>{dim.label}</label>
             <select
               id={`ideal-${dim.id}`}
-              value={value[dim.id as IdealDimension] ?? ''}
-              disabled={disabled}
+              value={randomAtStart ? '' : value[dim.id as IdealDimension] ?? ''}
+              disabled={disabled || randomAtStart}
               onChange={e => onChange({ ...value, [dim.id]: e.target.value })}
               className="min-w-0 rounded-[4px] border bg-[color:var(--paper)] px-2 py-1.5 text-[14px] font-medium focus:border-[color:var(--navy)] focus:bg-[color:var(--sheet)] focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
               style={{ borderColor: 'var(--rule)', color: 'var(--ink)' }}
             >
-              <option value="">Choose</option>
+              <option value="">{randomAtStart ? 'Random at start' : 'Choose'}</option>
               {selectableCategories(dim).map(c => (
                 <option key={c} value={c}>{c}</option>
               ))}
@@ -117,17 +115,16 @@ export function IdealProfilePicker({ value, onChange, disabled = false, round = 
         ))}
       </div>
       <div className="rounded-b-[var(--r-3)] border-t px-[18px] py-3.5 text-[12.5px]" style={{ borderColor: 'var(--rule)', background: 'var(--paper)' }}>
-        {!complete && (
+        {!complete && !randomAtStart && (
           <p className="mb-1" style={{ color: 'var(--warn)' }}>Every dimension must be set before the round can start.</p>
         )}
-        {!disabled && round === 2 && (
-          <p className="mb-1" style={{ color: 'var(--ink-3)' }}>
-            {againstRound1
-              ? `A random Round 2 customer never shares Round 1's topic and differs on at least ${ROUND2_MIN_DIFFERENCES} dimensions.`
-              : "Round 1's customer is not known yet, so a random pick is not compared with it."}
+        {randomAtStart ? (
+          <p style={{ color: 'var(--ink-2)' }}>
+            {`Starting Round 2 picks a new random customer: never Round 1's topic, and different on at least ${ROUND2_MIN_DIFFERENCES} dimensions. It shows here once the round starts.`}
           </p>
+        ) : (
+          <p style={{ color: 'var(--ink-3)' }}>Saved as you make each change.</p>
         )}
-        <p style={{ color: 'var(--ink-3)' }}>Saved as you make each change.</p>
       </div>
     </div>
   );

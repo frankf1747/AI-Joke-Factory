@@ -2,15 +2,14 @@
    groups (Customers, Money, Costs, Batches) with Apply and its change count,
    the hidden ideal joke, and Reset game at the bottom. The screen keeps the edits
    in progress, so leaving the tab does not drop them. */
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { Lock, RotateCcw } from 'lucide-react';
 import { useGame } from '../../context';
 import { IdealProfilePicker } from '../IdealProfilePicker';
 import { IdealExampleCard } from './IdealExampleCard';
 import { FeeConfigFields, type FeeConfigValues } from '../FeeConfigFields';
 import type { IdealDimension } from '../../config/dimensions';
-import type { GameConfig, RoundId } from '../../types';
-import { instructorService } from '../../services/instructorService';
+import type { GameConfig } from '../../types';
 import { productionTeamCount } from '../../services/leanMode';
 import { shownFees } from '../../services/shownFees';
 import { setupLockText, type SetupValues } from '../../services/roundConfig';
@@ -38,25 +37,6 @@ const SHEET: React.CSSProperties = { background: 'var(--sheet)', border: '1px so
 const PRIMARY =
   'inline-flex shrink-0 items-center gap-2 rounded-[var(--r-md)] px-[18px] py-2.5 text-[14.5px] font-semibold transition-colors bg-[color:var(--gold)] hover:bg-[color:var(--gold-2)] text-[color:var(--navy)] disabled:cursor-not-allowed disabled:bg-[color:var(--paper-2)] disabled:text-[color:var(--ink-4)]';
 const FIELDS = 'grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2';
-
-/**
- * Round 1's stored ideal joke, read once per round id (null until read, or when
- * the read fails: the picker then draws Round 2 freely).
- */
-function useRound1Profile(round1Id: RoundId | null): Record<IdealDimension, string> | null {
-  const [profile, setProfile] = useState<Record<IdealDimension, string> | null>(null);
-  useEffect(() => {
-    setProfile(null);
-    if (round1Id == null) return;
-    let stopped = false;
-    instructorService.getRoundConfig(round1Id).then(
-      res => { if (!stopped) setProfile(res.round?.ideal_profile ?? null); },
-      () => {},
-    );
-    return () => { stopped = true; };
-  }, [round1Id]);
-  return profile;
-}
 
 const changesText = (n: number) => `${n} ${n === 1 ? 'change' : 'changes'}`;
 
@@ -88,8 +68,6 @@ export const SetupTab: React.FC<SetupTabProps> = ({
   // Hosting, shipping and storage appear only while the round charges them (the saved values, so a
   // field does not vanish while the instructor types 0 into it).
   const charged = shownFees(config);
-  // Round 2's random customer is drawn against Round 1's stored ideal joke.
-  const round1Profile = useRound1Profile(viewedRound === 2 ? roundIds[1] : null);
 
   return (
     <div>
@@ -162,7 +140,6 @@ export const SetupTab: React.FC<SetupTabProps> = ({
               onChange={next => updateConfig({ idealProfile: next })}
               disabled={allLocked}
               round={viewedRound}
-              round1Profile={viewedRound === 2 ? round1Profile : null}
             />
           </div>
           <div className="mt-[18px] flex items-center justify-between gap-4 px-[18px] py-3.5" style={SHEET}>
