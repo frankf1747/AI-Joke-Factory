@@ -113,7 +113,7 @@ describe('captions (spec §4, verbatim)', () => {
       ['Release.', 'Release to market puts the jokes you ticked on the market, where customers start buying. The tally beside it shows what it costs.'],
       ['Your scoreboard.', 'Your team rank, by profit, sits beside your balance (your starting money plus profit) and sales. "Found a buyer" shows how many of your released jokes have sold so far.'],
       ['Costs add up.', 'Every joke you release costs $0.10, plus 5¢ a minute while it sits unsold. Release jokes that will sell.'],
-      ['What customers said.', 'Every joke you released, with how many times it sold. Each red box is a criterion customers did not like, showing the level the joke got, so you can see why it did not sell. Hover or tap a box for what it means, or a title to read the joke.'],
+      ['What customers said.', 'Every joke you released, with how many times it sold. Each red box is a criterion customers did not like, showing the level the joke got, so you can see why it did not sell. Green boxes are the criteria they liked. Hover or tap a box for what it means, or a title to read the joke.'],
       ['Your goal.', 'Release the jokes that will sell, read what customers said, and choose better with every batch.'],
     ]);
   });

@@ -277,12 +277,13 @@ scrolls ("{n} released jokes, newest first. Hover or tap a title to read the jok
 - Each joke shows its title; hover (or tap) it to read the joke. Top right is how often it sold:
   "Not sold yet", "Sold once" or "Sold {n} times".
 - Every released joke, sold or not, shows a red box with a thumbs down for each criterion it
-  missed, with the joke's own level on it (Humor Style "Pun"). Criteria it landed are not shown;
-  a joke that landed all six says "Customers liked every criterion." A criterion lands when it
+  missed, with the joke's own level on it (Humor Style "Pun"), and a green box with a thumbs up
+  and the criterion's name only (no level, so the card does not spell out the ideal) for each one
+  it landed. A criterion lands when it
   earns at least 0.75 of its point, so Length, Complexity and Wordplay land only on the exact level
   and Title Fit lands at Strong or Perfect. A level one step off still earns half a point toward
   the sale, so a sold joke can still show red boxes (two landed plus four near misses is a fit of
-  4). Hover or tap a box for what the criterion means, its levels, and this joke's level.
+  4). Hover or tap a box for what the criterion means, its levels, and, on a red box, this joke's level.
 - A joke the customers have not judged yet shows no boxes.
 - A joke the AI read as several jokes says "This is {n} jokes released as one, so no customer will
   buy it. Cut them apart before you release."

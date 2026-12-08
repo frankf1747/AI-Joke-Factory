@@ -67,30 +67,34 @@ describe('CustomerFeedbackCard', () => {
     expect(out).not.toContain('Has a buyer');
   });
 
-  it('gives a sold joke a dark red box with a thumbs down per missed criterion, and none for what landed', () => {
+  it('gives a sold joke a red box with its level per missed criterion, and a green box with the name only per landed one', () => {
     const out = render();
     const sold = out.slice(out.indexOf('data-feedback-joke="9101"'), out.indexOf('data-feedback-joke="9100"'));
-    expect(sold.match(/<li /g)).toHaveLength(2);
-    expect(sold).not.toContain('var(--landed-bg)');
+    expect(sold.match(/<li /g)).toHaveLength(6);
     expect(sold.match(/var\(--missed-bg\)/g)).toHaveLength(2);
-    expect(sold).not.toContain('lucide-thumbs-up');
+    expect(sold.match(/var\(--landed-bg\)/g)).toHaveLength(4);
     expect(sold.match(/lucide-thumbs-down/g)).toHaveLength(2);
-    // The level shows as the joke's own category.
+    expect(sold.match(/lucide-thumbs-up/g)).toHaveLength(4);
+    // Missed boxes show the joke's own level.
     expect(sold).toContain('>Simple<');
     expect(sold).toContain('>Heavy<');
-    expect(sold).not.toContain('Self-deprecating');
+    // Landed boxes show the criterion's name, never the level.
+    expect(sold).toContain('>Humor Style<');
+    for (const level of ['>Short<', '>Self-deprecating<', '>Strong<', '>Animals|Work<', '>Animals, Work<']) expect(sold).not.toContain(level);
+    expect(sold).toContain('Customers liked this joke on it.');
   });
 
-  it('gives an unsold joke its missed criteria too, with their levels', () => {
+  it('gives an unsold joke the same boxes, with the missed levels', () => {
     const out = render();
     const unsold = out.slice(out.indexOf('data-feedback-joke="9100"'), out.indexOf('data-feedback-joke="9102"'));
-    expect(unsold.match(/<li /g)).toHaveLength(2);
+    expect(unsold.match(/<li /g)).toHaveLength(3);
     expect(unsold).toContain('>Long<');
     expect(unsold).toContain('>Pun<');
-    expect(unsold).not.toContain('lucide-thumbs-up');
+    expect(unsold.match(/lucide-thumbs-up/g)).toHaveLength(1);
+    expect(unsold).not.toContain('>Work<');
   });
 
-  it('shows no boxes before the customers have judged a joke, and a line when nothing missed', () => {
+  it('shows no boxes before the customers have judged a joke, and all green when nothing missed', () => {
     const out = render();
     expect(out.slice(out.indexOf('data-feedback-joke="9102"'))).not.toContain('<li ');
     const allLanded = render({ jokes: [{
@@ -98,8 +102,8 @@ describe('CustomerFeedbackCard', () => {
       good_dimensions: [], improve_dimensions: [],
       dimensions: SOLD_DIMS.map(d => ({ ...d, landed: true })),
     }] });
-    expect(allLanded).not.toContain('<li ');
-    expect(allLanded).toContain('Customers liked every criterion.');
+    expect(allLanded.match(/var\(--landed-bg\)/g)).toHaveLength(6);
+    expect(allLanded).not.toContain('var(--missed-bg)');
   });
 
   it('puts each box\'s definition, levels and this joke\'s level in its hover text', () => {
