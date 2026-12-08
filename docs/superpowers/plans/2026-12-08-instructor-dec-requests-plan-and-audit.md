@@ -1,8 +1,14 @@
 # Instructor requests of 2 Dec 2026: implementation plan and audit plan
 
 Source: Charles's email "Final requests for AI joke factory" (2 Dec 2026), plus the Marketing notes the
-user pasted (the same text as the email's Marketing section). User decisions: keep **six** dimensions
-(reverting the backend developer's five-dimension change), and **keep** the decision-clock pop-ups.
+user pasted (the same text as the email's Marketing section). User decisions: **six** dimensions, and
+**keep** the decision-clock pop-ups.
+
+**Update 8 Dec 2026.** After the email, the professor asked for **Humor Style** as the sixth dimension
+instead of Timeliness. The backend developer merged that into `main` in both repos on 7 Dec (frontend
+214c981, backend 55275d0, with its own migration 0011) and it is live. The user chose to follow it. The
+Timeliness work was dropped and the Marketing and feedback work was moved onto `main`; this document
+describes that version.
 
 This document has two parts:
 
@@ -15,8 +21,9 @@ Repos and branches:
 
 | Repo | Branch | State |
 | --- | --- | --- |
-| Frontend (AI-Joke-Factory) | `feat/six-dims-marketing-simplify` | 224cc27 committed (six dimensions); Marketing work uncommitted |
-| Backend (jokefactory_be) | `feat/six-dims-marketing-feedback` | 5821069, 090de3f committed; not merged or deployed |
+| Frontend (AI-Joke-Factory) | `feat/marketing-simplify` (from `main`) | d4e7ea2: Marketing desk and feedback card; not merged |
+| Backend (jokefactory_be) | `feat/marketing-feedback-all-jokes` (from `main`) | 61fc075: feedback lists every joke with sales and levels; no migration; not merged |
+| Superseded | `feat/six-dims-marketing-simplify`, `feat/six-dims-marketing-feedback` | Timeliness version; keep for reference, do not merge |
 
 ---
 
@@ -25,8 +32,8 @@ Repos and branches:
 | # | Request (email wording, shortened) | Owner |
 | --- | --- | --- |
 | G1 | Marketing did not see the tutorial when they logged in | us |
-| G2 | Six dimensions: length, topic, complexity (drop "very simple"), wordplay (none, medium, heavy), timeliness (current events, moderate, timeless), title fit | us (reverses the five-dimension change) |
-| G3 | Adjust the default threshold (4 on the 6-point scale) | us |
+| G2 | Six dimensions: length, topic, complexity (drop "very simple"), wordplay (none, medium, heavy), timeliness, title fit. **Superseded:** Humor Style replaces Timeliness | backend developer, done on `main` |
+| G3 | Adjust the default threshold (4 on the 6-point scale) | backend developer, done on `main` |
 | G4 | Optional: balloon and sound when a joke sells | backend developer, done |
 | I1–I7 | Instructor: leaderboard columns, fees to costs, factual chart labels, WIP chart, drop a chart, discards chart, never-sold heading | backend developer, done |
 | S1–S5 | Setup defaults: $0.50 release cost only; 2 customers/min/team, $5 budget; $20 starting balance; uncertainty 0, threshold 4; random profile with Round 2 constraints | backend developer, done; threshold and random profile touched by G2/G3 |
@@ -48,7 +55,7 @@ Repos and branches:
 | F7 | "What customers judge": labels only, definitions on hover | us |
 | A1 | AI customer infers topic, possibly several | backend developer, done; we re-check |
 | A2 | Title fit judged independently of the customer's preference | check |
-| A3 | Can the AI customer judge timeliness (a story from yesterday)? | us (Timeliness is back) |
+| A3 | Can the AI customer judge timeliness (a story from yesterday)? | moot: Timeliness is not a criterion |
 | A4 | Several jokes released as one never sell | backend developer, done; we re-check |
 
 ---
@@ -57,6 +64,8 @@ Repos and branches:
 
 ### A0. Ground every change before coding
 
+0. Fetch both repos and read what landed on `main` since the last session; teammates and other
+   sessions may already have changed the same area.
 1. Read the email in full and map each request to a component and an API field (table above). Rule
    from earlier work: every value on screen needs a real backend field, so check the handlers first.
 2. Confirm the decisions that change scope with the user before coding:
@@ -69,17 +78,15 @@ Repos and branches:
      tutorial may still **open** by itself on first visit.
 3. Write down what each removal leaves behind (state, tests, tour steps, docs) before deleting.
 
-### A1. Backend: rubric back to six dimensions
+### A1. Backend: rubric back to six dimensions (done on `main` by the backend developer)
 
-- Enums, `scoring/dimensions.go`, fit math (0 to 6), `DefaultBuyThreshold = 4`.
-- Classifier prompt: Timeliness judged from what the joke refers to, not whether the model knows the
-  story (the model cannot know yesterday's news, so an unknown specific story must still read as
-  Current events). Keep two topics per joke and `joke_count`.
-- Shared fixtures: `fit-fixtures.json` and the trait corpus regenerated and byte-identical in both
-  repos, sha-pinned tests updated.
-- Migration 0011: give rounds not yet ended a Timeliness ideal (Timeless) and move threshold 3.5 to 4.
-  Down migration reverses it.
-- **Proof:** `make verify`; integration tests against local Postgres at migration 11.
+- Enums, `scoring/dimensions.go`, fit math (0 to 6), `DefaultBuyThreshold = 4`; Humor Style is
+  categorical with eight styles, default ideal Observational.
+- Classifier prompt describes each style in one line. Two topics per joke and `joke_count` stay.
+- Shared fixtures and trait corpus regenerated, byte-identical in both repos.
+- Migration 0011 (Humor Style): rounds not yet ended get an Observational ideal and threshold 4.
+- **Our part:** first check `origin/main` in both repos before writing a rubric change. Skipping that
+  check is how the Timeliness version got built in parallel with this one.
 
 ### A2. Backend: feedback endpoint for the new card
 
@@ -133,7 +140,7 @@ Repos and branches:
 ### A7. Ripple through everything else that reads the same data
 
 - Joke Maker screen: nothing reads the note any more.
-- Instructor: Setup profile editor and random profile include Timeliness; ideal example prompt
+- Instructor: Setup profile editor and random profile include Humor Style; ideal example prompt
   covers it; watch mode shows the new Marketing screen read-only.
 - Bot players: still read good/improve; they still send a note through the API (hidden from humans).
 - End-to-end harness and pilot scripts: expect every published joke, check sold-joke levels.
@@ -145,12 +152,12 @@ Repos and branches:
 2. Browser walkthrough with screenshots: Marketing (queue, splitter, release, feedback hover, tour),
    Joke Maker, Instructor Setup and watch mode.
 3. Local bot class at six dimensions and threshold 4: jokes sell, feedback fills, no errors in logs.
-4. Real-model probe for Timeliness and topics (run by the user; needs the Azure key).
+4. Real-model probe for topics, Humor Style and Title Fit (run by the user; needs the Azure key).
 
 ### A9. Release (needs the user's go-ahead)
 
-Migrate 0011, deploy backend, deploy frontend straight after, press Reset Game. Rollback: migrate down
-once and redeploy the previous images.
+No migration (the feedback change only reads existing tables). Deploy the backend, then the frontend,
+then press Reset Game if a class is about to start. Rollback: redeploy the previous images.
 
 ---
 
@@ -164,10 +171,10 @@ Status key: **Code** = checked by reading the code; **Test** = covered by a pass
 | # | What was built | Where | Status | Audit step still to do |
 | --- | --- | --- | --- | --- |
 | G1 | First visit always opens the tour; mid-round the skip reads "Round started. Go to the game." | `services/tour/seen.ts` `launchMode`; `components.tsx` | Code, Test | Browser: fresh browser as Marketing mid-round. Confirm with the user that opening the tour by itself is fine given "you already removed the autoplay". |
-| G2 | Six dimensions; Complexity Simple to Expert; Wordplay None/Medium/Heavy; Timeliness Current events/Moderate/Timeless | `config/dimensions.ts`; backend `scoring/dimensions.go`, `llm/prompt.go` | Code, Test | Browser: Setup shows all five ideal dropdowns (Title Fit has no ideal). |
-| G3 | Default threshold 4 in both repos and the mock; migration 0011 moves 3.5 to 4 | `services/leanMode.ts`, backend `defaults.go`, migration 0011 | Code, Test | Run 0011 down then up on the local DB to prove the rollback. |
+| G2 | Six dimensions with Humor Style (backend developer, on `main`); our hover guide gives each of the eight styles a one-line gloss taken from the classifier prompt | `config/dimensions.ts`, `config/dimensionGuide.ts`; backend `llm/prompt.go` | Code, Test | Browser: Setup shows all five ideal dropdowns; the Humor Style hover (eight levels) fits on screen. |
+| G3 | Default threshold 4 in both repos and the mock (on `main`) | `services/leanMode.ts`, backend `defaults.go` | Code, Test | None for us; local DB migrated to the Humor Style 0011 and integration tests pass. |
 | G4 | Balloon on both student screens | `components/SaleCelebration.tsx`, used by both views | Code | Browser: balloon still shows on Marketing after the layout change. |
-| S5 | Random profile and Round 2 rules loop over `IDEAL_DIMENSIONS`, so Timeliness is included automatically | `services/randomProfile.ts` | Code, Test | None. |
+| S5 | Random profile and Round 2 rules loop over `IDEAL_DIMENSIONS`, so Humor Style is included automatically | `services/randomProfile.ts` | Code, Test | None. |
 | M1 | "Nudge your Joke Maker" sentence and "nothing else waiting" gone with the Marketing Next step | `services/nextStep.ts` | Code, Test | None. |
 | M2 | Note box, note state and note in the publish body removed; Joke Maker note card removed | `views/QualityControl.tsx`, `context.tsx`, `ValueStream.tsx` | Code, Test | Known: bot players still send notes through the API (nobody sees them). |
 | M3 | Marketing Next step line removed (Joke Maker keeps its own) | `views/QualityControl.tsx` | Code, Test | None. |
@@ -185,7 +192,7 @@ Status key: **Code** = checked by reading the code; **Test** = covered by a pass
 | F7 | Label chips only, definition and levels on hover | `WhatCustomersJudge` | Code, Test | Browser. |
 | A1 | Up to two topics per joke | backend `prompt.go` | Code, Test | Real-model probe. |
 | A2 | Title Fit has no ideal; it is graded on title and text alone | `config/dimensions.ts` (no `hasIdeal`) | Code | Real-model probe. |
-| A3 | Prompt judges Timeliness from what the joke refers to | backend `prompt.go` | Code, Test | **Open:** real-model probe with a made-up "yesterday" story. |
+| A3 | Timeliness dropped by the professor's later request, so nothing to judge | n/a | n/a | Tell Charles in the reply that Timeliness is out, as he asked. |
 | A4 | `joke_count > 1` scores 0; the card warns | backend scoring; `FeedbackItem` | Code, Test | None. |
 
 ### B2. Audits across all the changes
@@ -215,11 +222,9 @@ Status key: **Code** = checked by reading the code; **Test** = covered by a pass
 ### B3. What is still open, in order
 
 1. Fix the instructor guide (B2.9).
-2. Commit the frontend Marketing work.
-3. Browser walkthrough with screenshots (G1, G4, M5, M6, M8, F3–F7, watch mode).
-4. Migration 0011 down and up on the local DB.
-5. Local bot class at six dimensions and threshold 4, with feedback response times.
-6. Real-model probe for topics, Title Fit and Timeliness (user runs it).
-7. Decisions for the user: tutorial opening by itself (G1); returned sales counting as sold (F2);
+2. Browser walkthrough with screenshots (G1, G4, M5, M6, M8, F3–F7, watch mode).
+3. Local bot class at six dimensions (Humor Style) and threshold 4, with feedback response times.
+4. Real-model probe for topics, Humor Style and Title Fit (user runs it).
+5. Decisions for the user: tutorial opening by itself (G1); returned sales counting as sold (F2);
    hover on touch screens (F4); bots still sending hidden notes.
-8. Go-ahead for migration, backend deploy, frontend merge and Reset Game.
+6. Go-ahead for backend deploy, frontend merge and Reset Game (no migration needed).
