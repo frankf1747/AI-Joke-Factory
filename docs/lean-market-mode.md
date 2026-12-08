@@ -275,14 +275,14 @@ scrolls ("{n} released jokes, newest first. Hover or tap a title to read the jok
 
 - Each joke shows its title; hover (or tap) it to read the joke. Top right is how often it sold:
   "Not sold yet", "Sold once" or "Sold {n} times".
-- A joke that sold also shows six boxes, one per criterion, each with the joke's own level (Topic can
-  read "Animals and Work"): light green with a thumbs up where it landed, red with a thumbs down
-  where it missed. A criterion lands when it earns at least 0.75 of its point, so Length,
-  Complexity and Wordplay land only on the exact level and Title Fit lands at Strong or Perfect.
-  A level one step off still earns half a point toward the sale, so a joke can sell while showing
-  more red boxes than green (two landed plus four near misses is a fit of 4). Hover or tap a box for
-  what the criterion means, its levels, and this joke's level.
-- A joke that never sold shows no boxes: customers only explain a sale.
+- Every released joke, sold or not, shows a red box with a thumbs down for each criterion it
+  missed, with the joke's own level on it (Humor Style "Pun"). Criteria it landed are not shown;
+  a joke that landed all six says "Customers liked every criterion." A criterion lands when it
+  earns at least 0.75 of its point, so Length, Complexity and Wordplay land only on the exact level
+  and Title Fit lands at Strong or Perfect. A level one step off still earns half a point toward
+  the sale, so a sold joke can still show red boxes (two landed plus four near misses is a fit of
+  4). Hover or tap a box for what the criterion means, its levels, and this joke's level.
+- A joke the customers have not judged yet shows no boxes.
 - A joke the AI read as several jokes says "This is {n} jokes released as one, so no customer will
   buy it. Cut them apart before you release."
 
@@ -357,8 +357,7 @@ within a few seconds of their arrival time.
 - "Customers are arriving now. If your shelf is empty, those sales are gone."
 - "Every joke you release costs money. How many of yours have never sold?"
 - Round 2: "Smaller batches are allowed now. What does that do to your feedback?"
-- "Marketing: your customer feedback shows how each sold joke did on all six criteria. Have you told
-  your Joke Maker?"
+- "Marketing: your customer feedback shows what each joke missed. Have you told your Joke Maker?"
 
 ### Debrief prompts
 
@@ -369,7 +368,7 @@ within a few seconds of their arrival time.
 | 3 | Did Marketing hold batches? What did that cost? | Work-in-process inventory |
 | 4 | Which team improved most from Round 1 to Round 2, and what did it change? | Profit change on the Debrief tab |
 | 5 | What did Marketing discard, and when? | Jokes discarded by Marketing over time |
-| 6 | Which jokes never sold, and what do the sold jokes' green and red boxes say about fit? | Never sold; the Customer feedback card |
+| 6 | Which jokes never sold, and what do their red boxes say about fit? | Never sold; the Customer feedback card |
 | 7 | How did Marketing pass on what customers said, with no written note? | % of released jokes sold, by minute sent |
 
 **Debrief note: standing still loses.** Customers are shared by every team. A team that changes

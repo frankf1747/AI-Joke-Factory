@@ -266,15 +266,16 @@ describe('buildDemoState', () => {
     expect(lean.storage).toBeGreaterThan(0);
     expect(lean.hosting).toBeGreaterThan(0);
     const jokes = at(o, 'mk-feedback').game.teamFeedback!.jokes;
-    // The three released jokes come first, newest (highest id) first; the one that sold has its boxes.
+    // The three released jokes come first, newest (highest id) first; each carries its levels, sold or not.
     expect(jokes.slice(0, 3).map(j => j.joke_title)).toEqual(['Wi-Fi Icebreaker', 'Stressed Smartwatch', 'To-Do Overload']);
     const sold = jokes[2];
     expect(sold).toMatchObject({ was_bought: true, sold_count: 1 });
     expect(sold.dimensions!.map(d => d.dimension)).toEqual(DIMENSIONS.map(d => d.id));
-    expect(jokes[0]).toMatchObject({ sold_count: 0, dimensions: [] });
+    expect(jokes[0]).toMatchObject({ sold_count: 0 });
+    expect(jokes[0].dimensions!.filter(d => !d.landed).length).toBeGreaterThan(0);
   });
 
-  it('Marketing: the feedback lists every released demo joke with its text, sale count and, when sold, six boxes', () => {
+  it('Marketing: the feedback lists every released demo joke with its text, sale count and, sold or not, its six levels', () => {
     const o = opts('QUALITY_CONTROL');
     for (const [id, count] of [['mk-welcome', 5], ['mk-feedback', 8]] as const) {
       const s = at(o, id);
@@ -282,7 +283,7 @@ describe('buildDemoState', () => {
       expect(rows).toHaveLength(count);
       for (const r of rows) {
         expect(r.joke_text).toBeTruthy();
-        expect(r.levels).toHaveLength(r.sold_count > 0 ? 6 : 0);
+        expect(r.levels).toHaveLength(6);
         // The count agrees with the batch list the Joke Maker sees.
         const joke = s.game.batches.flatMap(b => b.jokes).find(j => j.joke_id === r.joke_id)!;
         expect(r.sold_count).toBe(joke.sold_count ?? 0);

@@ -140,7 +140,8 @@ describe('the demo plays on the real screen', () => {
     expect(feedback).toContain('To-Do Overload');
     expect(feedback).toContain('Sold once');
     expect(feedback).toContain('8 released jokes, newest first.');
-    expect(feedback).toContain('lucide-thumbs-up');
+    expect(feedback).toContain('lucide-thumbs-down');
+    expect(feedback).not.toContain('lucide-thumbs-up');
     expect(feedback).not.toContain('Pop out');
   });
 

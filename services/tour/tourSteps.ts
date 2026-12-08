@@ -124,7 +124,7 @@ export const MARKETING_STEPS: readonly DemoStep[] = [
   {
     id: 'mk-feedback', target: 'mk-feedback', durationMs: 10000,
     title: 'What customers said.',
-    body: 'Every joke you released, with how many times it sold. A joke that sold shows its level on all 6 criteria: green landed, red missed. Hover or tap a box for what it means, or a title to read the joke.',
+    body: 'Every joke you released, with how many times it sold. Each red box is a criterion customers did not like, showing the level the joke got, so you can see why it did not sell. Hover or tap a box for what it means, or a title to read the joke.',
     onEnter: customersReport,
   },
   {

@@ -3,11 +3,12 @@
 
    Every joke the team released, newest first, in a list that scrolls. Each
    joke shows its title (hover or focus it for the full joke) and, top right,
-   how many times it sold. A joke that sold also shows six boxes, one per
-   criterion, with the joke's own level on it: light green with a thumbs up
-   where it landed, fairly dark red with a thumbs down where it missed. Hover
-   or focus a box for what the criterion means and its levels. A joke that
-   never sold shows no boxes: customers only explain a sale.
+   how many times it sold. Every released joke, sold or not, then shows a
+   red box with a thumbs down for each criterion it missed, with the joke's
+   own level on it (Humor Style "Pun"): that is why it did not sell, or did
+   not sell more. Criteria it landed are not shown. Hover or focus a box for
+   what the criterion means and its levels. A joke the customers have not
+   judged yet shows no boxes.
 
    "What customers judge" is the six labels; each one's hover holds the same
    definition and levels.
@@ -74,10 +75,11 @@ export const LevelBox: React.FC<{ level: FeedbackLevel }> = ({ level }) => {
   );
 };
 
-/** One released joke: title, sale count, and its six boxes when it sold. */
+/** One released joke: title, sale count, and a red box per criterion it missed. */
 export const FeedbackItem: React.FC<{ row: FeedbackRow }> = ({ row }) => {
   const title = row.joke_title || 'Untitled joke';
   const sold = row.sold_count > 0;
+  const missed = row.levels.filter(l => !l.landed);
   return (
     <article className="py-3 mk-fade-in" data-feedback-joke={row.joke_id}>
       <div className="flex items-start justify-between gap-3">
@@ -107,13 +109,16 @@ export const FeedbackItem: React.FC<{ row: FeedbackRow }> = ({ row }) => {
       {row.joke_count != null && row.joke_count > 1 && (
         <p className="mt-1.5 text-[13px] font-medium" style={{ color: 'var(--warn)' }}>{severalJokesNote(row.joke_count)}</p>
       )}
-      {row.levels.length > 0 && (
+      {missed.length > 0 && (
         <ul
           className="mt-2 grid gap-1.5 [grid-template-columns:repeat(auto-fill,minmax(112px,1fr))]"
-          aria-label={`What customers said about ${title}`}
+          aria-label={`What customers did not like about ${title}`}
         >
-          {row.levels.map(l => <LevelBox key={l.id} level={l} />)}
+          {missed.map(l => <LevelBox key={l.id} level={l} />)}
         </ul>
+      )}
+      {row.levels.length > 0 && missed.length === 0 && (
+        <p className="mt-1.5 text-[13px]" style={{ color: 'var(--ink-3)' }}>Customers liked every criterion.</p>
       )}
     </article>
   );
