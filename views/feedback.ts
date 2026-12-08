@@ -23,12 +23,12 @@
    HIGHER), shown as a word such as "shorter". It says which way to move, never
    how far, so teams close in on the ideal over several batches.
 
-   Since the course's December 2026 requests, a joke that SOLD also carries
-   `dimensions`: all six criteria, each with the joke's own level ("Animals",
-   "Short") and whether it landed. That is still no score and no ideal: it says
-   where this joke sits and whether customers liked that, which a sale has
-   earned. An unsold joke shows only its sale count. The payload also lists
-   every released joke, not the latest few, and how many times each sold.
+   Since the course's December 2026 requests, every released joke, sold or
+   not, also carries `dimensions` once it is judged: all six criteria, each
+   with the joke's own level ("Animals", "Short") and whether it landed. That
+   is still no score and no ideal. Marketing's card shows only the missed ones
+   (why it did not sell). The payload also lists every released joke, not the
+   latest few, and how many times each sold.
 
    Pure and JSX-free so the mapping is testable without React
    (views/feedback.test.ts). */

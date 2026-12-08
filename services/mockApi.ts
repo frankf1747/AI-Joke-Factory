@@ -374,13 +374,11 @@ function getTeamFeedback(db: MockDb, round_id: RoundId, team_id: TeamId): TeamFe
         sold_count,
         good_dimensions: good,
         improve_dimensions: rotated.slice(goodCount, goodCount + 3),
-        dimensions: sold_count > 0
-          ? DIMENSIONS.map(d => ({
-            dimension: d.id,
-            category: d.categories[id % d.categories.length],
-            landed: good.includes(d.id),
-          }))
-          : [],
+        dimensions: DIMENSIONS.map(d => ({
+          dimension: d.id,
+          category: d.categories[id % d.categories.length],
+          landed: good.includes(d.id),
+        })),
       };
     })
     .reverse();

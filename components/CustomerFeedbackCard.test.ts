@@ -23,7 +23,12 @@ const PAYLOAD: TeamFeedbackResponse = {
     },
     {
       joke_id: 9100, joke_title: 'Standup Sprawl', was_bought: false, sold_count: 0,
-      good_dimensions: ['COMPLEXITY'], improve_dimensions: ['LENGTH'], dimensions: [],
+      good_dimensions: ['COMPLEXITY'], improve_dimensions: ['LENGTH'],
+      dimensions: [
+        { dimension: 'LENGTH', category: 'Long', landed: false },
+        { dimension: 'TOPIC', category: 'Work', landed: true },
+        { dimension: 'HUMOR_STYLE', category: 'Pun', landed: false },
+      ],
     },
     {
       joke_id: 9102, joke_title: 'Two in One', was_bought: false, sold_count: 0, joke_count: 2,
@@ -62,30 +67,46 @@ describe('CustomerFeedbackCard', () => {
     expect(out).not.toContain('Has a buyer');
   });
 
-  it('gives a sold joke six level boxes, green with a thumbs up or dark red with a thumbs down', () => {
+  it('gives a sold joke a dark red box with a thumbs down per missed criterion, and none for what landed', () => {
     const out = render();
     const sold = out.slice(out.indexOf('data-feedback-joke="9101"'), out.indexOf('data-feedback-joke="9100"'));
-    expect(sold.match(/<li /g)).toHaveLength(6);
-    expect(sold.match(/var\(--landed-bg\)/g)).toHaveLength(4);
+    expect(sold.match(/<li /g)).toHaveLength(2);
+    expect(sold).not.toContain('var(--landed-bg)');
     expect(sold.match(/var\(--missed-bg\)/g)).toHaveLength(2);
-    expect(sold.match(/lucide-thumbs-up/g)).toHaveLength(4);
+    expect(sold).not.toContain('lucide-thumbs-up');
     expect(sold.match(/lucide-thumbs-down/g)).toHaveLength(2);
-    // The level shows as the joke's own category; two topics read as one phrase.
-    expect(sold).toContain('Animals and Work');
-    expect(sold).toContain('Self-deprecating');
+    // The level shows as the joke's own category.
+    expect(sold).toContain('>Simple<');
+    expect(sold).toContain('>Heavy<');
+    expect(sold).not.toContain('Self-deprecating');
   });
 
-  it('gives an unsold joke no boxes', () => {
+  it('gives an unsold joke its missed criteria too, with their levels', () => {
     const out = render();
-    const unsold = out.slice(out.indexOf('data-feedback-joke="9100"'));
-    expect(unsold).not.toContain('<li ');
+    const unsold = out.slice(out.indexOf('data-feedback-joke="9100"'), out.indexOf('data-feedback-joke="9102"'));
+    expect(unsold.match(/<li /g)).toHaveLength(2);
+    expect(unsold).toContain('>Long<');
+    expect(unsold).toContain('>Pun<');
+    expect(unsold).not.toContain('lucide-thumbs-up');
+  });
+
+  it('shows no boxes before the customers have judged a joke, and a line when nothing missed', () => {
+    const out = render();
+    expect(out.slice(out.indexOf('data-feedback-joke="9102"'))).not.toContain('<li ');
+    const allLanded = render({ jokes: [{
+      joke_id: 9103, joke_title: 'Spot On', was_bought: true, sold_count: 4,
+      good_dimensions: [], improve_dimensions: [],
+      dimensions: SOLD_DIMS.map(d => ({ ...d, landed: true })),
+    }] });
+    expect(allLanded).not.toContain('<li ');
+    expect(allLanded).toContain('Customers liked every criterion.');
   });
 
   it('puts each box\'s definition, levels and this joke\'s level in its hover text', () => {
     const out = render();
     expect(out).toContain('How long the joke is, counted in words.');
     expect(out).toContain('Levels: Short (up to 15 words), Medium (16 to 40 words), Long (over 40 words).');
-    expect(out).toContain('This joke: Short. Customers liked it.');
+    expect(out).toContain('This joke: Long. Customers did not like it.');
     expect(out).toContain('This joke: Heavy. Customers did not like it.');
     expect(out).toMatch(/aria-describedby="[^"]+"/);
   });

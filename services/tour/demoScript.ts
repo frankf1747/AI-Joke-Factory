@@ -282,15 +282,15 @@ function demoConfig(o: DemoOptions): GameConfig {
 }
 
 type Level = readonly [category: string, landed: boolean];
-/** A sold joke's six boxes, in rubric order: Length, Topic, Humor Style, Complexity, Wordplay, Title Fit. */
+/** A joke's six levels, in rubric order: Length, Topic, Humor Style, Complexity, Wordplay, Title Fit. */
 function soldDims(...levels: [Level, Level, Level, Level, Level, Level]): NonNullable<FeedbackJoke['dimensions']> {
   const ids = ['LENGTH', 'TOPIC', 'HUMOR_STYLE', 'COMPLEXITY', 'WORDPLAY', 'TITLE_FIT'] as const;
   return levels.map(([category, landed], i) => ({ dimension: ids[i], category, landed }));
 }
 
 /* What customers said about each earlier joke, newest first: every released joke,
-   how many times it sold, and for a sold one its level on all six criteria and
-   whether it landed. The levels are what the AI customer would read in these
+   how many times it sold, and, sold or not, its level on all six criteria and
+   whether it landed (the card shows only the missed ones). The levels are what the AI customer would read in these
    texts; landed or not follows one hidden profile (Medium, Work, Observational,
    Moderate, Medium wordplay), so the boxes tell one consistent story.
    good/improve are the bots' partial read and stay as the backend sends them. */
@@ -308,7 +308,8 @@ const EARLIER_FEEDBACK: TeamFeedbackResponse = {
       ['Short', false], ['Work', true], ['Observational', true], ['Simple', false], ['None', false], ['Strong', true])),
     earlierFeedback(1, EARLIER_TITLES[1], soldDims(
       ['Short', false], ['Everyday', false], ['Absurdity', false], ['Simple', false], ['Medium', true], ['Strong', true])),
-    earlierFeedback(0, EARLIER_TITLES[0], []),
+    earlierFeedback(0, EARLIER_TITLES[0], soldDims(
+      ['Short', false], ['Work', true], ['Observational', true], ['Simple', false], ['None', false], ['Strong', true])),
   ],
 };
 
@@ -462,8 +463,15 @@ export const firstSale = (s: DemoState) =>
 const FIRST_KEPT_DIMS = soldDims(
   ['Short', false], ['Work', true], ['Observational', true], ['Moderate', true], ['Medium', true], ['Perfect', true]);
 
+/** What customers read in each kept joke that did not sell, by its index in DEMO_JOKES. */
+const UNSOLD_KEPT_DIMS: Readonly<Record<number, NonNullable<FeedbackJoke['dimensions']>>> = {
+  0: soldDims(['Short', false], ['Work', true], ['Exaggeration', false], ['Simple', false], ['None', false], ['Perfect', true]),
+  2: soldDims(['Short', false], ['Technology', false], ['Irony', false], ['Simple', false], ['Medium', true], ['Perfect', true]),
+  4: soldDims(['Short', false], ['Work', true], ['Irony', false], ['Simple', false], ['None', false], ['Perfect', true]),
+};
+
 /** The three jokes Marketing released reach its feedback card, newest first, above the earlier ones;
-    the one that sold shows its six boxes. */
+    each shows the criteria it missed. */
 export function customersReport(s: DemoState): DemoState {
   const sent = s.game.batches.find(b => b.batch_id === SENT_BATCH_ID);
   const keptIds = new Set(DEMO_KEEP.map(k => demoJokeId(SENT_BATCH_ID, k.index)));
@@ -473,7 +481,7 @@ export function customersReport(s: DemoState): DemoState {
     const sold = sent?.jokes.find(j => j.joke_id === id)?.sold_count ?? 0;
     return {
       joke_id: id, joke_title: k.title, was_bought: sold > 0, sold_count: sold,
-      good_dimensions: [], improve_dimensions: [], dimensions: sold > 0 ? FIRST_KEPT_DIMS : [],
+      good_dimensions: [], improve_dimensions: [], dimensions: sold > 0 ? FIRST_KEPT_DIMS : UNSOLD_KEPT_DIMS[k.index] ?? [],
     };
   });
   return withGame(s, { teamFeedback: { jokes: [...kept, ...rest] } });
