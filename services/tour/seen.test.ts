@@ -62,7 +62,7 @@ describe('shouldAutoPlay and launchMode, every combination', () => {
         for (const roundActive of [false, true]) {
           const student = role === 'JOKE_MAKER' || role === 'QUALITY_CONTROL';
           const eligible = student && !watch && seen === false;
-          const want = !eligible ? 'none' : roundActive ? 'prompt' : 'tour';
+          const want = !eligible ? 'none' : 'tour';
           it(`${role} watch=${watch} seen=${seen} roundActive=${roundActive} → ${want}`, () => {
             const input = { role, watch, seen, roundActive };
             expect(launchMode(input)).toBe(want);

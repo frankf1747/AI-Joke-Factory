@@ -20,7 +20,7 @@ describe('tourPlan', () => {
     );
     expect(tourPlan('QUALITY_CONTROL', CONFIG).steps.find(s => s.id === 'mk-fees')!.body)
       .toContain('Every joke you release costs $0.10, plus 5¢ a minute while it sits unsold.');
-    expect(tourPlan('QUALITY_CONTROL', CONFIG).steps).toHaveLength(12);
+    expect(tourPlan('QUALITY_CONTROL', CONFIG).steps).toHaveLength(9);
   });
 
   it('is the same tour whether the round is ACTIVE or not, so a round starting mid-tour changes nothing but the Skip button', () => {

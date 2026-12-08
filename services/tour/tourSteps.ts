@@ -13,8 +13,8 @@
 import { fmtCents, fmtFee, fmtPerMinute } from '../leanMode';
 import { shownFees } from '../shownFees';
 import {
-  batchArrives, certify, customersReport, firstSale, nextBatchArrives, openFees, openSentBatch, pick,
-  releaseSentBatch, sendBatch, splitOnDesk, swapOutSale, giveTitles, typeDraft, writeNote,
+  batchArrives, certify, customersReport, firstSale, minuteLater, openFees, openSentBatch, pick,
+  releaseSentBatch, sendBatch, splitOnDesk, swapOutSale, giveTitles, typeDraft,
   type DemoStep, type TourRound,
 } from './demoScript';
 import type { TourRole } from './seen';
@@ -50,16 +50,13 @@ export const JOKE_MAKER_STEPS: readonly DemoStep[] = [
       : 'You choose the batch size now. Smaller batches reach customers and come back with feedback sooner.'),
   },
   {
-    id: 'jm-value-stream', target: 'jm-value-stream',
+    id: 'jm-value-stream', target: 'jm-value-stream', durationMs: 8000,
     title: 'Follow your batches.',
     body: 'Each row is a batch and each square is a joke. Outline means with Marketing, green is sold, amber is waiting for a buyer, and grey was not released. Open a row to see each joke.',
-    beats: [{ atMs: 2000, apply: releaseSentBatch }, { atMs: 3000, apply: swapOutSale }, { atMs: 4000, apply: firstSale }],
-  },
-  {
-    id: 'jm-note', target: 'jm-marketing-note',
-    title: "Read Marketing's note.",
-    body: "Open a batch and Marketing's note sits above its jokes. It says what customers liked and what to change. Read it before you write the next batch.",
-    onEnter: openSentBatch,
+    beats: [
+      { atMs: 2000, apply: releaseSentBatch }, { atMs: 3000, apply: swapOutSale }, { atMs: 4000, apply: firstSale },
+      { atMs: 5000, apply: openSentBatch },
+    ],
   },
   {
     id: 'jm-scoreboard', target: 'jm-stats', durationMs: 9000,
@@ -87,14 +84,9 @@ export const MARKETING_STEPS: readonly DemoStep[] = [
       : `You decide which jokes go to market. Each sale earns ${fmtFee(fees.marketPrice)}.`),
   },
   {
-    id: 'mk-next', target: 'mk-next-step',
-    title: 'Your next step.',
-    body: "The top of the Marketing desk watches the game and tells you what to do next. Glance at it whenever you're unsure.",
-  },
-  {
     id: 'mk-arrives', target: 'mk-desk',
     title: 'A batch arrives.',
-    body: "Your Joke Maker's batch lands on your desk. Cut it into separate jokes: click between two jokes and press Enter.",
+    body: "Your Joke Maker's batch lands on your desk, and the batches behind it wait in the queue on the left. Cut it into separate jokes: click between two jokes and press Enter.",
     onEnter: batchArrives, beats: [{ atMs: 3000, apply: splitOnDesk }],
   },
   {
@@ -108,12 +100,6 @@ export const MARKETING_STEPS: readonly DemoStep[] = [
     title: 'Give each joke a title.',
     body: 'Write a title for each joke you sell. A good title helps it sell. The customer works out the topic from the joke itself.',
     onEnter: giveTitles, typing: 'mkTitle',
-  },
-  {
-    id: 'mk-note', target: 'mk-note', durationMs: 7000,
-    title: 'Tell your Joke Maker.',
-    body: 'Say what to change next. Your note is sent with this batch.',
-    onEnter: writeNote, typing: 'mkNote',
   },
   {
     id: 'mk-release', target: 'mk-release', durationMs: 5000,
@@ -130,23 +116,18 @@ export const MARKETING_STEPS: readonly DemoStep[] = [
     id: 'mk-fees', target: 'mk-more', durationMs: 9000,
     title: 'Costs add up.',
     body: ({ fees }) => feesCaption(fees),
-    onEnter: s => nextBatchArrives(openFees(s)),
+    onEnter: s => minuteLater(openFees(s)),
   },
   {
-    id: 'mk-feedback', target: 'mk-feedback',
+    id: 'mk-feedback', target: 'mk-feedback', durationMs: 10000,
     title: 'What customers said.',
-    body: 'For your latest jokes: which criteria landed and which missed. A miss can say which way to move, like "Length: shorter", but never how far.',
+    body: 'Every joke you released, with how many times it sold. A joke that sold shows its level on all 6 criteria: green landed, red missed. Hover a box for what it means, or a title to read the joke.',
     onEnter: customersReport,
-  },
-  {
-    id: 'mk-expand', target: 'mk-expand', durationMs: 5000,
-    title: 'Keep it in view.',
-    body: 'Pop out opens a window that stays on top while you work. It groups the criteria into "Fix next" and "Keep doing".',
   },
   {
     id: 'mk-goal', target: null, finishLabel: 'Start',
     title: 'Your goal.',
-    body: 'Ship what sells, tell your Joke Maker why, and improve every batch.',
+    body: 'Ship what sells, share what customers said with your Joke Maker, and improve every batch.',
   },
 ];
 

@@ -1,26 +1,21 @@
 /* Marketing desk decisions, pure and JSX-free so the rules are testable
    (services/desk.test.ts). Consumed by views/QualityControl.tsx. */
 import type { Batch } from '../types';
-import { marketingNoteOf } from '../components/MarketingNote';
 import { isProcessed, isOnMarket, jokeState } from './jokeState';
 
-/** Batches waiting behind the one on the desk, or null while queue/count is unknown.
-    queue_size counts every SUBMITTED batch of the team, the desk batch included. */
-export function moreWaiting(queueSize: number | null, hasDeskBatch: boolean): number | null {
-  if (queueSize === null) return null;
-  return Math.max(0, queueSize - (hasDeskBatch ? 1 : 0));
+/** The team's batches waiting behind the one on the desk, next up first: every
+    SUBMITTED batch but the desk's, oldest submission first (then by id). */
+export function waitingBatchIds(batches: readonly Batch[], deskBatchId: number | null): number[] {
+  return batches
+    .filter(b => b.status === 'SUBMITTED' && b.batch_id !== deskBatchId)
+    .sort((a, b) => (a.submittedAt ?? Infinity) - (b.submittedAt ?? Infinity) || a.batch_id - b.batch_id)
+    .map(b => b.batch_id);
 }
 
 /** The queue count right after a release: the released batch no longer waits. The next
     queue/count overwrites it; until then this keeps the empty desk header from lagging. */
 export function queueSizeAfterRelease(queueSize: number | null): number | null {
   return queueSize === null ? null : Math.max(0, queueSize - 1);
-}
-
-/** The desk header's count: "2 more waiting", "nothing else waiting", or null while unknown. */
-export function moreWaitingLabel(n: number | null): string | null {
-  if (n === null) return null;
-  return n === 0 ? 'nothing else waiting' : `${n} more waiting`;
 }
 
 export interface SplitStatusInput {
@@ -63,7 +58,6 @@ export interface LatestRelease {
   batchId: number;
   published: number;
   discarded: number;
-  noteSent: boolean;
 }
 
 /** This team's most recently processed batch (largest ratedAt; the list is sorted by id),
@@ -81,6 +75,5 @@ export function latestRelease(batches: Batch[]): LatestRelease | null {
     batchId: best.batch_id,
     published: states.filter(isOnMarket).length,
     discarded: states.filter(st => st === 'not-released').length,
-    noteSent: marketingNoteOf(best) !== null,
   };
 }

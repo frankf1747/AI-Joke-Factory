@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DEMO_FEEDBACK_JOKE_COUNT, DEMO_JOKES, DEMO_NOTE, DEMO_RAW_BATCH, DEMO_T0, DEMO_TIMES, EARLIER_JOKES, NEXT_BATCH_ID, SENT_BATCH_ID, TYPING_SHARE,
+  DEMO_JOKES, DEMO_RAW_BATCH, DEMO_T0, DEMO_TIMES, EARLIER_JOKES, NEXT_BATCH_ID, SENT_BATCH_ID, TYPING_SHARE,
   buildDemoState, demoFrame, demoFrameKey, demoOptionsFor, initialDemoState, revealTyping, typedLength,
   type DemoOptions, type DemoState, type TourMoney,
 } from './demoScript';
@@ -11,9 +11,9 @@ import { computeProfit, countJokesSold } from '../economics';
 import { leanFeesOf, shippingFeeFor } from '../leanMode';
 import { jokeDetail, jokeState, type JokeState } from '../jokeState';
 import { foundABuyer } from '../scoreboard';
-import { jokeMakerInputFrom, jokeMakerNextStep, marketingInputFrom, marketingNextStep } from '../nextStep';
-import { toFeedbackRows } from '../../views/feedback';
-import { feedbackJokeContext } from '../feedbackJokeContext';
+import { jokeMakerInputFrom, jokeMakerNextStep } from '../nextStep';
+import { jokeTextsOf, toFeedbackRows } from '../../views/feedback';
+import { DIMENSIONS } from '../../config/dimensions';
 import { TEST_CONFIG } from '../../views/testing/renderWithGame';
 import type { TourRole } from './seen';
 
@@ -103,7 +103,7 @@ describe('joke states in the demo (publish_status, published_at, first_sold_at)'
   const statesOf = (s: DemoState) => sentBatch(s).jokes.map(j => jokeState(j, sentBatch(s)));
 
   it('the opened batch shows every state: sold, no buyer yet and not released', () => {
-    const s = at(o, 'jm-note');
+    const s = at(o, 'jm-scoreboard');
     expect(statesOf(s)).toEqual(['sold', 'not-released', 'sold', 'not-released', 'no-buyer'] satisfies JokeState[]);
     const details = sentBatch(s).jokes.map(j => jokeDetail(j, s.ui.clockMs, sentBatch(s)));
     expect(details).toEqual([
@@ -137,7 +137,7 @@ describe('joke states in the demo (publish_status, published_at, first_sold_at)'
   it('a batch waiting for Marketing has only pending jokes, and Marketing\'s dropped jokes are discarded', () => {
     const sent = at(o, 'jm-send', 3000);
     expect(sentBatch(sent).jokes.every(j => j.publish_status === 'PENDING')).toBe(true);
-    const dropped = sentBatch(at(o, 'jm-note')).jokes.filter(j => j.publish_status === 'DISCARDED');
+    const dropped = sentBatch(at(o, 'jm-scoreboard')).jokes.filter(j => j.publish_status === 'DISCARDED');
     expect(dropped).toHaveLength(2);
     expect(dropped.every(j => j.is_published === false && (j.sold_count ?? 0) === 0)).toBe(true);
   });
@@ -161,7 +161,7 @@ describe('buildDemoState', () => {
 
   it('never shares state between builds', () => {
     const o = opts('JOKE_MAKER');
-    const k = indexOf(o, 'jm-note');
+    const k = indexOf(o, 'jm-scoreboard');
     const a = buildDemoState(stepsOf(o), k, o);
     a.game.batches.push(a.game.batches[0]);
     a.ui.jmOpenBatchIds.push('x');
@@ -199,7 +199,7 @@ describe('buildDemoState', () => {
     expect(s.game.teamSummary!.jokes_created).toBe(10);
     expect(computeProfit({ created: 10, published: 8, sold: 11 }, DEFAULT_FEES)).toBeCloseTo(10.18, 10);
     // Shipping 2 × $2, storage 10 joke-minutes × 5¢, hosting: 1 unsold earlier joke for 270 s and
-    // 2 unsold new jokes for 20 s each (the note is read 20 s after the release) × 5¢.
+    // 2 unsold new jokes for 20 s each (the row is opened 20 s after the release) × 5¢.
     expect(leanFeesOf(s.game.teamSummary!.lean)).toEqual({
       shipping: 4, storage: expect.closeTo(0.5, 10), hosting: expect.closeTo((310 / 60) * 0.05, 10),
     });
@@ -214,41 +214,46 @@ describe('buildDemoState', () => {
     }
   });
 
-  it('Joke Maker: the send clears the textbox and the batch waits for Marketing, then comes back with a note', () => {
+  it('Joke Maker: the send clears the textbox and the batch waits for Marketing, then comes back released, with no note', () => {
     const o = opts('JOKE_MAKER');
     expect(at(o, 'jm-send').ui).toMatchObject({ jmDraft: DEMO_RAW_BATCH, jmCertified: true });
     const sent = at(o, 'jm-send', 3000);
     expect(sent.ui).toMatchObject({ jmDraft: '', jmCertified: false });
     expect(sent.game.batches.map(b => [b.batch_id, b.status])).toEqual([[101, 'PROCESSED'], [SENT_BATCH_ID, 'SUBMITTED']]);
-    const note = at(o, 'jm-note');
-    const released = note.game.batches.find(b => b.batch_id === SENT_BATCH_ID)!;
+    const opened = at(o, 'jm-scoreboard');
+    const released = opened.game.batches.find(b => b.batch_id === SENT_BATCH_ID)!;
     expect(released.status).toBe('PROCESSED');
-    expect(released.marketing_note).toBe(DEMO_NOTE);
+    expect(released.marketing_note ?? null).toBeNull();
     expect(released.jokes.filter(j => j.is_published)).toHaveLength(3);
-    expect(note.ui.jmOpenBatchIds).toEqual([String(SENT_BATCH_ID)]);
+    expect(opened.ui.jmOpenBatchIds).toEqual([String(SENT_BATCH_ID)]);
   });
 
-  it('Marketing: the batch arrives unsplit, splits into five, three are kept, then it is released', () => {
+  it('Marketing: the batch arrives unsplit with the next one queued, splits into five, three are kept, then it is released', () => {
     const o = opts('QUALITY_CONTROL');
-    const before = at(o, 'mk-arrives').game.qcQueue!;
+    const arrived = at(o, 'mk-arrives');
+    const before = arrived.game.qcQueue!;
     expect(before.batch!.raw_text).toBe(DEMO_RAW_BATCH);
+    expect(before.batch!.batch_id).toBe(SENT_BATCH_ID);
     expect(before.jokes).toEqual([]);
-    expect(before.queue_size).toBe(1);
+    // #102 on the desk and #103 waiting behind it.
+    expect(before.queue_size).toBe(2);
+    expect(arrived.game.batches.filter(b => b.status === 'SUBMITTED').map(b => b.batch_id)).toEqual([SENT_BATCH_ID, NEXT_BATCH_ID]);
     expect(at(o, 'mk-arrives', 3000).game.qcQueue!.jokes.map(j => j.joke_text)).toEqual([...DEMO_JOKES]);
     expect(endOf(o, indexOf(o, 'mk-pick')).ui.mkSelectedIds).toHaveLength(3);
     const ready = at(o, 'mk-release');
     for (const id of ready.ui.mkSelectedIds) {
       expect(ready.ui.mkTitles[id]).toBeTruthy();
     }
-    expect(ready.ui.mkNote).toBe(DEMO_NOTE);
     const after = at(o, 'mk-scoreboard');
-    expect(after.game.qcQueue).toBeNull();
-    expect(after.ui.mkNote).toBe('');
+    // The release moves the queued #103 onto the desk, unsplit.
+    expect(after.game.qcQueue!.batch!.batch_id).toBe(NEXT_BATCH_ID);
+    expect(after.game.qcQueue!.jokes).toEqual([]);
+    expect(after.ui.mkSelectedIds).toEqual([]);
     expect(after.game.teamSummary!.jokes_created).toBe(10);
-    expect(after.game.teamSummary!.unprocessed_batches).toBe(0);
+    expect(after.game.teamSummary!.unprocessed_batches).toBe(1);
   });
 
-  it('Marketing: "Costs add up" opens Costs and wait times and lands the next batch on the desk; the feedback card gets a new read', () => {
+  it('Marketing: "Costs add up" opens Costs and wait times with the next batch on the desk; the feedback card gets a new read', () => {
     const o = opts('QUALITY_CONTROL');
     expect(at(o, 'mk-scoreboard').ui.feesOpen).toBe(false);
     const fees = at(o, 'mk-fees');
@@ -259,34 +264,29 @@ describe('buildDemoState', () => {
     expect(lean.shipping).toBe(6);
     expect(lean.storage).toBeGreaterThan(0);
     expect(lean.hosting).toBeGreaterThan(0);
-    const feedback = at(o, 'mk-feedback').game.teamFeedback!.jokes[0];
-    expect(feedback).toMatchObject({ joke_title: 'To-Do Overload', was_bought: true });
-    expect(feedback.good_dimensions.length).toBeGreaterThan(0);
-    expect(feedback.improve_dimensions.length).toBeGreaterThan(0);
+    const jokes = at(o, 'mk-feedback').game.teamFeedback!.jokes;
+    // The three released jokes come first, newest (highest id) first; the one that sold has its boxes.
+    expect(jokes.slice(0, 3).map(j => j.joke_title)).toEqual(['Wi-Fi Icebreaker', 'Stressed Smartwatch', 'To-Do Overload']);
+    const sold = jokes[2];
+    expect(sold).toMatchObject({ was_bought: true, sold_count: 1 });
+    expect(sold.dimensions!.map(d => d.dimension)).toEqual(DIMENSIONS.map(d => d.id));
+    expect(jokes[0]).toMatchObject({ sold_count: 0, dimensions: [] });
   });
 
-  it('Marketing: the feedback rows name real demo jokes, are capped at the feedback count and carry three criteria each', () => {
+  it('Marketing: the feedback lists every released demo joke with its text, sale count and, when sold, six boxes', () => {
     const o = opts('QUALITY_CONTROL');
-    for (const id of ['mk-welcome', 'mk-feedback', 'mk-expand']) {
+    for (const [id, count] of [['mk-welcome', 5], ['mk-feedback', 8]] as const) {
       const s = at(o, id);
-      const rows = toFeedbackRows(s.game.teamFeedback);
-      expect(rows.length).toBeGreaterThan(0);
-      expect(rows.length).toBeLessThanOrEqual(DEMO_FEEDBACK_JOKE_COUNT);
-      for (const r of rows) expect(r.good.length + r.improve.length).toBe(3);
-      const joined = feedbackJokeContext(rows, s.game.batches);
-      // Every column of the pop-out matrix can be headed "B-{id} #{position}" and has its text for the key.
-      for (const j of joined) {
-        expect(j.batchId).not.toBeNull();
-        expect(j.position).not.toBeNull();
-        expect(j.text).toBeTruthy();
-        expect(j.releasedAt).not.toBeNull();
+      const rows = toFeedbackRows(s.game.teamFeedback, jokeTextsOf(s.game.batches));
+      expect(rows).toHaveLength(count);
+      for (const r of rows) {
+        expect(r.joke_text).toBeTruthy();
+        expect(r.levels).toHaveLength(r.sold_count > 0 ? 6 : 0);
+        // The count agrees with the batch list the Joke Maker sees.
+        const joke = s.game.batches.flatMap(b => b.jokes).find(j => j.joke_id === r.joke_id)!;
+        expect(r.sold_count).toBe(joke.sold_count ?? 0);
       }
     }
-    const rows = toFeedbackRows(at(o, 'mk-feedback').game.teamFeedback);
-    expect(rows).toHaveLength(DEMO_FEEDBACK_JOKE_COUNT);
-    expect(rows[0].joke_title).toBe('To-Do Overload');
-    const joined = feedbackJokeContext(rows, at(o, 'mk-feedback').game.batches);
-    expect(joined.map(j => `B-${j.batchId} #${j.position}`)).toEqual(['B-102 #1', 'B-101 #4', 'B-101 #3']);
   });
 
   it('the Joke Maker tour never opens Costs and wait times', () => {
@@ -300,35 +300,12 @@ describe('the Next step line runs the real rules on the demo state', () => {
     now: s.ui.clockMs, roundActive: s.game.config.isActive, round: s.game.config.round,
     roundStatuses: s.game.roundStatuses, teamSummary: s.game.teamSummary, batches: s.game.batches,
   })).text;
-  const mkLine = (s: DemoState) => marketingNextStep(marketingInputFrom({
-    now: s.ui.clockMs, roundActive: s.game.config.isActive, round: s.game.config.round, roundId: s.game.roundId,
-    roundStatuses: s.game.roundStatuses, storageFeePerJokeMinute: s.game.config.storageFeePerJokeMinute,
-    teamSummary: s.game.teamSummary, qcQueue: s.game.qcQueue, batches: s.game.batches,
-    feedbackRows: toFeedbackRows(s.game.teamFeedback),
-  }));
-
-  it('Joke Maker: desk empty, then keep writing while Marketing has the batch; the note never reaches the line', () => {
+  it('Joke Maker: desk empty, then keep writing while Marketing has the batch', () => {
     expect(jmLine(at(opts('JOKE_MAKER'), 'jm-welcome'))).toBe("Marketing's desk is empty. Send your next batch of 5.");
     expect(jmLine(at(opts('JOKE_MAKER', 2), 'jm-welcome'))).toBe("Marketing's desk is empty. Send a small batch now.");
     // The Next step step comes first now, before anything is sent, so the line is still the desk-empty one.
     expect(jmLine(at(opts('JOKE_MAKER'), 'jm-next'))).toBe("Marketing's desk is empty. Send your next batch of 5.");
     expect(jmLine(at(opts('JOKE_MAKER'), 'jm-batch-size'))).toBe('Keep writing. Every batch is another chance to sell.');
-    // The note is read inside the opened batch (the jm-note spotlight), never on the Next step line.
-    expect(jmLine(at(opts('JOKE_MAKER'), 'jm-note'))).not.toContain(DEMO_NOTE);
-  });
-
-  it('Marketing: the Next step step comes second, with the desk still clear', () => {
-    const line = mkLine(at(opts('QUALITY_CONTROL'), 'mk-next'));
-    expect(at(opts('QUALITY_CONTROL'), 'mk-next').game.qcQueue).toBeNull();
-    expect(line.tone).not.toBe('warn');
-    expect(line.text).not.toContain('Batch waiting');
-  });
-
-  it('Marketing: once the next batch has waited too long, the line says so, with the round\'s storage fee', () => {
-    expect(mkLine(at(opts('QUALITY_CONTROL'), 'mk-fees'))).toEqual({
-      tone: 'warn', text: "Batch waiting 52 s. Release what's good enough: customers arriving now can't buy it. Storage costs 5¢ a joke each minute.",
-    });
-    expect(mkLine(at(opts('QUALITY_CONTROL', 2, ODD_FEES), 'mk-fees')).text).toContain('Storage costs 10¢ a joke each minute.');
   });
 });
 
@@ -343,9 +320,8 @@ describe('typing', () => {
   });
 
   it('cuts only the typing field', () => {
-    const ui = { ...EMPTY_DEMO_UI, jmDraft: 'abcdef', mkNote: 'note', mkSelectedIds: [7, 8], mkTitles: { 7: 'Title', 8: 'Other' } };
+    const ui = { ...EMPTY_DEMO_UI, jmDraft: 'abcdef', mkSelectedIds: [7, 8], mkTitles: { 7: 'Title', 8: 'Other' } };
     expect(revealTyping(ui, 'jmDraft', 2)).toEqual({ ...ui, jmDraft: 'ab' });
-    expect(revealTyping(ui, 'mkNote', 0)).toEqual({ ...ui, mkNote: '' });
     expect(revealTyping(ui, 'mkTitle', 3).mkTitles).toEqual({ 7: 'Tit', 8: 'Other' });
   });
 
@@ -371,9 +347,9 @@ describe('typing', () => {
     const pickStep = indexOf(o, 'mk-pick');
     expect(demoFrameKey(steps, pickStep, 100, false)).toBe(demoFrameKey(steps, pickStep, 1400, false));
     expect(demoFrameKey(steps, pickStep, 1400, false)).not.toBe(demoFrameKey(steps, pickStep, 1500, false));
-    const note = indexOf(o, 'mk-note');
-    expect(demoFrameKey(steps, note, 100, false)).not.toBe(demoFrameKey(steps, note, 200, false));
-    expect(demoFrameKey(steps, note, 100, true)).toBe(demoFrameKey(steps, note, 200, true));
+    const title = indexOf(o, 'mk-title');
+    expect(demoFrameKey(steps, title, 100, false)).not.toBe(demoFrameKey(steps, title, 200, false));
+    expect(demoFrameKey(steps, title, 100, true)).toBe(demoFrameKey(steps, title, 200, true));
   });
 });
 

@@ -22,10 +22,11 @@
 
    Timeline (seconds after T0): batch #101 sent at 0 and released at 60 with
    4 of its 5 jokes sold since (10 sales); the tour opens at 240; the Joke Maker sends
-   #102 at 250; Marketing releases it at 310 (3 kept, 2 dropped, with a note; the Joke
-   Maker reads the note at 330, so the opened batch shows how long its jokes have been on the market);
-   in the Marketing tour a third batch, #103, is sent at 320 and has waited
-   52 s when the Next step line is shown. */
+   #102 at 250; Marketing releases it at 310 (3 kept, 2 dropped), and in the Joke
+   Maker tour the batch's row is opened at 330 to show each joke. In the Marketing
+   tour a third batch, #103, is sent at 252, waits in the queue left of the desk
+   while #102 is worked on, and reaches the desk when #102 is released; the costs
+   step looks at the fees at 372. */
 import type { ApiTeamSummaryResponse, Batch, GameConfig, Joke, JokeId, Role, User } from '../../types';
 import type { FeedbackJoke, LeanTeamStats, TeamFeedbackResponse } from '../../types/api';
 import { computeProfit } from '../economics';
@@ -68,9 +69,6 @@ const EARLIER_TITLES: readonly string[] = [
   'Reaction Overload', 'Snooze Rebellion', 'Coffee Confidential', 'Desk Plant Solidarity', 'Inbox Zero Lasted',
 ];
 
-/** Marketing's note on the new batch. */
-export const DEMO_NOTE = 'Customers loved the work jokes. Keep them short and end on a twist.';
-
 /** The three jokes Marketing keeps (indexes into DEMO_JOKES), with their titles. */
 export const DEMO_KEEP: ReadonlyArray<{ index: number; title: string }> = [
   { index: 0, title: 'To-Do Overload' },
@@ -81,7 +79,7 @@ export const DEMO_KEEP: ReadonlyArray<{ index: number; title: string }> = [
 export const EARLIER_BATCH_ID = 101;
 /** The batch the tour sends (Joke Maker) or receives (Marketing). */
 export const SENT_BATCH_ID = 102;
-/** The batch that lands on Marketing's desk during "Costs add up". */
+/** The batch that waits in Marketing's queue, then reaches the desk when #102 is released. */
 export const NEXT_BATCH_ID = 103;
 
 /** Joke id of the n-th joke (0-based) of a demo batch. */
@@ -95,7 +93,7 @@ const iso = (seconds: number) => new Date(at(seconds)).toISOString();
 /** Seconds after T0 of each moment in the script. */
 export const DEMO_TIMES = {
   earlierSent: 0, earlierReleased: 60, earlierFirstSale: 135, tourStart: 240, sent: 250, arrivedOnDesk: 255,
-  released: 310, noteRead: 330, nextSent: 320, nextSeen: 372,
+  released: 310, rowOpened: 330, nextSent: 252, nextSeen: 372,
 } as const;
 
 /** What a caption or a demo number may quote: the round's prices and Lean fees. */
@@ -274,29 +272,34 @@ function demoConfig(o: DemoOptions): GameConfig {
   };
 }
 
-/** The round's `feedback_joke_count` (its default): the feedback card never lists more jokes than this. */
-export const DEMO_FEEDBACK_JOKE_COUNT = 3;
+type Level = readonly [category: string, landed: boolean];
+/** A sold joke's six boxes, in rubric order: Length, Topic, Humor Style, Complexity, Wordplay, Title Fit. */
+function soldDims(...levels: [Level, Level, Level, Level, Level, Level]): NonNullable<FeedbackJoke['dimensions']> {
+  const ids = ['LENGTH', 'TOPIC', 'HUMOR_STYLE', 'COMPLEXITY', 'WORDPLAY', 'TITLE_FIT'] as const;
+  return levels.map(([category, landed], i) => ({ dimension: ids[i], category, landed }));
+}
 
-/* Each joke's customer read is 3 of the 6 criteria, pass or fail; a missed one on an ordered
-   scale says which way to move (improve_hints), as the backend's feedback does. The ids are jokes of the demo
-   batches, so the pop-out matrix can head each column "B-{id} #{position}". */
+/* What customers said about each earlier joke, newest first: every released joke,
+   how many times it sold, and for a sold one its level on all six criteria and
+   whether it landed. The levels are what the AI customer would read in these
+   texts; landed or not follows one hidden profile (Medium, Work, Observational,
+   Moderate, Medium wordplay), so the boxes tell one consistent story.
+   good/improve are the bots' partial read and stay as the backend sends them. */
+const earlierFeedback = (n: number, title: string, dims: NonNullable<FeedbackJoke['dimensions']>): FeedbackJoke => ({
+  joke_id: demoJokeId(EARLIER_BATCH_ID, n), joke_title: title, was_bought: EARLIER_SALES[n] > 0,
+  sold_count: EARLIER_SALES[n], good_dimensions: [], improve_dimensions: [], dimensions: dims,
+});
 const EARLIER_FEEDBACK: TeamFeedbackResponse = {
   jokes: [
-    {
-      joke_id: demoJokeId(EARLIER_BATCH_ID, 3), joke_title: 'Desk Plant Solidarity', was_bought: true,
-      good_dimensions: ['TOPIC'], improve_dimensions: ['WORDPLAY', 'COMPLEXITY'],
-      improve_hints: { WORDPLAY: 'HIGHER', COMPLEXITY: 'HIGHER' },
-    },
-    {
-      joke_id: demoJokeId(EARLIER_BATCH_ID, 2), joke_title: 'Coffee Confidential', was_bought: true,
-      good_dimensions: ['LENGTH'], improve_dimensions: ['COMPLEXITY', 'WORDPLAY'],
-      improve_hints: { COMPLEXITY: 'HIGHER', WORDPLAY: 'HIGHER' },
-    },
-    {
-      joke_id: demoJokeId(EARLIER_BATCH_ID, 0), joke_title: 'Reaction Overload', was_bought: false,
-      good_dimensions: ['LENGTH'], improve_dimensions: ['TOPIC', 'COMPLEXITY'],
-      improve_hints: { COMPLEXITY: 'LOWER' },
-    },
+    earlierFeedback(4, EARLIER_TITLES[4], soldDims(
+      ['Short', false], ['Work', true], ['Irony', false], ['Simple', false], ['None', false], ['Strong', true])),
+    earlierFeedback(3, EARLIER_TITLES[3], soldDims(
+      ['Short', false], ['Work', true], ['Observational', true], ['Moderate', true], ['None', false], ['Perfect', true])),
+    earlierFeedback(2, EARLIER_TITLES[2], soldDims(
+      ['Short', false], ['Work', true], ['Observational', true], ['Simple', false], ['None', false], ['Strong', true])),
+    earlierFeedback(1, EARLIER_TITLES[1], soldDims(
+      ['Short', false], ['Everyday', false], ['Absurdity', false], ['Simple', false], ['Medium', true], ['Strong', true])),
+    earlierFeedback(0, EARLIER_TITLES[0], []),
   ],
 };
 
@@ -355,12 +358,14 @@ export function sendBatch(s: DemoState): DemoState {
 
 /** The sent batch's row is expanded in Value stream, a little after the release (so "on market" has a time). */
 export const openSentBatch = (s: DemoState) =>
-  clockAt(withUi(s, { jmOpenBatchIds: [String(SENT_BATCH_ID)] }), DEMO_TIMES.noteRead);
+  clockAt(withUi(s, { jmOpenBatchIds: [String(SENT_BATCH_ID)] }), DEMO_TIMES.rowOpened);
 
 /* ---------------------------------------------------------------- script: Marketing */
 
 function landOnDesk(s: DemoState, id: number, sentS: number, seenS: number): DemoState {
-  const withBatch = clockAt(withGame(s, { batches: [...s.game.batches, waitingBatch(id, sentS)] }), seenS);
+  // A batch already in the list (it waited in the queue) is not added twice.
+  const known = s.game.batches.some(b => b.batch_id === id);
+  const withBatch = clockAt(known ? s : withGame(s, { batches: [...s.game.batches, waitingBatch(id, sentS)] }), seenS);
   return withGame(withBatch, {
     qcQueue: {
       batch: { batch_id: id, round_id: 1, team_id: DEMO_TEAM_ID, submitted_at: iso(sentS), raw_text: DEMO_RAW_BATCH },
@@ -370,8 +375,11 @@ function landOnDesk(s: DemoState, id: number, sentS: number, seenS: number): Dem
   });
 }
 
-/** The Joke Maker's batch #102 lands on Marketing's desk, not yet split. */
-export const batchArrives = (s: DemoState) => landOnDesk(s, SENT_BATCH_ID, DEMO_TIMES.sent, DEMO_TIMES.arrivedOnDesk);
+/** The Joke Maker's batch #102 lands on Marketing's desk, not yet split, and #103 waits in the queue behind it. */
+export function batchArrives(s: DemoState): DemoState {
+  const onDesk = landOnDesk(s, SENT_BATCH_ID, DEMO_TIMES.sent, DEMO_TIMES.arrivedOnDesk);
+  return withGame(onDesk, { batches: [...onDesk.game.batches, waitingBatch(NEXT_BATCH_ID, DEMO_TIMES.nextSent)] });
+}
 
 /** Marketing splits the batch on its desk into its five jokes. */
 export function splitOnDesk(s: DemoState): DemoState {
@@ -398,18 +406,15 @@ export function giveTitles(s: DemoState): DemoState {
   return withUi(s, { mkSelectedIds: DEMO_KEEP.map(k => demoJokeId(SENT_BATCH_ID, k.index)), mkTitles });
 }
 
-/** The note box holds Marketing's note (typed in by the stage). */
-export const writeNote = (s: DemoState) => withUi(s, { mkNote: DEMO_NOTE });
-
 /** "Costs and wait times" opens, showing the sales chart (shipping, storage, hosting) and the waits. */
 export const openFees = (s: DemoState) => withUi(s, { feesOpen: true });
 
-/** The next batch, #103, has been waiting on Marketing's desk for 52 s. */
-export const nextBatchArrives = (s: DemoState) => landOnDesk(s, NEXT_BATCH_ID, DEMO_TIMES.nextSent, DEMO_TIMES.nextSeen);
+/** A minute later: the fees have grown while #103 sits on the desk. */
+export const minuteLater = (s: DemoState) => clockAt(s, DEMO_TIMES.nextSeen);
 
 /* ---------------------------------------------------------------- both tours */
 
-/** Marketing releases #102: 3 jokes on the market, 2 dropped, with its note. The desk is clear again. */
+/** Marketing releases #102: 3 jokes on the market, 2 dropped. The next batch in the queue, if any, reaches the desk. */
 export function releaseSentBatch(s: DemoState): DemoState {
   const keep = new Map(DEMO_KEEP.map(k => [k.index, k.title]));
   const released = mapBatch(s, SENT_BATCH_ID, b => ({
@@ -417,7 +422,6 @@ export function releaseSentBatch(s: DemoState): DemoState {
     status: 'PROCESSED',
     rated_at: iso(DEMO_TIMES.released),
     ratedAt: at(DEMO_TIMES.released),
-    marketing_note: DEMO_NOTE,
     jokes: DEMO_JOKES.map((text, n) => joke(demoJokeId(SENT_BATCH_ID, n), text, keep.has(n)
       ? {
         is_published: true, publish_status: 'PUBLISHED', joke_title: keep.get(n), published_at: iso(DEMO_TIMES.released),
@@ -425,8 +429,9 @@ export function releaseSentBatch(s: DemoState): DemoState {
       }
       : { is_published: false, publish_status: 'DISCARDED', joke_title: null, sold_count: 0, first_sold_at: null })),
   }));
-  const cleared = withUi(released, { mkSelectedIds: [], mkTitles: {}, mkNote: '' });
-  return clockAt(withGame(cleared, { qcQueue: null }), DEMO_TIMES.released);
+  const cleared = clockAt(withGame(withUi(released, { mkSelectedIds: [], mkTitles: {} }), { qcQueue: null }), DEMO_TIMES.released);
+  const next = cleared.game.batches.find(b => b.batch_id === NEXT_BATCH_ID && b.status === 'SUBMITTED');
+  return next ? landOnDesk(cleared, NEXT_BATCH_ID, DEMO_TIMES.nextSent, DEMO_TIMES.released) : cleared;
 }
 
 /** A customer buys the first joke Marketing kept. */
@@ -439,16 +444,25 @@ export const firstSale = (s: DemoState) =>
 export const swapOutSale = (s: DemoState) =>
   mapJoke(s, SENT_BATCH_ID, DEMO_KEEP[1].index, j => ({ ...j, sold_count: 0, first_sold_at: iso(DEMO_TIMES.released) }));
 
-/** The customers' read on that sale reaches Marketing's feedback card, newest first; the oldest row drops off the list. */
+/** Levels of the first kept joke, which sold: closer to the hidden profile than the earlier batch. */
+const FIRST_KEPT_DIMS = soldDims(
+  ['Short', false], ['Work', true], ['Observational', true], ['Moderate', true], ['Medium', true], ['Perfect', true]);
+
+/** The three jokes Marketing released reach its feedback card, newest first, above the earlier ones;
+    the one that sold shows its six boxes. */
 export function customersReport(s: DemoState): DemoState {
-  const id = demoJokeId(SENT_BATCH_ID, DEMO_KEEP[0].index);
-  const rest = (s.game.teamFeedback?.jokes ?? []).filter(j => j.joke_id !== id);
-  const newest: FeedbackJoke = {
-    joke_id: id, joke_title: DEMO_KEEP[0].title, was_bought: true,
-    good_dimensions: ['TOPIC'], improve_dimensions: ['WORDPLAY', 'COMPLEXITY'],
-    improve_hints: { WORDPLAY: 'HIGHER', COMPLEXITY: 'LOWER' },
-  };
-  return withGame(s, { teamFeedback: { jokes: [newest, ...rest].slice(0, DEMO_FEEDBACK_JOKE_COUNT) } });
+  const sent = s.game.batches.find(b => b.batch_id === SENT_BATCH_ID);
+  const keptIds = new Set(DEMO_KEEP.map(k => demoJokeId(SENT_BATCH_ID, k.index)));
+  const rest = (s.game.teamFeedback?.jokes ?? []).filter(j => !keptIds.has(j.joke_id));
+  const kept: FeedbackJoke[] = [...DEMO_KEEP].reverse().map(k => {
+    const id = demoJokeId(SENT_BATCH_ID, k.index);
+    const sold = sent?.jokes.find(j => j.joke_id === id)?.sold_count ?? 0;
+    return {
+      joke_id: id, joke_title: k.title, was_bought: sold > 0, sold_count: sold,
+      good_dimensions: [], improve_dimensions: [], dimensions: sold > 0 ? FIRST_KEPT_DIMS : [],
+    };
+  });
+  return withGame(s, { teamFeedback: { jokes: [...kept, ...rest] } });
 }
 
 /* ---------------------------------------------------------------- frames */
@@ -465,7 +479,6 @@ export function typedLength(length: number, elapsedMs: number, durationMs: numbe
 
 function typingValue(ui: DemoUi, field: TypingField): string {
   if (field === 'jmDraft') return ui.jmDraft;
-  if (field === 'mkNote') return ui.mkNote;
   const first = ui.mkSelectedIds[0];
   return first == null ? '' : ui.mkTitles[first] ?? '';
 }
@@ -474,7 +487,6 @@ function typingValue(ui: DemoUi, field: TypingField): string {
 export function revealTyping(ui: DemoUi, field: TypingField, chars: number): DemoUi {
   const text = typingValue(ui, field).slice(0, Math.max(0, chars));
   if (field === 'jmDraft') return { ...ui, jmDraft: text };
-  if (field === 'mkNote') return { ...ui, mkNote: text };
   const first = ui.mkSelectedIds[0];
   return first == null ? ui : { ...ui, mkTitles: { ...ui.mkTitles, [first]: text } };
 }

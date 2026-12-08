@@ -49,6 +49,10 @@
   --held:    #c9c3b7;      /* not released (the Joke Maker's value stream) */
   --warn:    #9a3b1c;      /* warn tone, missed, loss */
   --warn-bg: #f6e3da;
+  --landed:    #1f6b40;    /* feedback box: the joke landed on a criterion */
+  --landed-bg: #d9eedf;
+  --missed:    #ffffff;    /* feedback box: missed, white on a fairly dark red */
+  --missed-bg: #9b2c22;
   --chart-shipping:   #c4553a;
   --chart-storage:    #3f7cc0;
   --chart-hosting:    #d9a92b;

@@ -16,19 +16,19 @@ const ids = (steps: ReadonlyArray<{ id: string }>) => steps.map(s => s.id);
 const text = (steps: ReadonlyArray<{ title: string; body: unknown }>) => steps.map(s => [s.title, s.body]);
 
 describe('stepsFor', () => {
-  it('Joke Maker: ten steps, the same in both rounds', () => {
+  it('Joke Maker: nine steps, the same in both rounds', () => {
     const want = [
-      'jm-welcome', 'jm-next', 'jm-write', 'jm-send', 'jm-batch-size', 'jm-value-stream', 'jm-note', 'jm-scoreboard',
+      'jm-welcome', 'jm-next', 'jm-write', 'jm-send', 'jm-batch-size', 'jm-value-stream', 'jm-scoreboard',
       'jm-customers', 'jm-goal',
     ];
     expect(ids(stepsFor('JOKE_MAKER', R1))).toEqual(want);
     expect(ids(stepsFor('JOKE_MAKER', R2))).toEqual(want);
   });
 
-  it('Marketing: twelve steps, the same in both rounds', () => {
+  it('Marketing: nine steps, the same in both rounds: no Next step, note or Pop out', () => {
     const want = [
-      'mk-welcome', 'mk-next', 'mk-arrives', 'mk-pick', 'mk-title', 'mk-note', 'mk-release', 'mk-scoreboard', 'mk-fees',
-      'mk-feedback', 'mk-expand', 'mk-goal',
+      'mk-welcome', 'mk-arrives', 'mk-pick', 'mk-title', 'mk-release', 'mk-scoreboard', 'mk-fees',
+      'mk-feedback', 'mk-goal',
     ];
     expect(ids(stepsFor('QUALITY_CONTROL', R1))).toEqual(want);
     expect(ids(stepsFor('QUALITY_CONTROL', R2))).toEqual(want);
@@ -57,8 +57,8 @@ describe('stepsFor', () => {
 
   it('runs about a minute', () => {
     const total = (steps: readonly { durationMs?: number }[]) => steps.reduce((ms, s) => ms + stepDuration(s), 0);
-    expect(total(JOKE_MAKER_STEPS)).toBe(67_000);
-    expect(total(MARKETING_STEPS)).toBe(77_000);
+    expect(total(JOKE_MAKER_STEPS)).toBe(63_000);
+    expect(total(MARKETING_STEPS)).toBe(63_000);
   });
 
   it('uses data-tour ids that are safe in a CSS selector, and unique step ids', () => {
@@ -78,7 +78,6 @@ describe('captions (spec §4, verbatim)', () => {
       ['Send a batch.', 'Tick the box and press Send to Marketing. Each send is one batch.'],
       ['Batch size.', 'Every batch is 5 jokes. Keep them coming.'],
       ['Follow your batches.', 'Each row is a batch and each square is a joke. Outline means with Marketing, green is sold, amber is waiting for a buyer, and grey was not released. Open a row to see each joke.'],
-      ["Read Marketing's note.", 'Open a batch and Marketing\'s note sits above its jokes. It says what customers liked and what to change. Read it before you write the next batch.'],
       ['Your scoreboard.', 'Team rank, by profit, is your place among all teams. "Found a buyer" counts the jokes that have sold, so you can see which batches worked.'],
       ['How customers buy.', 'AI customers are picky: they judge every joke on 6 criteria and only buy the ones that fit what they like. Better-aimed jokes beat lots of random ones.'],
       ['Your goal.', 'Keep the line moving, learn from each batch, and improve the next one.'],
@@ -98,17 +97,14 @@ describe('captions (spec §4, verbatim)', () => {
   it('Marketing, at the default fees', () => {
     expect(text(stepsFor('QUALITY_CONTROL', R1))).toEqual([
       ["You're Marketing.", 'You decide which jokes go to market. Releasing a joke costs $0.10, and each sale earns $1.'],
-      ['Your next step.', "The top of the Marketing desk watches the game and tells you what to do next. Glance at it whenever you're unsure."],
-      ['A batch arrives.', "Your Joke Maker's batch lands on your desk. Cut it into separate jokes: click between two jokes and press Enter."],
+      ['A batch arrives.', "Your Joke Maker's batch lands on your desk, and the batches behind it wait in the queue on the left. Cut it into separate jokes: click between two jokes and press Enter."],
       ['Pick the winners, quickly.', "Tick the jokes customers will buy and leave the rest to be discarded. Don't be too strict: customers can only buy what's on the shelf."],
       ['Give each joke a title.', 'Write a title for each joke you sell. A good title helps it sell. The customer works out the topic from the joke itself.'],
-      ['Tell your Joke Maker.', 'Say what to change next. Your note is sent with this batch.'],
       ['Release.', 'Release to market puts the jokes you ticked on the market, where customers start buying. The tally beside it shows what it costs.'],
       ['Your scoreboard.', 'Your team rank, by profit, sits beside your balance (your starting money plus profit) and sales. "Found a buyer" shows how many of your released jokes have sold so far.'],
       ['Costs add up.', 'Every joke you release costs $0.10, plus 5¢ a minute while it sits unsold. Release jokes that will sell.'],
-      ['What customers said.', 'For your latest jokes: which criteria landed and which missed. A miss can say which way to move, like "Length: shorter", but never how far.'],
-      ['Keep it in view.', 'Pop out opens a window that stays on top while you work. It groups the criteria into "Fix next" and "Keep doing".'],
-      ['Your goal.', 'Ship what sells, tell your Joke Maker why, and improve every batch.'],
+      ['What customers said.', 'Every joke you released, with how many times it sold. A joke that sold shows its level on all 6 criteria: green landed, red missed. Hover a box for what it means, or a title to read the joke.'],
+      ['Your goal.', 'Ship what sells, share what customers said with your Joke Maker, and improve every batch.'],
     ]);
   });
 
@@ -117,17 +113,17 @@ describe('captions (spec §4, verbatim)', () => {
     expect(body('mk-title')).not.toMatch(/dropdown/);
     expect(body('mk-title')).toMatch(/title/);
     expect(body('mk-title')).not.toMatch(/chips/i);
-    expect(body('mk-expand')).toContain('window');
-    expect(body('mk-expand')).toContain('Fix next');
-    expect(body('mk-expand')).not.toContain('Expand');
-    expect(body('mk-next')).toContain('top of the Marketing desk');
+    expect(body('mk-arrives')).toContain('queue');
+    expect(body('mk-feedback')).toContain('how many times it sold');
     for (const step of MARKETING_STEPS) {
       const all = `${step.title} ${captionText(step, R1)}`;
-      for (const old of ['Expand', 'chips', 'All Clear', 'Split the batch', 'Pick the winners —']) expect(all).not.toContain(old);
+      for (const old of ['Expand', 'chips', 'All Clear', 'Split the batch', 'Pick the winners —', 'Pop out', 'next step', 'Fix next']) {
+        expect(all).not.toContain(old);
+      }
       expect(all).not.toMatch(/[—!]/);
     }
-    // Marketing's own note is never quoted: only the note step talks about it.
-    expect(MARKETING_STEPS.filter(s => /note/i.test(captionText(s, R1))).map(s => s.id)).toEqual(['mk-note']);
+    // There is no written note to the Joke Maker any more.
+    expect(MARKETING_STEPS.filter(s => /\bnote\b/i.test(captionText(s, R1)))).toEqual([]);
   });
 
   it('every amount comes from the round: non-default fees show in the captions', () => {
@@ -138,9 +134,9 @@ describe('captions (spec §4, verbatim)', () => {
     };
     const mk = stepsFor('QUALITY_CONTROL', { roundNumber: 1, fees: odd }).map(s => s.body);
     expect(mk[0]).toBe('You decide which jokes go to market. Releasing a joke costs $0.25, and each sale earns $2.');
-    expect(mk[3]).toContain('(discarding costs $0.05)');
+    expect(mk[2]).toContain('(discarding costs $0.05)');
     // A round that still charges shipping and storage names them after the two costs.
-    expect(mk[8]).toBe(
+    expect(mk[6]).toBe(
       'Every joke you release costs $0.25, plus 2.5¢ a minute while it sits unsold. Every batch pays shipping. '
         + 'A batch waiting on your desk pays storage (10¢ a joke each minute). Release jokes that will sell.',
     );
@@ -157,11 +153,11 @@ describe('captions (spec §4, verbatim)', () => {
     const free: TourMoney = { ...DEFAULT_FEES, costOfPublishing: 0, hostingFeePerJokeMinute: 0 };
     const mk = stepsFor('QUALITY_CONTROL', { roundNumber: 1, fees: free }).map(s => s.body as string);
     expect(mk[0]).toBe('You decide which jokes go to market. Each sale earns $1.');
-    expect(mk[8]).toBe('Release jokes that will sell.');
+    expect(mk[6]).toBe('Release jokes that will sell.');
     for (const b of mk) expect(b).not.toMatch(/\$0[^.]|\$0$|0¢|discarding costs/);
-    const listingOnly = stepsFor('QUALITY_CONTROL', { roundNumber: 1, fees: { ...free, costOfPublishing: 0.1 } })[8].body;
+    const listingOnly = stepsFor('QUALITY_CONTROL', { roundNumber: 1, fees: { ...free, costOfPublishing: 0.1 } })[6].body;
     expect(listingOnly).toBe('Every joke you release costs $0.10. Release jokes that will sell.');
-    const hostingOnly = stepsFor('QUALITY_CONTROL', { roundNumber: 1, fees: { ...free, hostingFeePerJokeMinute: 0.05 } })[8].body;
+    const hostingOnly = stepsFor('QUALITY_CONTROL', { roundNumber: 1, fees: { ...free, hostingFeePerJokeMinute: 0.05 } })[6].body;
     expect(hostingOnly).toBe('Every joke you release costs 5¢ a minute while it sits unsold. Release jokes that will sell.');
   });
 
@@ -187,9 +183,8 @@ describe('captions (spec §4, verbatim)', () => {
       for (const old of ['In review', 'On market', 'wasted', 'sold or', 'dots']) expect(text).not.toContain(old);
       expect(text).not.toMatch(/[—!]/);
     }
-    // Marketing's note is only mentioned by its own step: it is meant to be found inside the opened batch.
-    const mentions = JOKE_MAKER_STEPS.filter(s => /note/i.test(captionText(s, R1))).map(s => s.id);
-    expect(mentions).toEqual(['jm-note']);
+    // There is no written note from Marketing any more.
+    expect(JOKE_MAKER_STEPS.filter(s => /\bnote\b/i.test(captionText(s, R1)))).toEqual([]);
   });
 
   it('captionText leaves a plain caption alone', () => {

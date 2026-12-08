@@ -38,7 +38,7 @@ export interface TourStep<S = unknown, C = unknown> {
 }
 
 /** DemoUi text fields a step can type in; 'mkTitle' is the first selected joke's title. */
-export type TypingField = 'jmDraft' | 'mkNote' | 'mkTitle';
+export type TypingField = 'jmDraft' | 'mkTitle';
 
 export type TourEnd = 'finished' | 'skipped';
 

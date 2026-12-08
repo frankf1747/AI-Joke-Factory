@@ -23,7 +23,7 @@ export const DeskClear: React.FC<{ roundOver: boolean; last: LatestRelease | nul
         <span>
           Last release, <span style={{ fontFamily: MONO, fontWeight: 600 }}>{`B-${last.batchId}`}</span>
         </span>
-        <span>{`${last.published} to market, ${last.discarded} discarded${last.noteSent ? ', note sent' : ''}`}</span>
+        <span>{`${last.published} to market, ${last.discarded} discarded`}</span>
       </div>
     )}
   </div>

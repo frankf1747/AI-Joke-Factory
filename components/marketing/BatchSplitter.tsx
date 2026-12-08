@@ -6,7 +6,12 @@ import { splitStatus } from '../../services/desk';
    Marketing reads the raw AI blob and splits it into individual jokes by placing a
    caret between texts. Everything before the caret highlights; Enter or the
    "Cut" button carves it off as the next joke. Never auto-advances. Removing a
-   cut card re-opens everything from that point. */
+   cut card re-opens everything from that point.
+
+   The text always reads from its top: the box grows to fit and never scrolls,
+   and a new batch brings the splitter's top into view (the page may still be
+   scrolled down at the last batch's Release button). Once every piece is cut
+   the box goes away; the cut jokes and the Confirm button remain. */
 
 const MONO = "'IBM Plex Mono', ui-monospace, monospace";
 
@@ -46,7 +51,9 @@ export const BatchSplitter: React.FC<{
   onComplete: (jokes: string[]) => void;
   /** Cut offsets to start from (tests only). */
   initialCuts?: number[];
-}> = ({ rawText, round, batchSize, limit, onComplete, initialCuts }) => {
+  /** Scroll the splitter's top into view when it mounts (a new batch). Off in the guided tour. */
+  revealOnMount?: boolean;
+}> = ({ rawText, round, batchSize, limit, onComplete, initialCuts, revealOnMount = false }) => {
   // Offset model: one immutable `text` + a sorted list of cut offsets. Cards are the
   // segments before the last cut; `working` is the tail. Removing a cut is lossless —
   // it never inserts a separator, so undo restores the original format exactly.
@@ -59,6 +66,21 @@ export const BatchSplitter: React.FC<{
   const taRef = React.useRef<HTMLTextAreaElement>(null);
   const markerRef = React.useRef<HTMLSpanElement>(null);
   const [caretPos, setCaretPos] = useState<{ top: number; left: number } | null>(null);
+  const rootRef = React.useRef<HTMLDivElement>(null);
+
+  // A new batch (the caller keys this component on batch_id) starts at its first word:
+  // if the splitter's top is off screen, scroll it into view below the header.
+  React.useEffect(() => {
+    if (!revealOnMount) return;
+    const el = rootRef.current;
+    if (!el || typeof window === 'undefined') return;
+    const top = el.getBoundingClientRect().top;
+    if (top < 0 || top > window.innerHeight - 120) {
+      window.scrollTo({ top: Math.max(0, window.scrollY + top - 96), behavior: 'smooth' });
+    }
+    // Mount only: a new batch remounts the splitter.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const lastCut = cuts.length ? cuts[cuts.length - 1] : 0;
   const working = text.slice(lastCut);
@@ -69,6 +91,8 @@ export const BatchSplitter: React.FC<{
   const canSplit = highlighted.length > 0;
   // Only cut pieces count as jokes; the uncut remainder is not one yet.
   const status = splitStatus({ cuts: splits.length, remainder: working, round, batchSize, limit });
+  // Every piece is cut: the text box goes away until an undo re-opens some text.
+  const allCut = working.trim() === '' && splits.length > 0;
 
   const suppressSyncRef = React.useRef(false);
   const syncCaret = () => {
@@ -84,7 +108,8 @@ export const BatchSplitter: React.FC<{
     const ro = new ResizeObserver(entries => setBoxWidth(entries[0]?.contentRect.width ?? 0));
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+    // The box unmounts once everything is cut and returns on an undo: observe the new one.
+  }, [allCut]);
 
   // Fit the textarea to its text. The highlight and the Cut button are drawn on an
   // unscrolled mirror, so the textarea must never scroll or show a scrollbar: a
@@ -95,6 +120,7 @@ export const BatchSplitter: React.FC<{
     t.style.height = 'auto';
     const borders = t.offsetHeight - t.clientHeight;
     t.style.height = `${t.scrollHeight + borders}px`;
+    t.scrollTop = 0;
   }, [working, boxWidth]);
 
   // Measure the caret marker (in the mirror layer) and float the cut button next to it.
@@ -144,7 +170,7 @@ export const BatchSplitter: React.FC<{
   };
 
   return (
-    <div className="space-y-3">
+    <div ref={rootRef} className="space-y-3">
       {/* already-cut jokes */}
       {splits.length > 0 && (
         <div className="flex flex-col gap-1.5">
@@ -172,7 +198,7 @@ export const BatchSplitter: React.FC<{
       {/* the text still to split: a read-only textarea over a highlight mirror */}
       <div>
         <div className="mb-1.5 flex items-center justify-between text-[12.5px]" style={{ color: 'var(--ink-3)' }}>
-          <span>Still to split</span>
+          <span>{allCut ? '' : 'Still to split'}</span>
           <span className="inline-flex items-center">
             {round === 1 && <Squares filled={splits.length} total={batchSize} />}
             <span className="tabular-nums" style={{ fontFamily: MONO }}>
@@ -181,7 +207,7 @@ export const BatchSplitter: React.FC<{
           </span>
         </div>
 
-        <div ref={containerRef} className="relative">
+        {!allCut && <div ref={containerRef} className="relative">
           {/* mirror: renders the same text, transparent, only the highlight bg + caret marker show */}
           <div
             aria-hidden
@@ -212,7 +238,6 @@ export const BatchSplitter: React.FC<{
             }}
             spellCheck={false}
             aria-label="Unsplit text. Put the cursor between two jokes and press Enter."
-            placeholder="All text split. Review your jokes above, then confirm."
             className="joke-font relative block w-full resize-none overflow-hidden whitespace-pre-wrap break-words outline-none cursor-text bg-transparent focus:border-[color:var(--navy)]"
             style={{ ...BOX_STYLE, color: 'var(--ink)', caretColor: 'var(--navy)' }}
           />
@@ -229,7 +254,7 @@ export const BatchSplitter: React.FC<{
               Cut <CornerDownLeft size={11} aria-hidden="true" />
             </button>
           )}
-        </div>
+        </div>}
       </div>
 
       <div className="flex items-start justify-between gap-4 pt-1">

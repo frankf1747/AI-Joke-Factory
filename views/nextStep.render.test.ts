@@ -26,51 +26,39 @@ describe('the Next step line on the student screens', () => {
     expect(out).toContain('Get your AI tool ready. The round starts soon.');
   });
 
-  it('renders on both screens before anything has loaded (no summary, no batches, no desk)', () => {
-    const cases = [
-      [JokeMaker, Role.JOKE_MAKER, 'Keep writing. Every batch is another chance to sell.'],
-      [QualityControl, Role.QUALITY_CONTROL, 'Release what&#x27;s good enough, then tell your Joke Maker what to change.'],
-    ] as const;
-    for (const [view, role, sentence] of cases) {
-      const out = renderWithGame(view, { user: testUser(role), teamSummary: null, qcQueue: null, batches: [] });
-      expect(out).toContain('Next step');
-      expect(out).toContain(sentence);
-    }
+  it('renders on the Joke Maker\'s screen before anything has loaded (no summary, no batches)', () => {
+    const out = renderWithGame(JokeMaker, { user: testUser(Role.JOKE_MAKER), teamSummary: null, qcQueue: null, batches: [] });
+    expect(out).toContain('Next step');
+    expect(out).toContain('Keep writing. Every batch is another chance to sell.');
   });
 
-  it('is the first row of Marketing\'s desk card; a waiting batch names the customers it misses, and storage only when the round charges it', () => {
+  it('is gone from Marketing\'s desk, with no waiting timer and no waiting count', () => {
     const sent = new Date(Date.now() - 50_000).toISOString();
-    const out = renderWithGame(QualityControl, {
-      user: testUser(Role.QUALITY_CONTROL),
-      teamSummary: { ...summary, unprocessed_batches: 1 },
-      qcQueue: { batch: { batch_id: 9, round_id: 1, team_id: 1, submitted_at: sent, raw_text: 'one\n\ntwo' }, jokes: [], queue_size: 1 },
-    });
-    const line = out.indexOf('Next step');
-    expect(line).toBeGreaterThan(out.indexOf('Marketing desk'));
-    expect(line).toBeLessThan(out.indexOf('B-9'));
-    expect(line).toBeLessThan(out.indexOf('What customers judge'));
-    expect(out).toMatch(/Batch waiting (5\d) s\. Release what&#x27;s good enough: customers arriving now can&#x27;t buy it\. Storage costs 5¢ a joke each minute\./);
-    const twoCosts = renderWithGame(QualityControl, {
-      user: testUser(Role.QUALITY_CONTROL), config: TWO_COST_CONFIG,
-      teamSummary: { ...summary, unprocessed_batches: 1 },
-      qcQueue: { batch: { batch_id: 9, round_id: 1, team_id: 1, submitted_at: sent, raw_text: 'one\n\ntwo' }, jokes: [], queue_size: 1 },
-    });
-    expect(twoCosts).toMatch(/Batch waiting (5\d) s\. Release what&#x27;s good enough: customers arriving now can&#x27;t buy it\./);
-    expect(twoCosts).not.toContain('Storage costs');
+    for (const config of [TEST_CONFIG, TWO_COST_CONFIG]) {
+      const out = renderWithGame(QualityControl, {
+        user: testUser(Role.QUALITY_CONTROL), config,
+        teamSummary: { ...summary, unprocessed_batches: 3 },
+        qcQueue: { batch: { batch_id: 9, round_id: 1, team_id: 1, submitted_at: sent, raw_text: 'one\n\ntwo' }, jokes: [], queue_size: 3 },
+      });
+      expect(out).toContain('B-9');
+      expect(out).not.toContain('Next step');
+      expect(out).not.toContain('data-tour="mk-next-step"');
+      expect(out).not.toMatch(/waiting \d/);
+      expect(out).not.toContain('more waiting');
+      expect(out).not.toContain('nothing else waiting');
+      expect(out).not.toContain('Nudge your Joke Maker');
+    }
   });
 
-  it('sends both seats to the debrief once Round 2 has ended, but not between rounds', () => {
+  it('sends the Joke Maker to the debrief once Round 2 has ended, but not between rounds', () => {
     const over = { ...TEST_CONFIG, isActive: false, round: 2 };
-    const cases = [
-      [JokeMaker, Role.JOKE_MAKER, 'Get your AI tool ready. The round starts soon.'],
-      [QualityControl, Role.QUALITY_CONTROL, 'Watch the desk. Your Joke Maker&#x27;s first batch is coming.'],
-    ] as const;
-    for (const [view, role, between] of cases) {
-      const ended = renderWithGame(view, { user: testUser(role), config: over, teamSummary: summary, roundStatuses: { 1: 'ENDED', 2: 'ENDED' } });
-      expect(ended).toContain('Round over. Join the debrief.');
-      const gap = renderWithGame(view, { user: testUser(role), config: over, teamSummary: summary, roundStatuses: { 1: 'ENDED', 2: 'CONFIGURED' } });
-      expect(gap).toContain(between);
-      expect(gap).not.toContain('join the debrief');
-    }
+    const ended = renderWithGame(JokeMaker, { user: testUser(Role.JOKE_MAKER), config: over, teamSummary: summary, roundStatuses: { 1: 'ENDED', 2: 'ENDED' } });
+    expect(ended).toContain('Round over. Join the debrief.');
+    const gap = renderWithGame(JokeMaker, { user: testUser(Role.JOKE_MAKER), config: over, teamSummary: summary, roundStatuses: { 1: 'ENDED', 2: 'CONFIGURED' } });
+    expect(gap).toContain('Get your AI tool ready. The round starts soon.');
+    expect(gap).not.toContain('join the debrief');
+    // Marketing's empty desk says the round is over in its own words.
+    const mk = renderWithGame(QualityControl, { user: testUser(Role.QUALITY_CONTROL), config: over, teamSummary: summary, roundStatuses: { 1: 'ENDED', 2: 'ENDED' } });
+    expect(mk).toContain('Round over. Nothing more to release.');
   });
 });

@@ -699,7 +699,8 @@ async function waitForAllClassification(
         };
       }
 
-      const expect = Math.min(o.publishedJokeIds.length, round.feedback_joke_count);
+      // Feedback lists every published joke, so wait for all of them.
+      const expect = o.publishedJokeIds.length;
       let classificationMs = 0;
       let polls = 0;
       let timedOut = false;

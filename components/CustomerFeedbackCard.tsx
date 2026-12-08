@@ -1,144 +1,154 @@
-/* Marketing's "Customer feedback" card, with its Pop out button, and the
-   static "What customers judge" criteria list below it.
+/* Marketing's "Customer feedback" card and the "What customers judge" list
+   below it (views/QualityControl.tsx).
 
-   Pop out floats the live feedback above the game (components/PopOutPanel.tsx):
-   a Document Picture-in-Picture window in Chrome and Edge, a panel pinned to the
-   bottom-right of the page elsewhere (it can be dragged). The floating copy is
-   the criteria × jokes matrix with its joke key (components/FeedbackMatrix.tsx);
-   the batch list supplies each joke's batch, position and text. While it is
-   out, the card stays in place and says "Showing in the floating window", with
-   a single "Bring back" to close it.
+   Every joke the team released, newest first, in a list that scrolls. Each
+   joke shows its title (hover or focus it for the full joke) and, top right,
+   how many times it sold. A joke that sold also shows six boxes, one per
+   criterion, with the joke's own level on it: light green with a thumbs up
+   where it landed, fairly dark red with a thumbs down where it missed. Hover
+   or focus a box for what the criterion means and its levels. A joke that
+   never sold shows no boxes: customers only explain a sale.
 
-   `canPopOut` is false in watch mode: the pop-out is for Marketing's own
-   screen only, so a watch tab gets the plain card. */
-import React, { useState } from 'react';
-import { SquareArrowOutUpRight } from 'lucide-react';
+   "What customers judge" is the six labels; each one's hover holds the same
+   definition and levels.
+
+   Imports nothing from the components barrel: the barrel pulls in context,
+   and context reaches back into components. */
+import React from 'react';
+import { ThumbsDown, ThumbsUp } from 'lucide-react';
 import { Card } from './ui';
-import { DIMENSIONS } from '../config/dimensions';
-import { FeedbackCard } from './FeedbackCard';
-import { PopOutPanel } from './PopOutPanel';
-import { FeedbackMatrixLive } from './FeedbackMatrix';
-import type { Batch } from '../types';
-import type { FeedbackRow } from '../views/feedback';
+import { HoverTip } from './HoverTip';
+import { DIMENSION_GUIDE, guideFor, levelText, levelsText, type DimensionGuide } from '../config/dimensionGuide';
+import { severalJokesNote, type FeedbackLevel, type FeedbackRow } from '../views/feedback';
 
 export const CUSTOMER_FEEDBACK_TITLE = 'Customer feedback';
 
-export const FeedbackList: React.FC<{ rows: FeedbackRow[] }> = ({ rows }) =>
-  rows.length === 0 ? (
-    <p className="py-4 text-center text-sm italic" style={{ color: 'var(--ink-3)' }}>
-      No feedback yet. Release jokes to start uncovering the target.
-    </p>
-  ) : (
-    <div className="[&>*+*]:border-t [&>*+*]:border-[color:var(--rule)]">
-      {rows.map(r => <FeedbackCard key={r.joke_id} row={r} />)}
-    </div>
-  );
-
-const feedbackSubtitle = (n: number) =>
-  `Your latest ${n} released ${n === 1 ? 'joke' : 'jokes'}. Customers say what landed and what missed, never by how much.`;
-
-export interface CustomerFeedbackCardViewProps {
-  rows: FeedbackRow[];
-  /** This team's batches, for the pop-out's joke key. */
-  batches: Batch[];
-  canPopOut: boolean;
-  popped: boolean;
-  onPopOut: () => void;
-  onBringBack: () => void;
+/** The top-right count: "Not sold yet", "Sold once", "Sold 3 times". */
+export function soldText(n: number): string {
+  if (n <= 0) return 'Not sold yet';
+  return n === 1 ? 'Sold once' : `Sold ${n} times`;
 }
 
-/** Stateless, so tests can render both states. */
-export const CustomerFeedbackCardView: React.FC<CustomerFeedbackCardViewProps> = ({
-  rows, batches, canPopOut, popped, onPopOut, onBringBack,
-}) => {
-  const out = canPopOut && popped;
-  return (
+/** The hover text of a criterion: what it means, its levels and, in a box, this joke's level. */
+export const GuideTip: React.FC<{ guide: DimensionGuide; level?: FeedbackLevel }> = ({ guide, level }) => (
+  <>
+    <span className="block font-semibold">{guide.label}</span>
+    <span className="mt-0.5 block">{guide.definition}</span>
+    <span className="mt-1.5 block opacity-80">{`Levels: ${levelsText(guide)}.`}</span>
+    {level && (
+      <span className="mt-1.5 block font-semibold">
+        {`This joke: ${levelText(level.id, level.category)}. ${level.landed ? 'Customers liked it.' : 'Customers did not.'}`}
+      </span>
+    )}
+  </>
+);
+
+/** One criterion of a sold joke: its label and level, the thumb at the right. */
+export const LevelBox: React.FC<{ level: FeedbackLevel }> = ({ level }) => {
+  const guide = guideFor(level.id);
+  const Thumb = level.landed ? ThumbsUp : ThumbsDown;
+  const body = (
     <>
-      <Card
-        tour="mk-feedback"
-        title={CUSTOMER_FEEDBACK_TITLE}
-        subtitle={rows.length === 0 ? undefined : feedbackSubtitle(rows.length)}
-        action={canPopOut && !out ? (
-          <button
-            type="button"
-            data-tour="mk-expand"
-            onClick={onPopOut}
-            aria-label="Pop out: open the feedback in a floating window that stays on top"
-            title="Open the feedback in a floating window that stays on top"
-            className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[13.5px] font-medium underline-offset-[3px] hover:underline"
-            style={{ color: 'var(--navy)' }}
-          >
-            Pop out
-            <SquareArrowOutUpRight size={14} aria-hidden="true" />
-          </button>
-        ) : undefined}
-      >
-        {out ? (
-          <div className="flex flex-col items-center gap-2 py-6 text-center">
-            <p className="text-sm" style={{ color: 'var(--ink-3)' }}>Showing in the floating window</p>
-            <button
-              type="button"
-              onClick={onBringBack}
-              className="text-[13.5px] font-medium underline-offset-[3px] hover:underline"
-              style={{ color: 'var(--navy)' }}
-            >
-              Bring back
-            </button>
-          </div>
-        ) : (
-          <div className="max-h-[460px] overflow-y-auto pr-1">
-            <FeedbackList rows={rows} />
-          </div>
-        )}
-      </Card>
-      {canPopOut && (
-        <PopOutPanel title={CUSTOMER_FEEDBACK_TITLE} open={out} onClose={onBringBack}>
-          <div className="p-1">
-            {rows.length === 0 ? <FeedbackList rows={rows} /> : <FeedbackMatrixLive rows={rows} batches={batches} />}
-          </div>
-        </PopOutPanel>
-      )}
+      <span className="min-w-0">
+        <span className="block text-[11px] leading-tight opacity-80">{level.label}</span>
+        <span className="block break-words text-[12.5px] font-semibold leading-tight">{levelText(level.id, level.category)}</span>
+      </span>
+      <Thumb size={14} strokeWidth={2.25} aria-hidden="true" className="shrink-0" />
+      <span className="sr-only">{level.landed ? 'landed' : 'missed'}</span>
     </>
+  );
+  const className = 'flex cursor-default items-center justify-between gap-1.5 rounded-md px-2 py-1.5 outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--navy)]';
+  const style: React.CSSProperties = level.landed
+    ? { background: 'var(--landed-bg)', color: 'var(--landed)' }
+    : { background: 'var(--missed-bg)', color: 'var(--missed)' };
+  return guide ? (
+    <HoverTip as="li" tip={<GuideTip guide={guide} level={level} />} className={className} style={style}>
+      {body}
+    </HoverTip>
+  ) : (
+    <li className={className} style={style}>{body}</li>
   );
 };
 
-/** The six criteria, static: the five matched ones in three columns, then Title Fit
-    set apart, because the title Marketing writes decides it. No tallies here. */
-export const WhatCustomersJudge: React.FC = () => (
-  <Card
-    title="What customers judge"
-    subtitle="6 criteria. Pop out the feedback to see which ones keep landing or missing."
-  >
-    <ul className="grid grid-cols-3 gap-x-3 gap-y-0.5 text-[13.5px]" style={{ color: 'var(--ink-2)' }}>
-      {DIMENSIONS.filter(d => d.hasIdeal).map(d => <li key={d.id} className="py-[3px]">{d.label}</li>)}
-      {DIMENSIONS.filter(d => !d.hasIdeal).map(d => (
-        <li
-          key={d.id}
-          className="col-span-3 mt-1 border-t border-dashed pt-[7px]"
-          style={{ borderColor: 'var(--rule-2)', color: 'var(--ink)' }}
+/** One released joke: title, sale count, and its six boxes when it sold. */
+export const FeedbackItem: React.FC<{ row: FeedbackRow }> = ({ row }) => {
+  const title = row.joke_title || 'Untitled joke';
+  const sold = row.sold_count > 0;
+  return (
+    <article className="py-3 mk-fade-in" data-feedback-joke={row.joke_id}>
+      <div className="flex items-start justify-between gap-3">
+        {row.joke_text ? (
+          <HoverTip
+            tip={<span className="joke-font block text-[14px] leading-normal">{row.joke_text}</span>}
+            width={340}
+            className="min-w-0 cursor-default break-words text-[14.5px] font-semibold leading-snug underline decoration-dotted decoration-[color:var(--rule-2)] underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--navy)]"
+            style={{ color: 'var(--ink)' }}
+          >
+            {title}
+          </HoverTip>
+        ) : (
+          <span className="min-w-0 break-words text-[14.5px] font-semibold leading-snug" style={{ color: 'var(--ink)' }}>
+            {title}
+          </span>
+        )}
+        <span
+          className="shrink-0 whitespace-nowrap rounded-full px-2 py-px text-xs font-medium tabular-nums"
+          style={sold
+            ? { color: 'var(--selling)', background: 'var(--selling-bg)' }
+            : { color: 'var(--ink-3)', background: 'var(--paper)' }}
         >
-          {d.label}
-          <small className="ml-1.5" style={{ color: 'var(--ink-3)' }}>set by the title you write</small>
-        </li>
+          {soldText(row.sold_count)}
+        </span>
+      </div>
+      {row.joke_count != null && row.joke_count > 1 && (
+        <p className="mt-1.5 text-[13px] font-medium" style={{ color: 'var(--warn)' }}>{severalJokesNote(row.joke_count)}</p>
+      )}
+      {row.levels.length > 0 && (
+        <ul className="mt-2 grid grid-cols-3 gap-1.5" aria-label={`What customers said about ${title}`}>
+          {row.levels.map(l => <LevelBox key={l.id} level={l} />)}
+        </ul>
+      )}
+    </article>
+  );
+};
+
+const subtitle = (n: number) => `${n} released ${n === 1 ? 'joke' : 'jokes'}, newest first. Hover a title to read the joke.`;
+
+export const CustomerFeedbackCard: React.FC<{ rows: FeedbackRow[] }> = ({ rows }) => (
+  <Card
+    tour="mk-feedback"
+    title={CUSTOMER_FEEDBACK_TITLE}
+    subtitle={rows.length === 0 ? undefined : subtitle(rows.length)}
+  >
+    {rows.length === 0 ? (
+      <p className="py-4 text-center text-sm italic" style={{ color: 'var(--ink-3)' }}>
+        No feedback yet. Release jokes to start uncovering the target.
+      </p>
+    ) : (
+      <div className="max-h-[560px] overflow-y-auto pr-1 [&>*+*]:border-t [&>*+*]:border-[color:var(--rule)]">
+        {rows.map(r => <FeedbackItem key={r.joke_id} row={r} />)}
+      </div>
+    )}
+  </Card>
+);
+
+/** The six criteria by label; hover or focus one for its definition and levels. */
+export const WhatCustomersJudge: React.FC = () => (
+  <Card title="What customers judge" tour="mk-criteria">
+    <ul className="flex flex-wrap gap-1.5">
+      {DIMENSION_GUIDE.map(g => (
+        <HoverTip
+          key={g.id}
+          as="li"
+          tip={<GuideTip guide={g} />}
+          className="cursor-help rounded-full px-2.5 py-0.5 text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--navy)]"
+          style={{ background: 'var(--paper)', color: 'var(--ink-2)', border: '1px solid var(--rule)' }}
+        >
+          {g.label}
+        </HoverTip>
       ))}
     </ul>
   </Card>
 );
-
-export const CustomerFeedbackCard: React.FC<{ rows: FeedbackRow[]; batches: Batch[]; canPopOut: boolean }> = ({
-  rows, batches, canPopOut,
-}) => {
-  const [popped, setPopped] = useState(false);
-  return (
-    <CustomerFeedbackCardView
-      rows={rows}
-      batches={batches}
-      canPopOut={canPopOut}
-      popped={popped}
-      onPopOut={() => setPopped(true)}
-      onBringBack={() => setPopped(false)}
-    />
-  );
-};
 
 export default CustomerFeedbackCard;

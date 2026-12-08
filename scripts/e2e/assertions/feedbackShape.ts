@@ -1,7 +1,7 @@
 /**
- * CLAIM 6 — the feedback panel is the right SHAPE: three of the six
- * dimensions per joke, weighted toward failures, over the latest N published
- * jokes.
+ * CLAIM 6 — the feedback panel is the right SHAPE: every published joke of
+ * the team, three curated dimensions per scored joke weighted toward
+ * failures, and for a joke that sold, all six dimensions with their levels.
  *
  * WHY SHAPE IS WORTH ITS OWN CLAIM. This is the only thing a student ever sees
  * of the scoring engine. They do not see true_fit, they do not see the ideal
@@ -11,10 +11,16 @@
  * in both columns, or dimensions for a joke that was never published, the round
  * still "works" end to end and the teaching is wrong.
  *
- * N IS READ FROM THE ROUND, NOT HARDCODED. `feedback_joke_count` is an
- * instructor knob. A check that assumed the default of 3 would be wrong in
- * exactly the configured class it exists to protect, so the expected count
- * comes from evidence.round and the assertion reports which value it used.
+ * EVERY PUBLISHED JOKE, NOT THE LATEST N. Since the December 2026 course
+ * feedback the panel lists all of a team's released jokes (Marketing scrolls
+ * through them); `feedback_joke_count` no longer caps it. A panel missing a
+ * published joke is a failure.
+ *
+ * SOLD JOKES CARRY ALL SIX. `sold_count` counts every sale this round, returns
+ * included, and a joke with sold_count > 0 carries `dimensions`: each of the
+ * six with the joke's level and whether it landed. A joke that never sold
+ * carries none. Both fields are optional on the wire (older backends), so
+ * their absence is reported, not failed.
  *
  * THREE IS NOT A KNOB. The selection size is fixed in FeedbackService, not in
  * ConfigRequest — there is no field for it — so three is asserted literally and
@@ -38,7 +44,6 @@ const DIMENSIONS_PER_JOKE = 3;
 const VALID_DIMENSION_IDS = new Set(DIMENSIONS.map((d) => d.id));
 
 export const feedbackShape: Assertion = (evidence) => {
-  const panelSize = evidence.round.feedback_joke_count;
   const publishedByTeam = new Map(
     evidence.outcomes.filter((o) => o.ok).map((o) => [o.teamNumber, o.publishedJokeIds]),
   );
@@ -49,18 +54,14 @@ export const feedbackShape: Assertion = (evidence) => {
   let allGood = 0;
   let allImprove = 0;
   let mixed = 0;
+  let soldJokes = 0;
+  let soldWithSix = 0;
+  let missingSoldCount = 0;
 
   for (const conv of evidence.convergence) {
     const published = publishedByTeam.get(conv.teamNumber);
     if (!published) continue; // team never published; claim 2/3 owns that failure
-    const expectedIds = [...published].sort((a, b) => b - a).slice(0, panelSize);
-
-    if (conv.jokes.length > panelSize) {
-      problems.push(
-        `team ${conv.teamNumber}: panel carries ${conv.jokes.length} jokes, more than the round's ` +
-          `feedback_joke_count of ${panelSize}`,
-      );
-    }
+    const expectedIds = [...published];
 
     const panelIds = conv.jokes.map((j) => j.joke_id);
     const notPublished = panelIds.filter((id) => !published.includes(id));
@@ -75,12 +76,43 @@ export const feedbackShape: Assertion = (evidence) => {
     const missingLatest = expectedIds.filter((id) => !panelIds.includes(id));
     if (missingLatest.length && !conv.timedOut) {
       problems.push(
-        `team ${conv.teamNumber}: the latest ${expectedIds.length} published joke(s) should be ` +
-          `${expectedIds.join(', ')} but ${missingLatest.join(', ')} are absent from the panel`,
+        `team ${conv.teamNumber}: all ${expectedIds.length} published joke(s) should be on the ` +
+          `panel but ${missingLatest.join(', ')} are absent`,
       );
     }
 
     for (const j of conv.jokes) {
+      if (j.sold_count === undefined) missingSoldCount++;
+      const sold = j.sold_count ?? 0;
+      const dims = j.dimensions ?? [];
+      if (sold > 0) {
+        soldJokes++;
+        const ids = new Set(dims.map((d) => d.dimension));
+        const bad = dims.filter((d) => !VALID_DIMENSION_IDS.has(d.dimension) || !d.category);
+        if (dims.length !== VALID_DIMENSION_IDS.size || ids.size !== dims.length || bad.length) {
+          if (j.dimensions !== undefined) {
+            problems.push(
+              `team ${conv.teamNumber} joke ${j.joke_id}: sold ${sold} time(s) but carries ` +
+                `${dims.length} dimension level(s) (${dims.map((d) => d.dimension).join(', ') || 'none'}); ` +
+                `expected each of the ${VALID_DIMENSION_IDS.size} once, with a level`,
+            );
+          }
+        } else {
+          soldWithSix++;
+        }
+      } else if (dims.length > 0) {
+        problems.push(
+          `team ${conv.teamNumber} joke ${j.joke_id}: never sold but carries ${dims.length} dimension ` +
+            'level(s); the levels are shown for sold jokes only',
+        );
+      }
+      if (j.was_bought && sold === 0 && j.sold_count !== undefined) {
+        problems.push(
+          `team ${conv.teamNumber} joke ${j.joke_id}: was_bought is true but sold_count is 0; ` +
+            'a joke a customer holds has sold at least once',
+        );
+      }
+
       const good = j.good_dimensions;
       const improve = j.improve_dimensions;
       const total = good.length + improve.length;
@@ -122,6 +154,8 @@ export const feedbackShape: Assertion = (evidence) => {
         jokeId: j.joke_id,
         title: j.joke_title,
         wasBought: j.was_bought,
+        soldCount: j.sold_count ?? null,
+        levels: (j.dimensions ?? []).map((d) => `${d.dimension}:${d.category}:${d.landed ? 'landed' : 'missed'}`),
         good: good,
         improve: improve,
       });
@@ -135,30 +169,39 @@ export const feedbackShape: Assertion = (evidence) => {
     jokesInspected >= 4 && mixed === 0 && (allGood === jokesInspected || allImprove === jokesInspected);
 
   const data = {
-    feedbackJokeCount: panelSize,
     dimensionsPerJoke: DIMENSIONS_PER_JOKE,
     jokesInspected,
     split: { allGood, allImprove, mixed },
     collapsed,
+    soldJokes,
+    soldWithSixLevels: soldWithSix,
+    jokesMissingSoldCount: missingSoldCount,
     jokes: rows,
   };
 
   const notes = [
-    `N read from the round's feedback_joke_count = ${panelSize} (not hardcoded)`,
+    `every published joke expected on the panel; ${soldWithSix}/${soldJokes} sold joke(s) carry all ` +
+      `${VALID_DIMENSION_IDS.size} levels`,
     `good/improve split across ${jokesInspected} joke(s): ${mixed} mixed, ${allGood} all-good, ` +
       `${allImprove} all-improve`,
     'the harness cannot see dim_fits, so "failure-weighted" is checked only as far as the split not ' +
       'collapsing — the exact three chosen are unverifiable from outside the backend',
   ];
+  if (missingSoldCount > 0) {
+    notes.push(
+      `${missingSoldCount} joke(s) came back without sold_count — an older backend; the sold-joke ` +
+        'level check was skipped for them',
+    );
+  }
 
   if (problems.length === 0 && !collapsed && jokesInspected > 0) {
     return pass({
       id: 6,
-      name: `feedback shape — ${DIMENSIONS_PER_JOKE} of 6 dims, failure-weighted, latest ${panelSize}`,
+      name: `feedback shape — ${DIMENSIONS_PER_JOKE} of 6 dims, failure-weighted, every published joke`,
       layer: 'async pipeline',
       summary:
         `${jokesInspected} joke(s) each carry exactly ${DIMENSIONS_PER_JOKE} distinct, valid, ` +
-        `non-overlapping dimensions over the latest ${panelSize} published joke(s) per team`,
+        `non-overlapping dimensions, and every published joke is on its team's panel`,
       notes,
       data,
     });
@@ -166,7 +209,7 @@ export const feedbackShape: Assertion = (evidence) => {
 
   return fail({
     id: 6,
-    name: `feedback shape — ${DIMENSIONS_PER_JOKE} of 6 dims, failure-weighted, latest ${panelSize}`,
+    name: `feedback shape — ${DIMENSIONS_PER_JOKE} of 6 dims, failure-weighted, every published joke`,
     layer: 'async pipeline',
     summary:
       jokesInspected === 0

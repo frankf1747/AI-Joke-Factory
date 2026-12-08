@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { dimWithDirection, severalJokesNote, toFeedbackRows } from './feedback';
+import { dimWithDirection, jokeTextsOf, severalJokesNote, toFeedbackRows } from './feedback';
 
 /* Captured live from GET /v1/rounds/{rid}/teams/{tid}/feedback. The backend
    deliberately sends no numbers, no categories and no ideal levels, because
@@ -34,11 +34,9 @@ describe('toFeedbackRows', () => {
     expect(row.good[0].label).toBe('NEW_DIM');
   });
 
-  /* The mapper is now shared by BOTH team seats (views/QualityControl.tsx and
-     views/JokeMaker.tsx render it through components/FeedbackCard). One leak
-     would therefore be two leaks, so this pins the whole result, not one row:
-     no key and no value anywhere may carry a number the team could read as
-     "how far off". */
+  /* This pins the whole result, not one row: no key and no value anywhere may
+     carry a number the team could read as "how far off". The sale count is a
+     number on purpose: it counts sales, not fit. */
   it('carries no numeric score for either seat, across every row', () => {
     const rows = toFeedbackRows({
       jokes: [
@@ -49,12 +47,44 @@ describe('toFeedbackRows', () => {
     expect(rows).toHaveLength(2);
     const values = rows.flatMap(r => [...r.good, ...r.improve]).flatMap(d => Object.values(d));
     expect(values.every(v => typeof v === 'string')).toBe(true);
-    // joke_id is the React key and is allowed; nothing else may be a number.
+    // joke_id is the React key and sold_count counts sales; nothing else may be a number.
     for (const row of rows) {
-      const { joke_id, ...rest } = row;
+      const { joke_id, sold_count, ...rest } = row;
       expect(typeof joke_id).toBe('number');
+      expect(typeof sold_count).toBe('number');
       expect(JSON.stringify(rest)).not.toMatch(/\d/);
     }
+  });
+
+  it('maps a sold joke\'s six levels, its sale count and its text, with no score', () => {
+    const [row] = toFeedbackRows({
+      jokes: [{
+        joke_id: 7, joke_title: 'Dog Standup', was_bought: false, sold_count: 2,
+        good_dimensions: [], improve_dimensions: [],
+        dimensions: [
+          { dimension: 'TOPIC', category: 'Animals|Work', landed: true },
+          { dimension: 'LENGTH', category: 'Long', landed: false },
+        ],
+      }],
+    }, jokeTextsOf([{ jokes: [{ joke_id: 7, joke_text: 'A dog at standup.' }] }]));
+    expect(row.sold_count).toBe(2);
+    expect(row.joke_text).toBe('A dog at standup.');
+    expect(row.levels).toEqual([
+      { id: 'TOPIC', label: 'Topic', category: 'Animals|Work', landed: true },
+      { id: 'LENGTH', label: 'Length', category: 'Long', landed: false },
+    ]);
+    expect(JSON.stringify(row.levels)).not.toMatch(/\d/);
+  });
+
+  it('reads an older backend: no sold_count means 1 if bought, no dimensions means no boxes, no text is blank', () => {
+    const rows = toFeedbackRows({
+      jokes: [
+        { joke_id: 1, joke_title: 'a', was_bought: true, good_dimensions: [], improve_dimensions: [] },
+        { joke_id: 2, joke_title: 'b', was_bought: false, good_dimensions: [], improve_dimensions: [] },
+      ],
+    });
+    expect(rows.map(r => r.sold_count)).toEqual([1, 0]);
+    expect(rows.every(r => r.levels.length === 0 && r.joke_text === '')).toBe(true);
   });
 
   it('handles a joke with no feedback yet', () => {

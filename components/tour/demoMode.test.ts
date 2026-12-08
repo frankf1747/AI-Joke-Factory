@@ -87,7 +87,7 @@ describe('the demo game', () => {
       DEMO_ACTIONS.submitRawBatch('1) a joke that is long enough'),
       DEMO_ACTIONS.splitBatch('7', ['One.', 'Two.']),
       DEMO_ACTIONS.unsplitBatch('7'),
-      DEMO_ACTIONS.publishBatch('7', [71], { '71': 'T' }, 'a note'),
+      DEMO_ACTIONS.publishBatch('7', [71], { '71': 'T' }),
     ]);
     DEMO_ACTIONS.logout();
     DEMO_ACTIONS.setRound(2);
@@ -132,7 +132,7 @@ describe('the student views in demo mode', () => {
 /* ---------- 3. Nothing reachable from the student views calls the network ---------- */
 
 /** The modules that talk to the backend. A view may import a constant from one
- *  (QualityControl reads MARKETING_NOTE_MAX from marketingService), so they are
+ *  (a constant such as a length limit), so they are
  *  leaves of the walk, not failures; what fails is a CALL into them. */
 const NETWORK_MODULES = new Set([
   'services/apiClient.ts', 'services/shared/client.ts', 'services/mockApi.ts',

@@ -1,21 +1,29 @@
 import { describe, expect, it } from 'vitest';
 import type { Batch, Joke } from '../types';
-import { latestRelease, moreWaiting, moreWaitingLabel, queueSizeAfterRelease, splitStatus } from './desk';
+import { latestRelease, queueSizeAfterRelease, splitStatus, waitingBatchIds } from './desk';
 
-describe('moreWaiting', () => {
-  it('does not count the batch on the desk', () => {
-    expect(moreWaiting(2, true)).toBe(1);
-    expect(moreWaiting(1, true)).toBe(0);
+describe('waitingBatchIds', () => {
+  it('lists the SUBMITTED batches behind the desk, next up first', () => {
+    const list = [
+      batch(7, { status: 'SUBMITTED', submittedAt: 300, jokes: [] }),
+      batch(5, { status: 'SUBMITTED', submittedAt: 100, jokes: [] }),
+      batch(6, { status: 'SUBMITTED', submittedAt: 200, jokes: [] }),
+      batch(4, { status: 'PROCESSED', submittedAt: 50, jokes: [] }),
+      batch(8, { status: 'DRAFT', submittedAt: 400, jokes: [] }),
+    ];
+    expect(waitingBatchIds(list, 5)).toEqual([6, 7]);
+    expect(waitingBatchIds(list, null)).toEqual([5, 6, 7]);
   });
-  it('counts everything when no batch is on the desk', () => {
-    expect(moreWaiting(2, false)).toBe(2);
+  it('breaks a tie, or a missing time, by id', () => {
+    const list = [
+      batch(9, { status: 'SUBMITTED', submittedAt: undefined, jokes: [] }),
+      batch(3, { status: 'SUBMITTED', submittedAt: 100, jokes: [] }),
+      batch(2, { status: 'SUBMITTED', submittedAt: 100, jokes: [] }),
+    ];
+    expect(waitingBatchIds(list, null)).toEqual([2, 3, 9]);
   });
-  it('stays unknown while the count is unknown', () => {
-    expect(moreWaiting(null, false)).toBeNull();
-    expect(moreWaiting(null, true)).toBeNull();
-  });
-  it('never goes below zero', () => {
-    expect(moreWaiting(0, true)).toBe(0);
+  it('is empty with nothing waiting', () => {
+    expect(waitingBatchIds([], null)).toEqual([]);
   });
 });
 
@@ -29,19 +37,6 @@ describe('queueSizeAfterRelease', () => {
   });
   it('stays unknown while the count is unknown', () => {
     expect(queueSizeAfterRelease(null)).toBeNull();
-  });
-  it('makes the empty desk header right straight after a release', () => {
-    // Two batches queued, one on the desk, then released: one more waiting, not two.
-    expect(moreWaitingLabel(moreWaiting(queueSizeAfterRelease(2), false))).toBe('1 more waiting');
-  });
-});
-
-describe('moreWaitingLabel', () => {
-  it('reads the count, zero and unknown', () => {
-    expect(moreWaitingLabel(1)).toBe('1 more waiting');
-    expect(moreWaitingLabel(4)).toBe('4 more waiting');
-    expect(moreWaitingLabel(0)).toBe('nothing else waiting');
-    expect(moreWaitingLabel(null)).toBeNull();
   });
 });
 
@@ -112,7 +107,7 @@ describe('latestRelease', () => {
   it('reads a legacy batch without publish_status through is_published', () => {
     const legacy = (id: number, published: boolean) => ({ joke_id: id, joke_text: 't', id: String(id), content: 't', is_published: published }) as unknown as Joke;
     const r = latestRelease([batch(4, { status: 'RATED', ratedAt: 20, jokes: [legacy(1, true), legacy(2, true), legacy(3, false)] })]);
-    expect(r).toEqual({ batchId: 4, published: 2, discarded: 1, noteSent: false });
+    expect(r).toEqual({ batchId: 4, published: 2, discarded: 1 });
   });
   it('skips a batch that is not processed even with a timestamp', () => {
     const r = latestRelease([
@@ -127,12 +122,6 @@ describe('latestRelease', () => {
       ratedAt: 10,
       jokes: [joke(1, 'PUBLISHED'), joke(2, 'PUBLISHED'), joke(3, 'PUBLISHED'), joke(4, 'DISCARDED'), joke(5, 'DISCARDED')],
     })]);
-    expect(r).toEqual({ batchId: 3, published: 3, discarded: 2, noteSent: false });
-  });
-  it('reports a note only when it is not blank', () => {
-    const jokes = [joke(1, 'PUBLISHED')];
-    expect(latestRelease([batch(1, { ratedAt: 1, jokes, marketing_note: 'More puns' })])?.noteSent).toBe(true);
-    expect(latestRelease([batch(1, { ratedAt: 1, jokes, marketing_note: '  ' })])?.noteSent).toBe(false);
-    expect(latestRelease([batch(1, { ratedAt: 1, jokes, marketing_note: null })])?.noteSent).toBe(false);
+    expect(r).toEqual({ batchId: 3, published: 3, discarded: 2 });
   });
 });

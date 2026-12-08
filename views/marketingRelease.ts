@@ -1,15 +1,10 @@
-/* What Marketing's desk does after it presses Release (or Discard batch):
-   which toast to show and whether to clear the "Note to your Joke Maker" box.
-   Pure and JSX-free so the rules are testable without React
-   (views/marketingRelease.test.ts).
+/* What Marketing's desk shows after it presses Release (or Discard batch):
+   the toast and what the publish charged. Pure and JSX-free so the rules are
+   testable without React (views/marketingRelease.test.ts).
 
-   - The publish succeeded: the usual toast, plus " · note sent" when a note
-     went with the batch, and the note box clears.
-   - It failed: no toast (context.publishBatch has already alerted) and the
-     note stays in the box, so nothing the marketer typed is lost. */
+   - The publish succeeded: the toast says what went to market and what it cost.
+   - It failed: no toast (context.publishBatch has already alerted). */
 import { fmt$ } from '../config/brand';
-
-export const NOTE_SENT_SUFFIX = ' · note sent';
 
 export interface ReleaseOutcomeInput {
   /** Whether the backend accepted the publish. */
@@ -20,15 +15,12 @@ export interface ReleaseOutcomeInput {
   batchSize: number;
   costOfPublishing: number;
   costOfDiscard: number;
-  /** The note box's text when Release or Discard was pressed. */
-  note: string;
 }
 
 export interface ReleaseOutcome {
   toast: string | null;
   /** What the publish charged: published × costOfPublishing + discarded × costOfDiscard. */
   cost: number;
-  clearNote: boolean;
 }
 
 /** What a publish charges: the sold jokes at the listing fee, the rest at the discard fee, to the cent. */
@@ -39,7 +31,7 @@ export function releaseCost(sold: number, batchSize: number, costOfPublishing: n
 }
 
 export function releaseOutcome(i: ReleaseOutcomeInput): ReleaseOutcome {
-  if (!i.ok) return { toast: null, cost: 0, clearNote: false };
+  if (!i.ok) return { toast: null, cost: 0 };
   /* The jokes not released are discarded, and both are charged at publish. */
   const discarded = Math.max(0, i.batchSize - i.releasedCount);
   const cost = releaseCost(i.releasedCount, i.batchSize, i.costOfPublishing, i.costOfDiscard);
@@ -48,5 +40,5 @@ export function releaseOutcome(i: ReleaseOutcomeInput): ReleaseOutcome {
   const base = i.releasedCount === 0
     ? `Passed on this batch · ${i.batchSize} joke${i.batchSize > 1 ? 's' : ''} discarded${charge}`
     : `Released ${i.releasedCount} joke${i.releasedCount > 1 ? 's' : ''}${discarded > 0 ? ` · ${discarded} discarded` : ''}${charge}`;
-  return { toast: base + (i.note.trim() !== '' ? NOTE_SENT_SUFFIX : ''), cost, clearNote: true };
+  return { toast: base, cost };
 }

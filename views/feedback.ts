@@ -3,9 +3,8 @@
 
    Only Marketing's screen (views/QualityControl.tsx) renders it; the Joke
    Maker no longer loads it (context.tsx TEAM_FEEDBACK_ROLES). The payload is
-   scoped to the TEAM, not to a batch or a seat — the backend returns the
-   team's latest `feedback_joke_count` published jokes
-   (core/usecase/feedback.go:38-74).
+   scoped to the TEAM, not to a batch or a seat — the backend returns every
+   joke the team released this round, newest first (core/usecase/feedback.go).
 
    Marketing's panel used to invent its own data: it scored each joke against
    config/dimensions' DEFAULT_IDEAL_PROFILE — the frontend's hardcoded default,
@@ -23,6 +22,13 @@
    dimension on an ordered scale the backend may send a direction (LOWER or
    HIGHER), shown as a word such as "shorter". It says which way to move, never
    how far, so teams close in on the ideal over several batches.
+
+   Since the course's December 2026 requests, a joke that SOLD also carries
+   `dimensions`: all six criteria, each with the joke's own level ("Animals",
+   "Short") and whether it landed. That is still no score and no ideal: it says
+   where this joke sits and whether customers liked that, which a sale has
+   earned. An unsold joke shows only its sale count. The payload also lists
+   every released joke, not the latest few, and how many times each sold.
 
    Pure and JSX-free so the mapping is testable without React
    (views/feedback.test.ts). */
@@ -52,10 +58,25 @@ export const DIRECTION_WORDS: Record<string, { LOWER: string; HIGHER: string }> 
 /** "Length: shorter", or just the label when there is no direction. */
 export const dimWithDirection = (d: FeedbackDim): string => (d.direction ? `${d.label}: ${d.direction}` : d.label);
 
+/** One criterion of a sold joke: the joke's level on it and whether it landed. */
+export interface FeedbackLevel {
+  id: string;
+  label: string;
+  /** The raw category, e.g. 'Animals|Work'. */
+  category: string;
+  landed: boolean;
+}
+
 export interface FeedbackRow {
   joke_id: number;
   joke_title: string;
+  /** The joke itself, from the team's batch list; '' when it is not loaded yet. */
+  joke_text: string;
   was_bought: boolean;
+  /** How many times it sold this round, returns included. Older backends: 1 if bought, else 0. */
+  sold_count: number;
+  /** Six boxes for a joke that sold; [] otherwise. Never a score, only landed or not. */
+  levels: FeedbackLevel[];
   good: FeedbackDim[];
   improve: FeedbackDim[];
   /** Set only when the customer counted more than one joke in this release. */
@@ -66,14 +87,34 @@ export interface FeedbackRow {
 export const severalJokesNote = (count: number): string =>
   `This is ${count} jokes released as one, so no customer will buy it. Cut them apart before you release.`;
 
-export function toFeedbackRows(payload: TeamFeedbackResponse | null | undefined): FeedbackRow[] {
+/** Joke text by joke id, from the team's batches: the feedback payload carries titles only. */
+export function jokeTextsOf(batches: ReadonlyArray<{ jokes: ReadonlyArray<{ joke_id: number; joke_text?: string; content?: string }> }>): Map<number, string> {
+  const out = new Map<number, string>();
+  for (const b of batches) {
+    for (const j of b.jokes) {
+      const text = j.joke_text ?? j.content;
+      if (text) out.set(Number(j.joke_id), text);
+    }
+  }
+  return out;
+}
+
+export function toFeedbackRows(
+  payload: TeamFeedbackResponse | null | undefined,
+  texts: ReadonlyMap<number, string> = new Map(),
+): FeedbackRow[] {
   const toDims = (ids: readonly string[] | null | undefined): FeedbackDim[] =>
     (ids ?? []).map(id => ({ id, label: dimById(id)?.label ?? id }));
   return (payload?.jokes ?? []).map(j => ({
     ...((j.joke_count ?? 1) > 1 ? { joke_count: j.joke_count } : {}),
     joke_id: j.joke_id,
     joke_title: j.joke_title,
+    joke_text: texts.get(j.joke_id) ?? '',
     was_bought: j.was_bought,
+    sold_count: j.sold_count ?? (j.was_bought ? 1 : 0),
+    levels: (j.dimensions ?? []).map(d => ({
+      id: d.dimension, label: dimById(d.dimension)?.label ?? d.dimension, category: d.category, landed: d.landed,
+    })),
     good: toDims(j.good_dimensions),
     improve: toDims(j.improve_dimensions).map(d => {
       const hint = (j.improve_hints as Record<string, string> | undefined)?.[d.id];

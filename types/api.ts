@@ -629,6 +629,20 @@ export interface FeedbackJoke {
    *  Marketing released several jokes as one: its fit is 0 and no customer
    *  buys it. Absent on older backends (read as 1). */
   joke_count?: number;
+  /** How many times the joke sold this round, returns included (the
+   *  purchase_events log). Absent on older backends. */
+  sold_count?: number;
+  /** For a joke that sold: all six criteria in rubric order, each with the
+   *  joke's level and whether it landed. [] for a joke that never sold.
+   *  Absent on older backends. */
+  dimensions?: FeedbackDimension[];
+}
+
+/** One criterion of a sold joke: its level (Topic may be "Animals|Work") and whether it landed. */
+export interface FeedbackDimension {
+  dimension: Dimension;
+  category: string;
+  landed: boolean;
 }
 
 /**
