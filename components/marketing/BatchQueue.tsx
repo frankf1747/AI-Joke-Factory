@@ -32,19 +32,20 @@ export const BatchQueue: React.FC<{ batchIds: readonly number[] }> = ({ batchIds
         {shown.length === 0 ? (
           <li
             aria-hidden="true"
-            className="h-[28px] w-[62px]"
-            style={{ border: '1px dashed var(--light-blue)', borderRadius: 'var(--r-sm)' }}
+            className="h-[30px] w-[62px]"
+            style={{ border: '1.5px dashed var(--light-blue)', borderRadius: 'var(--r-sm)' }}
           />
         ) : shown.map(id => (
           <li
             key={id}
             aria-hidden="true"
-            className="grid h-[28px] w-[62px] select-none place-items-center text-[12px] font-semibold"
+            className="grid h-[30px] w-[62px] select-none place-items-center text-[12.5px] font-bold"
             style={{
               fontFamily: MONO,
               color: 'var(--bruin-blue)',
-              background: 'var(--sheet)',
-              border: '1px solid var(--light-blue)',
+              // A light blue fill and a Bruin blue border, so each waiting batch stands out.
+              background: 'color-mix(in srgb, var(--light-blue) 35%, var(--sheet))',
+              border: '1.5px solid var(--bruin-blue)',
               borderRadius: 'var(--r-sm)',
             }}
           >
