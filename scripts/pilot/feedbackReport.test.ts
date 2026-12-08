@@ -229,7 +229,7 @@ describe('the sweep', () => {
     expect(md).toContain('**Chosen defaults:** listing $0.10 per joke, hosting $0.05 per joke-minute');
     expect(md).toContain('| $0.25 | $0.05 | PASS | PASS | PASS | PASS | PASS |');
     expect(md).toContain('### Round 2');
-    expect(md).toContain('feedback_joke_count');
+    expect(md).toContain('The feedback has no size knob');
   });
 
   it('says so when no setting passes', () => {

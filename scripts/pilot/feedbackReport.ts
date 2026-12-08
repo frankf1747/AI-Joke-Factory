@@ -548,8 +548,9 @@ export function sweepMarkdown(side: SweepSidecar): string {
         + `${s.ran}/${s.expected} | ${all2.length ? pct(all2.filter(x => x.profit > 0).length / all2.length) : '—'} | ${rev > 0 ? pct(fees / rev) : '—'} |`;
     }),
     '',
-    'If check 4 fails (feedback solves the puzzle too fast), the knobs are the jokes per feedback (`feedback_joke_count`, default 3) '
-      + 'and the criteria shown per joke (5), not the costs.',
+    'If check 4 fails (feedback solves the puzzle too fast), the knobs are the buy threshold and the arrival rate '
+      + '(fewer sales explain fewer jokes), not the costs. The feedback has no size knob: it lists every released joke, '
+      + 'and each sold joke shows all six criteria.',
     '',
     ...detailOf(side.runs, chosen),
   ].join('\n');

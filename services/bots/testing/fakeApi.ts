@@ -274,9 +274,9 @@ class FakeApi implements BotApi {
     this.requireUser('teamFeedback');
     // real: usecase/feedback.go:38-76 — nothing before the round has started.
     if (this.w.round.status === 'CONFIGURED') throw new FakeApiError(409, 'ROUND_NOT_ACTIVE');
-    // real: repo/stats_repo.go:134-157 — only the latest feedback_joke_count
-    // published jokes of the team in this round (WHERE b.round_id = $1), newest
-    // first; dimensions land once classified.
+    // real: repo/stats_repo.go ListTeamFeedbackJokes — every published joke of
+    // the team in this round (WHERE b.round_id = $1), newest first;
+    // feedback_joke_count no longer caps it. Dimensions land once classified.
     const mine = new Set(
       this.w.batches
         .filter(b => b.roundId === roundId && b.teamId === teamId && b.state === 'DONE')
@@ -285,7 +285,6 @@ class FakeApi implements BotApi {
     const jokes: FeedbackJoke[] = [...this.w.publishOrder]
       .reverse()
       .filter(id => mine.has(id))
-      .slice(0, this.w.round.feedback_joke_count)
       .map(id => {
         const done = this.w.classified.has(id);
         const joke = this.w.jokeById(id);
