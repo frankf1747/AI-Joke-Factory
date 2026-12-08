@@ -76,11 +76,13 @@ describe('CustomerFeedbackCard', () => {
     expect(sold.match(/lucide-thumbs-down/g)).toHaveLength(2);
     expect(sold.match(/lucide-thumbs-up/g)).toHaveLength(4);
     // Missed boxes show the joke's own level.
-    expect(sold).toContain('>Simple<');
-    expect(sold).toContain('>Heavy<');
+    // (`leading-tight">X<` is a box's level line; the hover tips list every level by name.)
+    expect(sold).toContain('leading-tight">Simple<');
+    expect(sold).toContain('leading-tight">Heavy<');
     // Landed boxes show the criterion's name, never the level.
     expect(sold).toContain('>Humor Style<');
-    for (const level of ['>Short<', '>Self-deprecating<', '>Strong<', '>Animals|Work<', '>Animals, Work<']) expect(sold).not.toContain(level);
+    for (const level of ['Short', 'Self-deprecating', 'Strong', 'Animals|Work', 'Animals, Work', 'Animals and Work']) expect(sold).not.toContain(`leading-tight">${level}<`);
+    expect(sold).not.toMatch(/This joke: (Short|Self-deprecating|Strong|Animals)/);
     expect(sold).toContain('Customers liked this joke on it.');
   });
 
@@ -109,7 +111,12 @@ describe('CustomerFeedbackCard', () => {
   it('puts each box\'s definition, levels and this joke\'s level in its hover text', () => {
     const out = render();
     expect(out).toContain('How long the joke is, counted in words.');
-    expect(out).toContain('Levels: Short (up to 15 words), Medium (16 to 40 words), Long (over 40 words).');
+    // Glossed levels are a bullet list, one level per line.
+    expect(out).toMatch(/<ul[^>]*list-disc[^>]*>\s*<li><span class="font-semibold">Short<\/span><span class="opacity-80">: up to 15 words<\/span><\/li>/);
+    expect(out).toContain('<span class="font-semibold">Long</span><span class="opacity-80">: over 40 words</span>');
+    expect(out).not.toContain('Short (up to 15 words), Medium');
+    // Bare topic names stay on one line.
+    expect(out).toContain('Levels: Work, Relationships, Family');
     expect(out).toContain('This joke: Long. Customers did not like it.');
     expect(out).toContain('This joke: Heavy. Customers did not like it.');
     expect(out).toMatch(/aria-describedby="[^"]+"/);

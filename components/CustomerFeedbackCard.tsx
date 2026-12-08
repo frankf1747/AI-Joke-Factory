@@ -31,12 +31,32 @@ export function soldText(n: number): string {
   return n === 1 ? 'Sold once' : `Sold ${n} times`;
 }
 
+/** A criterion's levels in its hover text. Levels with a gloss are a bullet list, one
+    level per line ("Pun: a word with two meanings or sounds"); levels that are bare
+    names (the fifteen topics) stay on one line, where a list would only add height. */
+export const GuideLevels: React.FC<{ guide: DimensionGuide }> = ({ guide }) =>
+  guide.levels.some(l => l.gloss) ? (
+    <>
+      <span className="mt-1.5 block opacity-80">Levels:</span>
+      <ul className="m-0 mt-0.5 list-disc space-y-0.5 pl-4">
+        {guide.levels.map(l => (
+          <li key={l.name}>
+            <span className="font-semibold">{l.name}</span>
+            {l.gloss && <span className="opacity-80">{`: ${l.gloss}`}</span>}
+          </li>
+        ))}
+      </ul>
+    </>
+  ) : (
+    <span className="mt-1.5 block opacity-80">{`Levels: ${levelsText(guide)}.`}</span>
+  );
+
 /** The hover text of a criterion: what it means, its levels and, in a box, this joke's level. */
 export const GuideTip: React.FC<{ guide: DimensionGuide; level?: FeedbackLevel }> = ({ guide, level }) => (
   <>
     <span className="block font-semibold">{guide.label}</span>
     <span className="mt-0.5 block">{guide.definition}</span>
-    <span className="mt-1.5 block opacity-80">{`Levels: ${levelsText(guide)}.`}</span>
+    <GuideLevels guide={guide} />
     {level && (
       <span className="mt-1.5 block font-semibold">
         {level.landed ? 'Customers liked this joke on it.' : `This joke: ${levelText(level.id, level.category)}. Customers did not like it.`}
