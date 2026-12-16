@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_IDEAL_PROFILE } from '../../config/dimensions';
+import { PILOT_IDEAL } from '../../config/dimensions';
 import { seededRng } from '../shared/jokes';
 import { traitClassification, traitFit, type TraitJoke, type Traits } from '../shared/traitCorpus';
 import { loadTraitCorpus } from '../../scripts/traits/loadTraitCorpus';
@@ -10,7 +10,7 @@ import {
 import { simulateFeedback } from './testing/feedbackSim';
 
 const corpus = loadTraitCorpus();
-const IDEAL = { ...DEFAULT_IDEAL_PROFILE } as Traits;
+const IDEAL = { ...PILOT_IDEAL } as Traits;
 
 const fb = (id: number, title: string, good: string[], improve: string[], hints: Record<string, string> = {}): FeedbackJoke => ({
   joke_id: id, joke_title: title, was_bought: false,
@@ -151,10 +151,10 @@ function learningCurve(seed: string, useFeedback: boolean): number[] {
     if (useFeedback) for (const e of parseNote(note)) belief = applyFeedback(belief, (byTitle.get(e.title) as TraitJoke).traits, e);
     const batch = pickBatch(corpus.jokes, order, belief, used, 3);
     for (const j of batch) used.add(j.id);
-    curve.push(batch.reduce((s, j) => s + traitFit(j, DEFAULT_IDEAL_PROFILE), 0) / batch.length);
+    curve.push(batch.reduce((s, j) => s + traitFit(j, PILOT_IDEAL), 0) / batch.length);
     const said = [...released].reverse().slice(0, 3).map(r => ({
       joke_id: r.id, joke_title: r.joke.title, was_bought: false,
-      ...simulateFeedback(r.id, traitClassification(r.joke), DEFAULT_IDEAL_PROFILE),
+      ...simulateFeedback(r.id, traitClassification(r.joke), PILOT_IDEAL),
     }));
     const composed = composeNote(said, reported);
     for (const id of composed.reported) reported.add(id);

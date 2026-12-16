@@ -1,6 +1,6 @@
 // services/bots/engine.feedback.test.ts — bots that use feedback (spec 2026-11-10 §4), against the in-memory backend.
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_IDEAL_PROFILE } from '../../config/dimensions';
+import { PILOT_IDEAL } from '../../config/dimensions';
 import { loadTraitCorpus } from '../../scripts/traits/loadTraitCorpus';
 import { indexTraitCorpus, normalizeJokeText, traitClassification, traitFit } from '../shared/traitCorpus';
 import { BotEngine, splitBlob } from './engine';
@@ -19,7 +19,7 @@ function setup(withCorpus = true) {
   world.feedbackFor = joke => {
     const traits = index.byText.get(normalizeJokeText(joke.joke_text));
     return traits
-      ? simulateFeedback(joke.joke_id, traitClassification(traits), DEFAULT_IDEAL_PROFILE)
+      ? simulateFeedback(joke.joke_id, traitClassification(traits), PILOT_IDEAL)
       : { good_dimensions: [], improve_dimensions: [] };
   };
   const instructorId = world.addUser('Instructor', 'INSTRUCTOR');
@@ -46,7 +46,7 @@ async function until(condition: () => boolean, what: string): Promise<void> {
 }
 
 const twins = (over: Partial<StartOptions['teams'][number]> = {}): StartOptions => ({
-  roundId: 1, speed: 10, startRound: true, idealProfile: { ...DEFAULT_IDEAL_PROFILE },
+  roundId: 1, speed: 10, startRound: true, idealProfile: { ...PILOT_IDEAL },
   teams: [
     { index: 1, persona: 'BALANCED', useFeedback: true, releaseAll: true, ...over },
     { index: 2, persona: 'BALANCED', useFeedback: false, releaseAll: true, deckIndex: 1, ...over },
@@ -113,7 +113,7 @@ describe('bots that use feedback', () => {
     await until(() => teamBatches(world, on).length >= 8 && teamBatches(world, off).length >= 8, 'eight batches each');
     engine.stop();
     const fitOf = (b: FakeBatch) => {
-      const fits = textsOf(b).map(t => traitFit(index.byText.get(normalizeJokeText(t))!, DEFAULT_IDEAL_PROFILE));
+      const fits = textsOf(b).map(t => traitFit(index.byText.get(normalizeJokeText(t))!, PILOT_IDEAL));
       return fits.reduce((a, x) => a + x, 0) / fits.length;
     };
     const late = (team: number | null) => teamBatches(world, team).slice(4, 8).map(fitOf).reduce((a, x) => a + x, 0) / 4;
@@ -139,7 +139,7 @@ describe('how the Joke Maker reads notes', () => {
     return ctx;
   }
   const one = (over: Partial<StartOptions['teams'][number]> = {}): StartOptions => ({
-    roundId: 1, speed: 10, startRound: true, idealProfile: { ...DEFAULT_IDEAL_PROFILE },
+    roundId: 1, speed: 10, startRound: true, idealProfile: { ...PILOT_IDEAL },
     teams: [{ index: 1, persona: 'BALANCED', useFeedback: true, releaseAll: true, ...over }],
   });
   const titleOf = (text: string) => index.byText.get(normalizeJokeText(text))!.title;

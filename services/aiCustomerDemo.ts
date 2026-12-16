@@ -27,7 +27,7 @@
 import {
   MAX_FIT,
   dimRows,
-  DEFAULT_IDEAL_PROFILE,
+  PILOT_IDEAL,
   type Classification,
   type IdealProfile,
 } from '../config/dimensions';
@@ -294,7 +294,7 @@ export const DEMO_CONFIG: EngineConfig = {
   marketPrice: 1,
   // Copied, not aliased: an ideal picker mutating DEMO_CONFIG.ideal must not
   // corrupt the shared default that config/dimensions hands to everyone else.
-  ideal: { ...DEFAULT_IDEAL_PROFILE },
+  ideal: { ...PILOT_IDEAL },
 };
 
 /* The batch is tuned to show the whole range under the 3-tier rule:
@@ -310,7 +310,7 @@ export const DEMO_JOKES: DemoJoke[] = [
     id: 'j1',
     title: 'The Self-Starter',
     text: 'I told my boss I needed a raise because three companies were after me. He asked which ones. I said the electric company, the gas company, and the water company.',
-    dims: { ...DEFAULT_IDEAL_PROFILE, TITLE_FIT: 'Perfect' },
+    dims: { ...PILOT_IDEAL, TITLE_FIT: 'Perfect' },
   },
   {
     id: 'j2',
@@ -331,7 +331,7 @@ export const DEMO_JOKES: DemoJoke[] = [
     // 6 − 0.5 (Complexity) − 0.5 (Title Fit) = 5
     title: 'Scarecrow of the Year',
     text: 'My colleague won an award for being outstanding in his field. He is a scarecrow, and frankly the competition was thin.',
-    dims: { ...DEFAULT_IDEAL_PROFILE, COMPLEXITY: 'Thoughtful', TITLE_FIT: 'Moderate' },
+    dims: { ...PILOT_IDEAL, COMPLEXITY: 'Thoughtful', TITLE_FIT: 'Moderate' },
   },
   {
     id: 'j4',
@@ -353,7 +353,7 @@ export const DEMO_JOKES: DemoJoke[] = [
     title: 'Math Book Blues',
     text: 'The new hire asked why the math book looked so sad. I said it had too many problems, and then I gave it a project plan.',
     dims: {
-      ...DEFAULT_IDEAL_PROFILE,
+      ...PILOT_IDEAL,
       TITLE_FIT: 'Strong',
     },
   },

@@ -72,7 +72,8 @@ export const DIMENSIONS: DimensionSpec[] = [
       'Animals', 'School', 'Money', 'Travel', 'Health',
       'Sports', 'Politics', 'Everyday', 'Language', 'Other',
     ],
-    hasIdeal: true, defaultIdeal: 'Work',
+    // Three topics, most wanted first: see TOPIC_SHARES.
+    hasIdeal: true, defaultIdeal: 'Work|Animals|Food',
   },
   {
     id: 'HUMOR_STYLE', label: 'Humor Style', scoring: 'categorical', classifiedBy: 'llm',
@@ -136,6 +137,13 @@ export const DEFAULT_IDEAL_PROFILE = Object.fromEntries(
   IDEAL_DIMENSIONS.map(d => [d.id, d.defaultIdeal ?? d.categories[0]]),
 ) as Record<IdealDimension, string>;
 
+/**
+ * The bots' and pilots' ideal: the default with one topic, which every customer then wants.
+ * The local hash and trait graders are aligned to it (backend llm.PilotIdeal), so a pilot
+ * started with it still measures what the earlier ones did.
+ */
+export const PILOT_IDEAL: Record<IdealDimension, string> = { ...DEFAULT_IDEAL_PROFILE, TOPIC: 'Work' };
+
 /** Title Fit's intrinsic grade → score map (backend: titleFitGrades). */
 export const TITLE_FIT_GRADES: Record<string, number> = {
   Perfect: 1,
@@ -150,8 +158,9 @@ export const TITLE_FIT_GRADES: Record<string, number> = {
  *
  *   ordinal     → 1 exact, 0.5 one step away, 0 beyond. A cliff, not a ramp:
  *                 two steps off is worth exactly as much as being wrong.
- *   categorical → 1 when the ideal is one of the joke's categories (a Topic
- *                 may hold two, joined by TOPIC_SEPARATOR), else 0.
+ *   categorical → 1 when the joke's category is the ideal's, else 0. For Topic,
+ *                 any of the joke's two may match any of the ideal's three:
+ *                 some customers want it.
  *   graded      → Title Fit's own scale; the ideal is ignored.
  *
  * Unknown dimensions, unknown categories and empty strings score 0 rather than
@@ -180,7 +189,8 @@ function gradedFit(joke: string): number {
 
 function categoricalFit(ideal: string, joke: string): number {
   if (!joke || !ideal) return 0;
-  return splitTopics(joke).includes(ideal) ? 1 : 0;
+  const wanted = splitTopics(ideal);
+  return splitTopics(joke).some(t => wanted.includes(t)) ? 1 : 0;
 }
 
 /** How many topics the classifier may give one joke (scoring.MaxTopics). */
@@ -191,6 +201,34 @@ export const TOPIC_SEPARATOR = '|';
 /** The topics in a joke's Topic category, most fitting first (scoring.SplitTopics). */
 export function splitTopics(category: string): string[] {
   return category ? category.split(TOPIC_SEPARATOR) : [];
+}
+
+/* ---- Customers want different topics ---------------------------------------
+   Mirrors scoring/customer_topic.go. An ideal Topic holds three topics, most
+   wanted first, joined like a joke's own two: "Work|Animals|Food". Each customer
+   wants one of them; every other criterion is the same for all customers. */
+
+/** The percent of customers who want each of the ideal's topics, in order (scoring.TopicShares). */
+export const TOPIC_SHARES: readonly number[] = [50, 30, 20];
+
+/** The topics of an ideal Topic, most wanted first. */
+export const idealTopics = (ideal: string | undefined): string[] => splitTopics(ideal ?? '');
+
+/** Whether `value` may be the ideal on a dimension (scoring.IsValidIdeal). One topic alone is
+    accepted: a round stored before customers differed, where every customer wants it. */
+export function isValidIdeal(dimId: string, value: string | undefined): boolean {
+  const categories = byId.get(dimId)?.categories ?? [];
+  if (dimId !== 'TOPIC') return value !== undefined && categories.includes(value);
+  const topics = idealTopics(value);
+  return (topics.length === 1 || topics.length === TOPIC_SHARES.length)
+    && topics.every((t, i) => categories.includes(t) && topics.indexOf(t) === i);
+}
+
+/** An ideal as the instructor reads it: "Work 50%, Animals 30%, Food 20%", or the level itself. */
+export function idealText(dimId: string, value: string): string {
+  const topics = idealTopics(value);
+  if (dimId !== 'TOPIC' || topics.length !== TOPIC_SHARES.length) return value;
+  return topics.map((t, i) => `${t} ${TOPIC_SHARES[i]}%`).join(', ');
 }
 
 function ordinalFit(spec: DimensionSpec, ideal: string, joke: string): number {

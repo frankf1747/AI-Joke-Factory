@@ -51,7 +51,7 @@ import { BotEngine, CAP_REACHED, realDelay } from '../../services/bots/engine';
 import { BALANCED_HOLDS, personaSequence, type PersonaId } from '../../services/bots/personas';
 import type { BotTeamSpec } from '../../services/bots/protocol';
 import type { EngineStatus } from '../../services/bots/protocol';
-import { DEFAULT_IDEAL_PROFILE } from '../../config/dimensions';
+import { PILOT_IDEAL } from '../../config/dimensions';
 import type { ConfigRequest } from '../../types/api';
 import {
   HOLDS, ROUND_SLACK_S, classMinuteLimit, classMinutesOf, isLocalUrl, isOver, markdown, parseTuning, pilotConfig, settingsLines, teamRowFrom,
@@ -95,7 +95,7 @@ const SETTLE_MS = 4_000;
 /** The longest a round should run in class minutes; longer is flagged. */
 const MAX_CLASS_MINUTES = classMinuteLimit(TUNING.window, SETTLE_MS / 1000, SPEED);
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
-const ideal = { ...DEFAULT_IDEAL_PROFILE } as ConfigRequest['ideal_profile'];
+const ideal = { ...PILOT_IDEAL } as ConfigRequest['ideal_profile'];
 
 const SETTINGS: string[] = [
   `Backend ${BE}.`,
@@ -145,7 +145,7 @@ async function runClass(results: RunResult[]): Promise<void> {
   const labelOf = new Map(teams.map(t => [t.index, t.marketingHoldMs ? HOLDS : t.persona]));
   try {
     await engine.start({
-      roundId: ids[1], teams, speed: SPEED, startRound: true, idealProfile: { ...DEFAULT_IDEAL_PROFILE }, maxTeams: teams.length,
+      roundId: ids[1], teams, speed: SPEED, startRound: true, idealProfile: { ...PILOT_IDEAL }, maxTeams: teams.length,
     });
     console.log(`${teams.length} teams, round 1 started`);
     results.push(await playRound(1, ids[1], engine, instructor, labelOf));

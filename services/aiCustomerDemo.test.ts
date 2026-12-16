@@ -11,7 +11,7 @@ import {
   type DemoJoke,
   type EngineConfig,
 } from './aiCustomerDemo';
-import { DEFAULT_IDEAL_PROFILE, DIMENSIONS, trueFit } from '../config/dimensions';
+import { PILOT_IDEAL, DIMENSIONS, trueFit } from '../config/dimensions';
 
 const CFG: EngineConfig = { ...DEMO_CONFIG };
 
@@ -20,7 +20,7 @@ const mk = (id: string, overrides: Record<string, string> = {}): DemoJoke => ({
   id,
   title: `Joke ${id}`,
   text: '…',
-  dims: { ...DEFAULT_IDEAL_PROFILE, TITLE_FIT: 'Perfect', ...overrides },
+  dims: { ...PILOT_IDEAL, TITLE_FIT: 'Perfect', ...overrides },
 });
 
 /** A joke that misses on nearly everything. */

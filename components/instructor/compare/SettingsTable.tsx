@@ -2,6 +2,7 @@
    the rest folded behind "Same in every run (n)". */
 import React from 'react';
 import { formatSetting, settingRows, type SettingRow } from '../../../services/runRecord/compare';
+import { dimById, idealText } from '../../../config/dimensions';
 import type { RunRecord } from '../../../services/runRecord/types';
 import { DASH, ROW_BORDER, RunColumns, TABLE } from './layout';
 
@@ -10,7 +11,7 @@ const IdealCell: React.FC<{ value: string; profile?: Record<string, string> }> =
   <details>
     <summary className="cursor-pointer select-none">{value}</summary>
     <ul className="mt-1 text-[12px]" style={{ color: 'var(--ink-2)' }}>
-      {Object.entries(profile ?? {}).map(([k, v]) => <li key={k}>{k.toLowerCase()}: {v}</li>)}
+      {Object.entries<string>(profile ?? {}).map(([k, v]) => <li key={k}>{dimById(k)?.label ?? k}: {idealText(k, v)}</li>)}
     </ul>
   </details>
 );

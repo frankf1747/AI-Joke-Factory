@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_IDEAL_PROFILE } from '../../config/dimensions';
+import { PILOT_IDEAL } from '../../config/dimensions';
 import { indexTraitCorpus, traitFit } from '../../services/shared/traitCorpus';
 import { loadTraitCorpus } from '../traits/loadTraitCorpus';
 import {
@@ -46,17 +46,17 @@ describe('pilotConfig', () => {
 });
 
 describe('batchFits', () => {
-  const good = corpus.jokes.find(j => traitFit(j, DEFAULT_IDEAL_PROFILE) >= CUSTOMERS_BAR)!;
-  const bad = corpus.jokes.find(j => traitFit(j, DEFAULT_IDEAL_PROFILE) < 3)!;
+  const good = corpus.jokes.find(j => traitFit(j, PILOT_IDEAL) >= CUSTOMERS_BAR)!;
+  const bad = corpus.jokes.find(j => traitFit(j, PILOT_IDEAL) < 3)!;
   it('scores each batch\'s released corpus jokes in send order, and marks the batches that clear the bar', () => {
     const fits = batchFits([
       { batch_id: 9, submitted_at: '2026-11-10T10:02:00Z', jokes: [{ joke_text: good.text, publish_status: 'PUBLISHED' }, { joke_text: bad.text, publish_status: 'PUBLISHED' }] },
       { batch_id: 4, submitted_at: '2026-11-10T10:01:00Z', jokes: [{ joke_text: bad.text, publish_status: 'PUBLISHED' }, { joke_text: good.text, publish_status: 'DISCARDED' }] },
       { batch_id: 11, submitted_at: '2026-11-10T10:03:00Z', jokes: null },
       { batch_id: 12, submitted_at: '2026-11-10T10:04:00Z', jokes: [{ joke_text: 'not a corpus joke', publish_status: 'PUBLISHED' }] },
-    ], index, DEFAULT_IDEAL_PROFILE);
-    const fb = traitFit(bad, DEFAULT_IDEAL_PROFILE);
-    const fg = traitFit(good, DEFAULT_IDEAL_PROFILE);
+    ], index, PILOT_IDEAL);
+    const fb = traitFit(bad, PILOT_IDEAL);
+    const fg = traitFit(good, PILOT_IDEAL);
     expect(fits).toEqual([
       { seq: 1, released: 1, meanFit: fb, aboveBar: 0, cleared: false },
       { seq: 2, released: 2, meanFit: (fb + fg) / 2, aboveBar: 1, cleared: true },
@@ -396,8 +396,8 @@ describe('teamProblems', () => {
 });
 
 describe('the trait-classifier sanity check', () => {
-  const good = corpus.jokes.find(j => traitFit(j, DEFAULT_IDEAL_PROFILE) >= CUSTOMERS_BAR)!;
-  const bad = corpus.jokes.find(j => traitFit(j, DEFAULT_IDEAL_PROFILE) < 3)!;
+  const good = corpus.jokes.find(j => traitFit(j, PILOT_IDEAL) >= CUSTOMERS_BAR)!;
+  const bad = corpus.jokes.find(j => traitFit(j, PILOT_IDEAL) < 3)!;
   const batchOf = (id: number, jokes: Array<{ text: string; sold: boolean; status?: string }>) => ({
     batch_id: id, submitted_at: '2026-11-10T10:00:00Z',
     jokes: jokes.map(j => ({ joke_text: j.text, publish_status: j.status ?? 'PUBLISHED', first_sold_at: j.sold ? '2026-11-10T10:00:30Z' : null })),
@@ -407,7 +407,7 @@ describe('the trait-classifier sanity check', () => {
     const e = traitEvidence([
       batchOf(1, [{ text: good.text, sold: true }, { text: good.text, sold: false }, { text: bad.text, sold: true }]),
       batchOf(2, [{ text: good.text, sold: true, status: 'DISCARDED' }, { text: 'not a corpus joke', sold: true }]),
-    ], index, DEFAULT_IDEAL_PROFILE);
+    ], index, PILOT_IDEAL);
     expect(e).toEqual({ aboveBar: 2, sold: 1 });
   });
 

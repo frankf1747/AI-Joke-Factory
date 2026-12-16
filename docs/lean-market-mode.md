@@ -168,11 +168,11 @@ started: they are greyed out, and the server refuses a change ("Costs and market
 change once a round has started.").
 
 **Hidden ideal joke.** The right side of the Setup tab sets "What the AI customers want. Students
-never see this.": one choice each for Length, Topic, Humor Style, Complexity and Wordplay (Title Fit
+never see this.": three topics, and one choice each for Length, Humor Style, Complexity and Wordplay (Title Fit
 has no ideal; it grades the title against its own joke). **Pick random customer** fills every
-choice and never picks the topic Other or the humor style None of the above; **Use defaults** sets Medium, Work, Observational, Moderate, Medium. Round 2 needs no
-choice: pressing Start for Round 2 always draws a new random customer that never shares Round 1's
-topic and differs from Round 1 on at least 3 of the five, so the instructor cannot forget to change
+choice and never picks the topic Other or the humor style None of the above; **Use defaults** sets Medium, the topics Work, Animals and Food, Observational, Moderate, Medium. Round 2 needs no
+choice: pressing Start for Round 2 always draws a new random customer with three topics Round 1 did
+not have, and that differs from Round 1 on at least 3 of the five, so the instructor cannot forget to change
 it (until then the choices read "Random at start"). Round 1 will not start until every choice is set. Once a round starts, an **Example ideal joke** card above the
 choices shows a joke the AI wrote to that profile and how the grader scored it.
 
@@ -203,7 +203,7 @@ The plots that compare the rounds are in the Debrief.
 | **% of jokes published but never sold** | One row per team: the bar is Round 2, the dot is Round 1. | A dot to the right of its bar means fewer jokes went unsold in Round 2. |
 | **Work-in-process inventory** | Jokes waiting for Marketing, averaged over the round, with the same bar and dot. | A growing pile is jokes customers cannot buy yet. |
 | **Jokes discarded by Marketing over time** | The running total across the class, one line per round (Round 1 grey, Round 2 navy). | Many discards late in a round mean work that never reached the market. |
-| **What customers wanted** | Each round's hidden customer, the AI's example of a joke written for it, and the three best sellers. Shown only once Round 2 has ended, so it is safe to project this tab between the rounds. | Compare the best sellers with what the customer wanted. |
+| **What customers wanted** | Each round's three topics, with the share of customers who wanted each, the jokes published about it and its share of sales; the rest of the hidden customer; the AI's example of a joke written for it, and the three best sellers. Shown only once Round 2 has ended, so it is safe to project this tab between the rounds. | A topic with 30% of customers and 5% of sales is demand nobody served. |
 | **Round 1 vs Round 2** | Per team: profit in each round and its change, jokes never sold, and costs. Also holds **Save run record**. | Who improved, and by how much. |
 
 Until Marketing opens a Round 2 batch, its size is unknown. The first chart leaves such batches out
@@ -310,6 +310,8 @@ scrolls ("{n} published jokes, newest first. Hover or tap a title to read the jo
   and Title Fit lands at Strong or Perfect. A level one step off still earns half a point toward
   the sale, so a sold joke can still show red boxes (two landed plus four near misses is a fit of
   4). Hover or tap a box for what the criterion means, its levels, and, on a red box, this joke's level.
+- Topic lands when the joke is about any of the round's three topics. Nothing says how many customers
+  want it: teams work that out from their sales.
 - A joke the customers have not judged yet shows no boxes.
 - A joke the AI read as several jokes says "This is {n} jokes published as one, so no customer will
   buy it. Cut them apart before you publish."
@@ -340,11 +342,19 @@ criteria, from 0 to 6.
 | Criterion | Levels | Score |
 |---|---|---|
 | **Length** | Short (up to 15 words), Medium (16 to 40), Long (over 40); counted in code | 1 on the ideal level, 0.5 one level away, else 0 |
-| **Topic** | 15 topics; the AI gives each joke one or two | 1 when the ideal is one of the joke's topics, else 0 |
+| **Topic** | 15 topics; the AI gives each joke one or two | 1 when the topic this customer wants is one of the joke's, else 0 |
 | **Humor Style** | Pun, Observational, Irony, Absurdity, Exaggeration, Self-deprecating, Anti-joke, None of the above | 1 on the ideal, else 0 |
 | **Complexity** | Simple, Moderate, Thoughtful, Expert | 1 on the ideal level, 0.5 one level away, else 0 |
 | **Wordplay** | None, Medium, Heavy | 1 on the ideal level, 0.5 one level away, else 0 |
 | **Title Fit** | Perfect, Strong, Moderate, Weak, Mismatch: how well Marketing's title names what the joke is about | 1, 0.75, 0.5, 0.25, 0 |
+
+**Customers want different topics.** A round has three topics. Of every ten customers, five want the
+first, three the second and two the third, always in that split and spread evenly over the round.
+They agree on the other five criteria. So a joke's fit can differ by one point between customers: a
+Work joke that scores 3.5 on everything else is a 4.5 for a customer who wants Work, who may buy it,
+and a 3.5 for everyone else, who will not. A joke about two of the topics suits customers of both,
+and a joke that scores 4 without its topic can sell to anyone. Sales follow the 50/30/20 split only
+as far as teams publish jokes on those topics.
 
 The AI customer judges each joke on its own, from its title and text. It also counts how many
 separate jokes the text holds: a published joke that holds several jokes gets a fit of 0 and is never
@@ -355,7 +365,7 @@ offered to a customer.
   40 a minute. Each round creates its own customers as they arrive, so Round 2 starts with a fresh
   market.
 - **Shopping once.** An arriving customer looks at every published joke that has been classified
-  and whose fit is at least their threshold (4, since the uncertainty is 0), and buys up to 2
+  and whose fit for them is at least their threshold (4, since the uncertainty is 0), and buys up to 2
   (budget ÷ price, rounded down: $5 ÷ $2; a $10 budget buys up to 5), one weighted pick at a time: a joke's weight is 5 to the power of its fit, so one
   fit point higher is five times as likely to be picked. A customer never buys two jokes with the
   same text. Then they leave for good; there are no swaps. Many customers can buy the same joke.
@@ -374,7 +384,7 @@ within a few seconds of their arrival time.
 - [ ] Press **Reset game** at the bottom of the Setup tab (this also clears the ideal jokes, every
       team and every student account).
 - [ ] Seat the pairs on the Teams tab: one Joke Maker and one Marketing pair per team.
-- [ ] Set the hidden ideal joke on the Setup tab; a round will not start without every choice set.
+- [ ] Set the hidden ideal joke and its three topics on the Setup tab; a round will not start without every choice set.
 - [ ] Check the Setup tab: Round 1 exactly 5 jokes, Round 2 1 to 10; Costs showing only Publishing
       cost ($0.50); 2 customers arriving each minute per team; buy threshold 4 of 6; uncertainty 0;
       customer budget $5; price per sale $2; starting balance $20.
@@ -398,7 +408,8 @@ within a few seconds of their arrival time.
 | 5 | What did Marketing discard, and when? | Jokes discarded by Marketing over time |
 | 6 | Which jokes never sold, and what do their red boxes say about fit? | Never sold; the Customer feedback card |
 | 7 | How did Marketing pass on what customers said, with no written note? | Ask the pairs |
-| 8 | What did each round's customer want, and when did you work it out? | What customers wanted |
+| 8 | What did each round's customers want, and when did you work it out? | What customers wanted |
+| 9 | Did you stay on the topic that sold first, or look for other customers? | What customers wanted: customers against sales, per topic |
 
 **Debrief note: standing still loses.** Customers are shared by every team. A team that changes
 nothing in Round 2 keeps its Round 1 behaviour while the teams around it improve, so it loses sales

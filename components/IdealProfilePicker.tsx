@@ -5,7 +5,8 @@
    (usecase/instructor.go StartRound answers 409 CONFLICT when it is unset), and
    scoring.ValidateIdealProfile enforces two rules on the payload:
 
-     1. a category for every one of the five ideal dimensions,
+     1. a category for every one of the five ideal dimensions (for Topic, three
+        different ones: customers split over them, TOPIC_SHARES),
      2. no TITLE_FIT — it is self-scoring and has no ideal.
 
    config/dimensions.ts already models both, so this module leans on it rather
@@ -16,7 +17,7 @@
 import React from 'react';
 import { Shuffle } from 'lucide-react';
 import {
-  IDEAL_DIMENSIONS, DEFAULT_IDEAL_PROFILE,
+  IDEAL_DIMENSIONS, DEFAULT_IDEAL_PROFILE, TOPIC_SEPARATOR, TOPIC_SHARES, idealTopics, isValidIdeal,
   type DimensionSpec, type IdealDimension,
 } from '../config/dimensions';
 import { ROUND2_MIN_DIFFERENCES, randomIdealProfile } from '../services/randomProfile';
@@ -29,15 +30,23 @@ export function selectableCategories(dim: DimensionSpec): string[] {
 }
 
 /**
- * A profile the backend will accept: total over all five ideal dimensions, each a
- * category of its dimension. Partial profiles 400 with "missing category for <DIM>",
+ * A profile to start a round with: total over all five ideal dimensions, each a
+ * category of its dimension, and three topics. Partial profiles 400 with "missing category for <DIM>",
  * so this must be true before start is even attempted.
  */
 export function isCompleteProfile(profile: Partial<Record<string, string>>): boolean {
-  return IDEAL_DIMENSIONS.every(dim => {
-    const chosen = profile[dim.id];
-    return typeof chosen === 'string' && dim.categories.includes(chosen);
-  });
+  return IDEAL_DIMENSIONS.every(dim => isValidIdeal(dim.id, profile[dim.id]))
+    && idealTopics(profile.TOPIC).length === TOPIC_SHARES.length;
+}
+
+/** The ideal Topic with `topic` in one place. A topic already in another place swaps with it,
+    so the three always differ. */
+export function withTopic(ideal: string, place: number, topic: string): string {
+  const topics = idealTopics(ideal);
+  const before = topics.indexOf(topic);
+  if (before >= 0 && before !== place) topics[before] = topics[place];
+  topics[place] = topic;
+  return topics.join(TOPIC_SEPARATOR);
 }
 
 interface Props {
@@ -51,13 +60,35 @@ interface Props {
   rand?: () => number;
 }
 
-/** One row per dimension: its label and a select whose option values and labels are the
-    backend's exact strings (config/dimensions.backend-parity.test.ts guards them). */
+interface Row { id: string; label: string; dim: DimensionSpec; value: string; set: (v: string) => IdealProfile }
+
+/** One row per dimension, and three for Topic: the topics customers split over, with the share
+    of customers who want each. A locked round that ran with one topic shows that one. */
+function pickerRows(value: IdealProfile, locked: boolean): Row[] {
+  return IDEAL_DIMENSIONS.flatMap((dim): Row[] => {
+    const id = dim.id as IdealDimension;
+    if (id !== 'TOPIC') {
+      return [{ id: `ideal-${id}`, label: dim.label, dim, value: value[id] ?? '', set: v => ({ ...value, [id]: v }) }];
+    }
+    const topics = idealTopics(value.TOPIC);
+    if (locked && topics.length === 1) {
+      return [{ id: 'ideal-TOPIC', label: dim.label, dim, value: topics[0], set: () => value }];
+    }
+    return TOPIC_SHARES.map((share, place) => ({
+      id: `ideal-TOPIC-${place + 1}`, label: `${dim.label}, ${share}%`, dim, value: topics[place] ?? '',
+      set: v => ({ ...value, TOPIC: withTopic(value.TOPIC ?? '', place, v) }),
+    }));
+  });
+}
+
+/** The option values and labels are the backend's exact strings
+    (config/dimensions.backend-parity.test.ts guards them). */
 export function IdealProfilePicker({ value, onChange, disabled = false, round = 1, rand = Math.random }: Props) {
   const complete = isCompleteProfile(value);
   // Before Round 2 starts there is nothing to choose: Start draws a new random customer
   // (context.tsx setGameActive), so the selects show that instead of a stale profile.
   const randomAtStart = round === 2 && !disabled;
+  const rows = pickerRows(value, disabled);
   const pickRandom = () => onChange(randomIdealProfile(rand));
   return (
     <div>
@@ -91,23 +122,23 @@ export function IdealProfilePicker({ value, onChange, disabled = false, round = 
         )}
       </div>
       <div className="px-[18px] pb-3.5 pt-1">
-        {IDEAL_DIMENSIONS.map((dim, i) => (
+        {rows.map((row, i) => (
           <div
-            key={dim.id}
+            key={row.id}
             className="grid grid-cols-[130px_minmax(0,1fr)] items-center gap-2.5 py-[5px]"
             style={i > 0 ? { borderTop: '1px solid var(--rule)' } : undefined}
           >
-            <label htmlFor={`ideal-${dim.id}`} className="text-[14px]" style={{ color: 'var(--ink-2)' }}>{dim.label}</label>
+            <label htmlFor={row.id} className="text-[14px]" style={{ color: 'var(--ink-2)' }}>{row.label}</label>
             <select
-              id={`ideal-${dim.id}`}
-              value={randomAtStart ? '' : value[dim.id as IdealDimension] ?? ''}
+              id={row.id}
+              value={randomAtStart ? '' : row.value}
               disabled={disabled || randomAtStart}
-              onChange={e => onChange({ ...value, [dim.id]: e.target.value })}
+              onChange={e => onChange(row.set(e.target.value))}
               className="min-w-0 rounded-[4px] border bg-[color:var(--paper)] px-2 py-1.5 text-[14px] font-medium focus:border-[color:var(--navy)] focus:bg-[color:var(--sheet)] focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
               style={{ borderColor: 'var(--rule)', color: 'var(--ink)' }}
             >
-              <option value="">{randomAtStart ? 'Random at start' : 'Choose'}</option>
-              {selectableCategories(dim).map(c => (
+              {(randomAtStart || row.value === '') && <option value="">{randomAtStart ? 'Random at start' : 'Choose'}</option>}
+              {selectableCategories(row.dim).map(c => (
                 <option key={c} value={c}>{c}</option>
               ))}
             </select>
@@ -115,12 +146,17 @@ export function IdealProfilePicker({ value, onChange, disabled = false, round = 
         ))}
       </div>
       <div className="rounded-b-[var(--r-3)] border-t px-[18px] py-3.5 text-[12.5px]" style={{ borderColor: 'var(--rule)', background: 'var(--paper)' }}>
+        {rows.some(r => r.id === 'ideal-TOPIC-1') && (
+          <p className="mb-1" style={{ color: 'var(--ink-2)' }}>
+            Each customer wants one of the three topics: of every 10, 5 want the first, 3 the second and 2 the third. They agree on everything else.
+          </p>
+        )}
         {!complete && !randomAtStart && (
           <p className="mb-1" style={{ color: 'var(--warn)' }}>Every dimension must be set before the round can start.</p>
         )}
         {randomAtStart ? (
           <p style={{ color: 'var(--ink-2)' }}>
-            {`Starting Round 2 picks a new random customer: never Round 1's topic, and different on at least ${ROUND2_MIN_DIFFERENCES} dimensions. It shows here once the round starts.`}
+            {`Starting Round 2 picks a new random customer: three topics Round 1 did not have, and different on at least ${ROUND2_MIN_DIFFERENCES} dimensions. It shows here once the round starts.`}
           </p>
         ) : (
           <p style={{ color: 'var(--ink-3)' }}>Saved as you make each change.</p>

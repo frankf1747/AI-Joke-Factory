@@ -16,7 +16,7 @@ import type { LeaderboardRow } from '../../services/classTotals';
 import { buildRunRecord, buildRunRound } from '../../services/runRecord/build';
 import type { RunBot, RunRecord, RunRound } from '../../services/runRecord/types';
 import { BotEngine, realDelay } from '../../services/bots/engine';
-import { DEFAULT_IDEAL_PROFILE, type IdealProfile } from '../../config/dimensions';
+import { PILOT_IDEAL, type IdealProfile } from '../../config/dimensions';
 import { indexTraitCorpus, type TraitCorpus, type TraitIndex } from '../../services/shared/traitCorpus';
 import type { ConfigRequest } from '../../types/api';
 import {
@@ -80,7 +80,7 @@ export async function runFeedbackClass(o: ClassOptions): Promise<PlayedClass> {
   const specOf = new Map<number, ClassTeam>(teams.map(t => [t.index, t]));
   try {
     await engine.start({
-      roundId: ids[1], teams, speed: SPEED, startRound: true, idealProfile: { ...DEFAULT_IDEAL_PROFILE }, maxTeams: teams.length,
+      roundId: ids[1], teams, speed: SPEED, startRound: true, idealProfile: { ...PILOT_IDEAL }, maxTeams: teams.length,
     });
     o.log(`class ${o.classNo}: ${teams.length} teams, round 1 started`);
     // Fit is scored against the ideal the backend stored, not the one the pilot meant to send.
@@ -97,7 +97,7 @@ export async function runFeedbackClass(o: ClassOptions): Promise<PlayedClass> {
       o.log(`  class ${o.classNo} ${cannotTell}`);
       (result.errors ??= []).push(`class ${o.classNo} ${cannotTell}`);
     }
-    await instructor.instructorStart(ids[2], { ideal_profile: { ...DEFAULT_IDEAL_PROFILE } as ConfigRequest['ideal_profile'] });
+    await instructor.instructorStart(ids[2], { ideal_profile: { ...PILOT_IDEAL } as ConfigRequest['ideal_profile'] });
     o.log(`class ${o.classNo}: round 2 started`);
     const played2 = await playRound(2, ids[2], await storedIdeal(instructor, ids[2]), o, engine, api, instructor, groupOf, pairs, specOf, index, result, evidence);
     result.rounds.push(played2.result);

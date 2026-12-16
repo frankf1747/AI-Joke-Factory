@@ -1,6 +1,6 @@
 // services/bots/engine.test.ts
 import { describe, it, expect } from 'vitest';
-import { DEFAULT_IDEAL_PROFILE } from '../../config/dimensions';
+import { PILOT_IDEAL } from '../../config/dimensions';
 import { seededRng, variedCorpus } from '../shared/jokes';
 import { BotEngine, CAP_REACHED, SEAT_CHECK_MS, WIP_WAIT_ACTIVITY, fitPieces, splitBlob, titleOf, wallClockSteps } from './engine';
 import { botName, isBotName } from './naming';
@@ -60,7 +60,7 @@ function options(overrides: Partial<StartOptions> = {}): StartOptions {
     teams: [{ index: 1, persona: 'SPRAY' }],
     speed: 10,
     startRound: true,
-    idealProfile: { ...DEFAULT_IDEAL_PROFILE },
+    idealProfile: { ...PILOT_IDEAL },
     ...overrides,
   };
 }

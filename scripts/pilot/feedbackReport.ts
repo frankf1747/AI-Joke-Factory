@@ -615,6 +615,6 @@ export function settingsLines(e: PilotEnv, speed: number): string[] {
       + `(sent ×${speed}, ${money(Number((e.costs.hosting * speed).toFixed(4)))}, because the backend charges per wall-clock minute). `
       + 'Shipping, storage and discard 0.',
     `Arrival window ${e.window} s (${Math.round((e.window * speed) / 60)} class minutes). The ideal is the pilot ideal `
-      + `(config/dimensions DEFAULT_IDEAL_PROFILE) in both rounds. The bar is the customers' default buy threshold, ${CUSTOMERS_BAR}.`,
+      + `(config/dimensions PILOT_IDEAL) in both rounds. The bar is the customers' default buy threshold, ${CUSTOMERS_BAR}.`,
   ];
 }

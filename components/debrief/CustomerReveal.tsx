@@ -3,16 +3,20 @@
    may be on the projector between the rounds. */
 import React, { useEffect, useState } from 'react';
 import { Card } from '../ui';
-import { IDEAL_DIMENSIONS } from '../../config/dimensions';
+import { IDEAL_DIMENSIONS, idealText } from '../../config/dimensions';
 import { instructorService } from '../../services/instructorService';
 import { customerService } from '../../services/customerService';
 import { bestSellers } from '../../services/debriefStory';
 import { IdealExampleCard } from '../instructor/IdealExampleCard';
+import { TopicDemand } from './TopicDemand';
 import type { ApiMarketItem, RoundId } from '../../types';
+import type { TopicDemandResponse } from '../../types/api';
 
 export interface RoundReveal {
   profile: Record<string, string> | null;
   best: ApiMarketItem[];
+  /** Null when it cannot be read (an older backend): the topics then show without their numbers. */
+  demand: TopicDemandResponse | null;
 }
 
 const RETRY_MS = 5000;
@@ -27,10 +31,11 @@ function useRoundReveal(roundId: number | null): RoundReveal | null {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const read = async () => {
       try {
-        const [config, market] = await Promise.all([
+        const [config, market, demand] = await Promise.all([
           instructorService.getRoundConfig(roundId), customerService.market(roundId as RoundId),
+          instructorService.topicDemand(roundId).catch(() => null),
         ]);
-        if (!stopped) setReveal({ profile: config.round?.ideal_profile ?? null, best: bestSellers(market?.items ?? []) });
+        if (!stopped) setReveal({ profile: config.round?.ideal_profile ?? null, best: bestSellers(market?.items ?? []), demand: demand?.topics?.length ? demand : null });
       } catch {
         if (!stopped) timer = setTimeout(read, RETRY_MS);
       }
@@ -48,11 +53,12 @@ export const RevealColumn: React.FC<{ round: 1 | 2; reveal: RoundReveal | null; 
     <h4 className="mb-2 text-[15px] font-semibold" style={{ color: 'var(--ink)' }}>Round {round}</h4>
     {!reveal ? <p className="text-sm" style={{ color: 'var(--ink-3)' }}>Loading this round&apos;s customer.</p> : (
       <>
+        {reveal.demand && <TopicDemand demand={reveal.demand} />}
         <dl className="mb-4 grid grid-cols-[minmax(0,auto)_minmax(0,1fr)] gap-x-4 gap-y-1 text-[13.5px]">
-          {IDEAL_DIMENSIONS.map(d => (
+          {IDEAL_DIMENSIONS.filter(d => d.id !== 'TOPIC' || !reveal.demand).map(d => (
             <React.Fragment key={d.id}>
               <dt style={{ color: 'var(--ink-3)' }}>{d.label}</dt>
-              <dd className="m-0 font-medium" style={{ color: 'var(--ink)' }}>{reveal.profile?.[d.id] ?? '–'}</dd>
+              <dd className="m-0 font-medium" style={{ color: 'var(--ink)' }}>{reveal.profile?.[d.id] ? idealText(d.id, reveal.profile[d.id]) : '–'}</dd>
             </React.Fragment>
           ))}
         </dl>
@@ -80,7 +86,7 @@ export const CustomerReveal: React.FC<{ roundIds: { 1: number | null; 2: number 
   const r1 = useRoundReveal(roundIds[1]);
   const r2 = useRoundReveal(roundIds[2]);
   return (
-    <Card title="What customers wanted" subtitle="The hidden customer of each round, and the jokes that sold most.">
+    <Card title="What customers wanted" subtitle="The hidden customers of each round, and the jokes that sold most.">
       <div className="grid grid-cols-1 gap-x-10 gap-y-8 lg:grid-cols-2">
         {([[1, r1], [2, r2]] as const).map(([n, reveal]) => (
           <RevealColumn key={n} round={n} reveal={reveal} teamNames={teamNames}>

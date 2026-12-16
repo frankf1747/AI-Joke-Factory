@@ -27,7 +27,7 @@ const DEFINITIONS: Record<Dimension, { definition: string; glosses?: Record<stri
     glosses: { Short: 'up to 15 words', Medium: '16 to 40 words', Long: 'over 40 words' },
   },
   TOPIC: {
-    definition: 'What the joke is about. A joke can have two topics, like a dog at the office: Animals and Work.',
+    definition: 'What the joke is about. A joke can have two topics, like a dog at the office: Animals and Work. Customers do not all want the same topic.',
   },
   HUMOR_STYLE: {
     definition: 'The main thing that makes the joke funny.',

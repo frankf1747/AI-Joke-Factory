@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_IDEAL_PROFILE } from '../../config/dimensions';
+import { PILOT_IDEAL } from '../../config/dimensions';
 import {
   TRAIT_TITLE_FIT, indexTraitCorpus, normalizeJokeText, parseTraitCorpus, traitClassification, traitFit,
   type TraitCorpus, type TraitJoke,
 } from './traitCorpus';
 
-const IDEAL_TRAITS = { ...DEFAULT_IDEAL_PROFILE } as TraitJoke['traits'];
+const IDEAL_TRAITS = { ...PILOT_IDEAL } as TraitJoke['traits'];
 /** 20 words: Medium, like the ideal's LENGTH. */
 const MEDIUM_TEXT = 'The intern scheduled the quarterly goals with a straight face. Payroll lost my lunch break and nobody noticed at all.';
 
@@ -41,8 +41,8 @@ describe('trait fit', () => {
   });
 
   it('scores a joke on the ideal at 5.75 and one off it lower', () => {
-    expect(traitFit(joke(), DEFAULT_IDEAL_PROFILE)).toBe(5.75);
-    expect(traitFit(joke({ traits: { ...IDEAL_TRAITS, TOPIC: 'Food', COMPLEXITY: 'Expert' } }), DEFAULT_IDEAL_PROFILE)).toBe(3.75);
+    expect(traitFit(joke(), PILOT_IDEAL)).toBe(5.75);
+    expect(traitFit(joke({ traits: { ...IDEAL_TRAITS, TOPIC: 'Food', COMPLEXITY: 'Expert' } }), PILOT_IDEAL)).toBe(3.75);
   });
 });
 

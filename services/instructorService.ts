@@ -1,3 +1,4 @@
+import type { TopicDemandResponse } from '../types/api';
 import { apiRequest } from './apiClient';
 import type {
   ApiInstructorLobbyResponse,
@@ -101,6 +102,11 @@ export const instructorService = {
    */
   getRoundConfig(round_id: RoundId | number): Promise<ApiInstructorRoundReadResponse> {
     return apiRequest<ApiInstructorRoundReadResponse>(`/v1/instructor/rounds/${round_id}/config`, { method: 'GET' });
+  },
+
+  /** The round's wanted topics against what was published and sold (instructor only). */
+  topicDemand(round_id: RoundId | number): Promise<TopicDemandResponse> {
+    return apiRequest<TopicDemandResponse>(`/v1/instructor/rounds/${round_id}/topic-demand`, { method: 'GET' });
   },
 
   popups(round_id: RoundId, body: { is_popped_active: boolean }): Promise<ApiInstructorRoundConfigResponse> {

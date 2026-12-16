@@ -4,7 +4,7 @@
  */
 import { changedFees, feeValuesOf, type FeeConfigValues } from './feeConfig';
 import type { ApiInstructorRound, GameConfig } from '../types';
-import { DEFAULT_IDEAL_PROFILE, IDEAL_DIMENSIONS } from '../config/dimensions';
+import { DEFAULT_IDEAL_PROFILE, IDEAL_DIMENSIONS, TOPIC_SEPARATOR, TOPIC_SHARES, idealTopics } from '../config/dimensions';
 import type { PhaseStatuses } from './instructorPhase';
 
 /** The backend's default customer budget (domain defaults), used before any round has been read. */
@@ -44,12 +44,18 @@ export function listingAndDiscardFromRound(
   };
 }
 
+/** An ideal Topic filled up to three topics from the defaults, keeping the ones it has. */
+const threeTopics = (topic: string): string =>
+  [...new Set([...idealTopics(topic), ...idealTopics(DEFAULT_IDEAL_PROFILE.TOPIC)])].slice(0, TOPIC_SHARES.length).join(TOPIC_SEPARATOR);
+
 /**
  * What the stored round (GET /config) puts back on the instructor screen after a reload: the
  * hidden ideal joke, the numbers the Setup tab shows (not the cost of discard, which it does not show), and the buy
  * threshold and uncertainty, which only the instructor round carries. The profile is always returned whole
  * (a default for any dimension the round lacks, nothing for TITLE_FIT or an unknown key), so the
- * picker never shows a blank. Numbers the round does not send are left out, so a spread over the
+ * picker never shows a blank. A round not started yet that holds one topic, from before customers
+ * differed, gets its other topics from the defaults too: the picker then shows what Start sends.
+ * Numbers the round does not send are left out, so a spread over the
  * current config keeps what it had.
  */
 export function configFromInstructorRound(
@@ -61,6 +67,7 @@ export function configFromInstructorRound(
     const v = stored[dim.id];
     if (typeof v === 'string' && v !== '') idealProfile[dim.id] = v;
   }
+  if (round?.status === 'CONFIGURED') idealProfile.TOPIC = threeTopics(idealProfile.TOPIC);
   const out: ReturnType<typeof configFromInstructorRound> = { idealProfile };
   const budget = Number(round?.customer_budget);
   if (Number.isFinite(budget) && budget > 0) out.customerBudget = budget;

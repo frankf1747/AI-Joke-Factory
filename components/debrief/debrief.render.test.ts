@@ -9,7 +9,7 @@ import { averageWipByRound, jokeOutcomes, neverSoldByRound } from '../../service
 import { leanChartsFixture } from '../../services/leanCharts.testdata';
 import { EMPTY_LEAN_CHARTS_STATE } from '../../services/useLeanCharts';
 import { renderWithGame } from '../../views/testing/renderWithGame';
-import { DEFAULT_IDEAL_PROFILE } from '../../config/dimensions';
+import { DEFAULT_IDEAL_PROFILE, idealText } from '../../config/dimensions';
 import type { ApiMarketItem } from '../../types';
 
 const res = leanChartsFixture();
@@ -69,8 +69,25 @@ describe('the Debrief tab', () => {
 describe('a round\'s hidden customer', () => {
   it('lists the six levels and the best sellers with their team and sales', () => {
     const best = [{ joke_id: 1, joke_title: 'Cat CEO', joke_text: 'It took a nap.', team_id: 2, team_name: 'Team 2', sold_count: 7 }] as ApiMarketItem[];
-    const out = renderToStaticMarkup(createElement(RevealColumn, { round: 1, reveal: { profile: DEFAULT_IDEAL_PROFILE, best }, teamNames: { '2': 'Zebras' } }));
-    for (const v of Object.values(DEFAULT_IDEAL_PROFILE)) expect(out).toContain(`>${v}</dd>`);
+    const out = renderToStaticMarkup(createElement(RevealColumn, { round: 1, reveal: { profile: DEFAULT_IDEAL_PROFILE, best, demand: null }, teamNames: { '2': 'Zebras' } }));
+    for (const [id, v] of Object.entries(DEFAULT_IDEAL_PROFILE)) expect(out).toContain(`>${idealText(id, v)}</dd>`);
     expect(out).toContain('Zebras, 7 sold');
+  });
+
+  it('puts each topic\'s share of customers beside its share of sales', () => {
+    const demand = {
+      round_id: 1, customers: 100, sales: 20, other: { jokes: 2, sales: 2 },
+      topics: [
+        { topic: 'Work', share: 50, customers: 50, jokes: 4, sales: 10 },
+        { topic: 'Animals', share: 30, customers: 30, jokes: 3, sales: 3 },
+        { topic: 'Food', share: 20, customers: 20, jokes: 3, sales: 5 },
+      ],
+    };
+    const out = renderToStaticMarkup(createElement(RevealColumn, { round: 1, reveal: { profile: DEFAULT_IDEAL_PROFILE, best: [], demand }, teamNames: {} }));
+    const rows = [...out.matchAll(/<tr[^>]*><th scope="row".*?<\/tr>/g)].map(m => [...m[0].matchAll(/>([^<>]+)</g)].map(x => x[1]));
+    expect(rows).toEqual([
+      ['Work', '50%', '4', '50%'], ['Animals', '30%', '3', '15%'], ['Food', '20%', '3', '25%'], ['Other topics', '–', '2', '10%'],
+    ]);
+    expect(out).not.toContain('Work 50%, Animals 30%'); // the table replaces the line
   });
 });

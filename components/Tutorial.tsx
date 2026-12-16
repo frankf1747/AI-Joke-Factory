@@ -16,7 +16,7 @@ import { SlidersHorizontal, ArrowLeft, ArrowRight, Check, Star, Sparkles } from 
 import { BRAND } from '../config/brand';
 import { Button, Card } from './ui';
 import {
-  DIMENSIONS, IDEAL_DIMENSIONS, MAX_FIT, DEFAULT_IDEAL_PROFILE, TITLE_FIT_GRADES, dimById,
+  DIMENSIONS, IDEAL_DIMENSIONS, MAX_FIT, DEFAULT_IDEAL_PROFILE, TITLE_FIT_GRADES, TOPIC_SHARES, dimById, idealText,
 } from '../config/dimensions';
 
 const COLOR = BRAND.bruinBlue;
@@ -82,7 +82,7 @@ const ProfileMini: React.FC = () => {
       {shown.map(([k, v]) => (
         <div key={k} className="flex items-center justify-between text-[12px]">
           <span className="text-gray-500">{dimById(k)?.label ?? k}</span>
-          <span className="px-2 py-0.5 rounded text-white text-[11px] font-semibold" style={{ background: BRAND.bruinBlue }}>{v}</span>
+          <span className="px-2 py-0.5 rounded text-white text-[11px] font-semibold" style={{ background: BRAND.bruinBlue }}>{idealText(k, v)}</span>
         </div>
       ))}
       <div className="text-[11px] text-gray-400 pt-1">
@@ -114,7 +114,7 @@ export function buildSteps(): Step[] {
   return [
     {
       t: 'Set up the class',
-      b: `Open the Setup tab. Set how many minutes customers arrive over, the market and the costs, then press Apply. Then pick the hidden ideal joke: one level on each of the ${IDEAL_DIMENSIONS.length} criteria that have a target. It saves as you go. Reset game sits at the bottom of the tab.`,
+      b: `Open the Setup tab. Set how many minutes customers arrive over, the market and the costs, then press Apply. Then pick the hidden ideal joke: one level on each of the ${IDEAL_DIMENSIONS.length} criteria that have a target. Topic takes three: ${TOPIC_SHARES[0]}% of customers want the first, ${TOPIC_SHARES[1]}% the second and ${TOPIC_SHARES[2]}% the third. It saves as you go. Reset game sits at the bottom of the tab.`,
       v: () => <ProfileMini />,
     },
     {

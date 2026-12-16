@@ -37,6 +37,10 @@ import {
   wordCount,
   classifyLength,
   DEFAULT_IDEAL_PROFILE,
+  PILOT_IDEAL,
+  TOPIC_SHARES,
+  idealText,
+  isValidIdeal,
   type Classification,
   type IdealProfile,
   type Dimension,
@@ -310,8 +314,39 @@ describe('go: TestValidateIdealProfile — the `good` profile (dimensions_test.g
     expect(isValidCategory(dim, cat)).toBe(true);
   });
 
-  it('is the profile our picker defaults to', () => {
-    expect(DEFAULT_IDEAL_PROFILE).toEqual(good);
+  it('is the pilots\' ideal; the picker defaults to the same with three topics', () => {
+    expect(PILOT_IDEAL).toEqual(good);
+    expect(DEFAULT_IDEAL_PROFILE).toEqual({ ...good, TOPIC: 'Work|Animals|Food' });
+  });
+});
+
+/* -- customer_topic_test.go: TestDimFitIdealWithThreeTopics, TestIsValidIdealTopics -- */
+
+describe('go: an ideal Topic holds three topics (customer_topic_test.go)', () => {
+  const three = 'Work|Animals|Food';
+
+  it.each([
+    ['Work', 1], ['Animals', 1], ['Food', 1], ['Travel|Food', 1], ['Travel', 0], ['', 0],
+  ])('dimFit(TOPIC, three topics, %j) === %d', (joke, want) => {
+    expect(dimFit('TOPIC', three, joke)).toBe(want);
+  });
+
+  it.each([
+    [three, true], ['Work', true], ['Work|Animals', false], ['Work|Animals|Food|Travel', false],
+    ['Work|Animals|Work', false], ['Work|Animals|Office', false], ['Work|Animals|', false], ['', false],
+  ])('isValidIdeal(TOPIC, %j) === %s', (ideal, want) => {
+    expect(isValidIdeal('TOPIC', ideal)).toBe(want);
+  });
+
+  it('only Topic may hold three', () => {
+    expect(isValidIdeal('HUMOR_STYLE', 'Pun|Irony|Absurdity')).toBe(false);
+  });
+
+  it('shares: 5, 3 and 2 of every ten customers (scoring.TopicShares)', () => {
+    expect(TOPIC_SHARES).toEqual([50, 30, 20]);
+    expect(idealText('TOPIC', three)).toBe('Work 50%, Animals 30%, Food 20%');
+    expect(idealText('TOPIC', 'Work')).toBe('Work');
+    expect(idealText('LENGTH', 'Short')).toBe('Short');
   });
 });
 

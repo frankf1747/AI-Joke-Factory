@@ -8,6 +8,7 @@ import {
   dimFit,
   trueFit,
   DEFAULT_IDEAL_PROFILE,
+  PILOT_IDEAL,
   TITLE_FIT_GRADES,
   wordCount,
   classifyLength,
@@ -197,7 +198,7 @@ describe('classifyLength', () => {
 describe('trueFit', () => {
   /** A classification that matches DEFAULT_IDEAL_PROFILE on all five, plus a grade. */
   const perfect = (): Record<string, string> => ({
-    ...DEFAULT_IDEAL_PROFILE,
+    ...PILOT_IDEAL,
     TITLE_FIT: 'Perfect',
   });
 
@@ -234,9 +235,11 @@ describe('trueFit', () => {
     expect(trueFit(c, DEFAULT_IDEAL_PROFILE)).toBe(4.75);
   });
 
-  it('counts a two-topic joke as matching when the ideal topic is either one', () => {
+  it('counts a joke as matching when any of its topics is any of the ideal ones', () => {
     expect(trueFit({ ...perfect(), TOPIC: `Animals${TOPIC_SEPARATOR}Work` }, DEFAULT_IDEAL_PROFILE)).toBe(6);
-    expect(trueFit({ ...perfect(), TOPIC: `Animals${TOPIC_SEPARATOR}Food` }, DEFAULT_IDEAL_PROFILE)).toBe(5);
+    expect(trueFit({ ...perfect(), TOPIC: 'Food' }, DEFAULT_IDEAL_PROFILE)).toBe(6);
+    expect(trueFit({ ...perfect(), TOPIC: `Travel${TOPIC_SEPARATOR}Money` }, DEFAULT_IDEAL_PROFILE)).toBe(5);
+    expect(trueFit({ ...perfect(), TOPIC: `Animals${TOPIC_SEPARATOR}Food` }, PILOT_IDEAL)).toBe(5);
   });
 
   it('never exceeds MAX_FIT', () => {

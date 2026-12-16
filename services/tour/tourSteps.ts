@@ -69,7 +69,7 @@ export const JOKE_MAKER_STEPS: readonly DemoStep[] = [
   {
     id: 'jm-customers', target: null, durationMs: 9000,
     title: 'How customers buy.',
-    body: 'AI customers are picky: they judge every joke on 6 criteria and only buy the ones that fit what they like. Better-aimed jokes beat lots of random ones.',
+    body: 'AI customers are picky: they judge every joke on 6 criteria and only buy the ones that fit what they like. They do not all want the same topic. Better-aimed jokes beat lots of random ones.',
   },
   {
     id: 'jm-goal', target: null, finishLabel: 'Start',
@@ -124,7 +124,7 @@ export const MARKETING_STEPS: readonly DemoStep[] = [
   {
     id: 'mk-feedback', target: 'mk-feedback', durationMs: 10000,
     title: 'What customers said.',
-    body: 'Every joke you published, with how many times it sold. Each red box is a criterion customers did not like, showing the level the joke got, so you can see why it did not sell. Green boxes are the criteria they liked. Hover or tap a box for what it means, or a title to read the joke.',
+    body: 'Every joke you published, with how many times it sold. Each red box is a criterion customers did not like, showing the level the joke got, so you can see why it did not sell. Green boxes are the criteria they liked; a green Topic means some customers want it. Hover or tap a box for what it means, or a title to read the joke.',
     onEnter: customersReport,
   },
   {

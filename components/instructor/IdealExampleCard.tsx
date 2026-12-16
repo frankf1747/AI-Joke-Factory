@@ -74,7 +74,7 @@ export const IdealExampleCard: React.FC<{ roundId: RoundId | null; status: Round
       <h3 className="text-[14px] font-semibold" style={{ color: 'var(--ink)' }}>Example ideal joke</h3>
       {view.kind === 'before-start' && (
         <p className="mt-1 text-[13.5px]" style={{ color: 'var(--ink-3)' }}>
-          When the round starts, the AI writes a joke to these settings and the grader scores it, so you can see what you set.
+          When the round starts, the AI writes a joke to these settings, on the most wanted topic, and the grader scores it, so you can see what you set.
         </p>
       )}
       {view.kind === 'writing' && (
@@ -93,7 +93,7 @@ export const IdealExampleCard: React.FC<{ roundId: RoundId | null; status: Round
           <p className="joke-font mt-1 text-[15px] leading-relaxed" style={{ color: 'var(--ink)' }}>{view.text}</p>
           {view.fitText !== null && (
             <p className="mt-2 text-[13px]" style={{ color: 'var(--ink-3)' }}>
-              The grader scores it <b className="font-mono font-semibold" style={{ color: 'var(--ink)' }}>{view.fitText} of {MAX_FIT}</b> against these settings.
+              The grader scores it <b className="font-mono font-semibold" style={{ color: 'var(--ink)' }}>{view.fitText} of {MAX_FIT}</b> with a customer who wants the first topic.
             </p>
           )}
         </>

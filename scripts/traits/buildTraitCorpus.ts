@@ -7,13 +7,13 @@
    probability q, else on a uniformly drawn category. So most jokes sit away
    from the pilot's ideal and some sit close: about 1 in 6 clears the
    customers' default bar of 4 of 6 (buildTraitCorpus.test.ts pins 12–22 %). Fit means
-   something only against PILOT_IDEAL (config/dimensions DEFAULT_IDEAL_PROFILE,
+   something only against PILOT_IDEAL (config/dimensions,
    the ideal the pilot starts both rounds with; the backend's llm.PilotIdeal).
 
    The text is whole sentences of plain synthetic prose from a small word bank
    for the joke's topic, with a word count inside its Length category
    (scoring/length.go: Short ≤ 15 words, Medium 16–40, Long ≥ 41). */
-import { DEFAULT_IDEAL_PROFILE, IDEAL_DIMENSIONS, type IdealDimension } from '../../config/dimensions';
+import { IDEAL_DIMENSIONS, PILOT_IDEAL, type IdealDimension } from '../../config/dimensions';
 import { seededRng } from '../../services/shared/jokes';
 import { TRAIT_CORPUS_VERSION, type TraitCorpus, type TraitJoke, type Traits } from '../../services/shared/traitCorpus';
 
@@ -21,7 +21,7 @@ export const TRAIT_CORPUS_SEED = 'trait-corpus-v2';
 export const TRAIT_CORPUS_SIZE = 1000;
 export const QUALITY_EXPONENT = 10;
 /** The ideal the corpus is aligned to: the pilot's ideal. */
-export const PILOT_IDEAL: Readonly<Record<IdealDimension, string>> = DEFAULT_IDEAL_PROFILE;
+export { PILOT_IDEAL };
 
 /** Word counts per Length category, inside scoring/length.go's buckets. */
 export const WORD_RANGES: Readonly<Record<string, readonly [number, number]>> = {

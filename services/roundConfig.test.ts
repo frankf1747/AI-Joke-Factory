@@ -113,10 +113,17 @@ describe('setupLockText (the Setup tab lock banner)', () => {
 describe('configFromInstructorRound (the stored config read back after a reload)', () => {
   const stored = { id: 1, round_number: 1, status: 'CONFIGURED', customer_budget: 4, market_price: 2, cost_of_publishing: 0.3, cost_of_discard: 0.05 } as any;
 
-  it('shows the stored ideal joke: TOPIC Animals, not the default Work', () => {
-    const got = configFromInstructorRound({ ...stored, ideal_profile: { ...DEFAULT_IDEAL_PROFILE, TOPIC: 'Animals' } });
-    expect(got.idealProfile?.TOPIC).toBe('Animals');
-    expect(DEFAULT_IDEAL_PROFILE.TOPIC).toBe('Work');
+  it('shows the stored topics, not the defaults', () => {
+    const got = configFromInstructorRound({ ...stored, ideal_profile: { ...DEFAULT_IDEAL_PROFILE, TOPIC: 'Travel|Money|Work' } });
+    expect(got.idealProfile?.TOPIC).toBe('Travel|Money|Work');
+  });
+
+  it('fills a round that holds one topic up to three until it starts, then shows what it ran with', () => {
+    const topicOf = (status: string, TOPIC: string) =>
+      configFromInstructorRound({ ...stored, status, ideal_profile: { ...DEFAULT_IDEAL_PROFILE, TOPIC } }).idealProfile?.TOPIC;
+    expect(topicOf('CONFIGURED', 'Travel')).toBe('Travel|Work|Animals');
+    expect(topicOf('CONFIGURED', 'Animals')).toBe('Animals|Work|Food');
+    expect(topicOf('ENDED', 'Travel')).toBe('Travel');
   });
 
   it('falls back to the default profile when none is stored', () => {
@@ -124,8 +131,8 @@ describe('configFromInstructorRound (the stored config read back after a reload)
   });
 
   it('keeps a default for a dimension the stored profile lacks or blanks, and drops unknown keys', () => {
-    const got = configFromInstructorRound({ ...stored, ideal_profile: { TOPIC: 'Animals', LENGTH: '', TITLE_FIT: 'Perfect' } });
-    expect(got.idealProfile).toEqual({ ...DEFAULT_IDEAL_PROFILE, TOPIC: 'Animals' });
+    const got = configFromInstructorRound({ ...stored, ideal_profile: { TOPIC: 'Animals|Money|Food', LENGTH: '', TITLE_FIT: 'Perfect' } });
+    expect(got.idealProfile).toEqual({ ...DEFAULT_IDEAL_PROFILE, TOPIC: 'Animals|Money|Food' });
   });
 
   it('fills the numbers the CONFIG row shows, and leaves out those the round does not send', () => {
@@ -142,7 +149,8 @@ describe('configFromInstructorRound (the stored config read back after a reload)
 });
 
 describe('storedConfigPatch (when a GET /config result may touch the screen)', () => {
-  const animals = { ...DEFAULT_IDEAL_PROFILE, TOPIC: 'Animals' };
+  const ANIMALS = 'Animals|Money|Travel';
+  const animals = { ...DEFAULT_IDEAL_PROFILE, TOPIC: ANIMALS };
   const withProfile = { id: 2, round_number: 2, status: 'CONFIGURED', customer_budget: 5, market_price: 2, cost_of_publishing: 0.3, ideal_profile: animals } as any;
   const noProfile = { id: 2, round_number: 2, status: 'CONFIGURED', customer_budget: 3, market_price: 1, cost_of_publishing: 0.1 } as any;
   const ctx = { roundStillViewed: true, isFirstLoad: false, editedKeys: new Set<keyof typeof TEST_CONFIG>() };
@@ -164,7 +172,7 @@ describe('storedConfigPatch (when a GET /config result may touch the screen)', (
 
   it('on a round change to a round with a stored profile, takes the profile and numbers', () => {
     const patch = storedConfigPatch(withProfile, ctx);
-    expect(patch.idealProfile?.TOPIC).toBe('Animals');
+    expect(patch.idealProfile?.TOPIC).toBe(ANIMALS);
     expect(patch).toMatchObject({ customerBudget: 5, marketPrice: 2, costOfPublishing: 0.3 });
   });
 
@@ -178,13 +186,13 @@ describe('storedConfigPatch (when a GET /config result may touch the screen)', (
   it('after a reload between rounds, Round 2 with no stored profile inherits Round 1\'s profile and prices', () => {
     const round1 = { ...withProfile, id: 1, round_number: 1, status: 'ENDED' };
     const patch = storedConfigPatch(noProfile, { ...ctx, isFirstLoad: true, inheritFrom: round1 });
-    expect(patch.idealProfile?.TOPIC).toBe('Animals');
+    expect(patch.idealProfile?.TOPIC).toBe(ANIMALS);
     expect(patch).toMatchObject({ customerBudget: 5, marketPrice: 2, costOfPublishing: 0.3 });
   });
 
   it('Round 2\'s own stored profile wins over Round 1\'s, and a Round 1 without one falls back to the defaults', () => {
     const round1 = { ...withProfile, id: 1, round_number: 1, ideal_profile: { ...DEFAULT_IDEAL_PROFILE, TOPIC: 'Food' } };
-    expect(storedConfigPatch(withProfile, { ...ctx, isFirstLoad: true, inheritFrom: round1 }).idealProfile?.TOPIC).toBe('Animals');
+    expect(storedConfigPatch(withProfile, { ...ctx, isFirstLoad: true, inheritFrom: round1 }).idealProfile?.TOPIC).toBe(ANIMALS);
     const bare = storedConfigPatch(noProfile, { ...ctx, isFirstLoad: true, inheritFrom: { ...noProfile, id: 1, market_price: 4 } });
     expect(bare.idealProfile).toEqual(DEFAULT_IDEAL_PROFILE);
     expect(bare.marketPrice).toBe(1);

@@ -1224,3 +1224,26 @@ export interface AdminResetResponse {
  * checks it for 2xx and valid JSON and asserts no keys. Do not add a type.
  */
 export interface HealthResponse { status: string; }
+
+/* ---- Topic demand (GET /v1/instructor/rounds/{rid}/topic-demand, instructor only) ---- */
+
+/** One of the round's wanted topics. A joke about two of them counts in both rows' `jokes`. */
+export interface TopicDemandRow {
+  topic: string;
+  /** Percent of customers who want it. */
+  share: number;
+  /** Customers who have shopped and want it. */
+  customers: number;
+  jokes: number;
+  sales: number;
+}
+
+/** What customers wanted against what was published and sold. Each sale counts once, so the
+    topics' sales and `other.sales` add up to `sales`. */
+export interface TopicDemandResponse {
+  round_id: number;
+  customers: number;
+  sales: number;
+  topics: TopicDemandRow[];
+  other: { jokes: number; sales: number };
+}

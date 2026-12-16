@@ -79,7 +79,7 @@ describe('captions (spec §4, verbatim)', () => {
       ['Batch size.', 'In Round 1, every batch is exactly 5 jokes. Ask your AI tool for 5 at a time.'],
       ['Follow your batches.', 'Each row is a batch and each square is a joke. Outline means with Marketing, green is sold, amber is waiting for a buyer, and grey was not published. Open a row to see each joke.'],
       ['Your scoreboard.', 'Team rank, by profit, is your place among all teams. "Found a buyer" counts the jokes that have sold, so you can see which batches worked.'],
-      ['How customers buy.', 'AI customers are picky: they judge every joke on 6 criteria and only buy the ones that fit what they like. Better-aimed jokes beat lots of random ones.'],
+      ['How customers buy.', 'AI customers are picky: they judge every joke on 6 criteria and only buy the ones that fit what they like. They do not all want the same topic. Better-aimed jokes beat lots of random ones.'],
       ['Your goal.', 'Keep the line moving, learn from each batch, and improve the next one.'],
     ]);
   });
@@ -113,7 +113,7 @@ describe('captions (spec §4, verbatim)', () => {
       ['Publish.', 'Publish to market puts the jokes you ticked on the market, where customers start buying. The tally beside it shows what it costs.'],
       ['Your scoreboard.', 'Your team rank, by profit, sits beside your balance (your starting money plus profit) and sales. "Found a buyer" shows how many of your published jokes have sold so far.'],
       ['Costs add up.', 'Every joke you publish costs $0.10, plus 5¢ a minute while it sits unsold. Publish jokes that will sell.'],
-      ['What customers said.', 'Every joke you published, with how many times it sold. Each red box is a criterion customers did not like, showing the level the joke got, so you can see why it did not sell. Green boxes are the criteria they liked. Hover or tap a box for what it means, or a title to read the joke.'],
+      ['What customers said.', 'Every joke you published, with how many times it sold. Each red box is a criterion customers did not like, showing the level the joke got, so you can see why it did not sell. Green boxes are the criteria they liked; a green Topic means some customers want it. Hover or tap a box for what it means, or a title to read the joke.'],
       ['Your goal.', 'Publish the jokes that will sell, read what customers said, and choose better with every batch.'],
     ]);
   });

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_IDEAL_PROFILE } from '../../../config/dimensions';
+import { PILOT_IDEAL } from '../../../config/dimensions';
 import { directionHint, simulateFeedback } from './feedbackSim';
 
-const IDEAL = { ...DEFAULT_IDEAL_PROFILE };
+const IDEAL = { ...PILOT_IDEAL };
 
 describe('simulateFeedback (a port of feedback.go)', () => {
   it('shows 2 missed and 1 landed criterion, walking the six from joke id mod 6, with directions on scales', () => {

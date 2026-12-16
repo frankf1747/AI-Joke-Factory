@@ -6,7 +6,7 @@ import { startRoundLines } from '../components/instructor/StartRoundDialog';
 import { TEST_CONFIG, TWO_COST_CONFIG, renderWithGame, testUser } from './testing/renderWithGame';
 import { Role } from '../types';
 import { leanConfigFromRound } from '../services/leanMode';
-import { DEFAULT_IDEAL_PROFILE, IDEAL_DIMENSIONS } from '../config/dimensions';
+import { DEFAULT_IDEAL_PROFILE, IDEAL_DIMENSIONS, TOPIC_SHARES } from '../config/dimensions';
 import { selectableCategories } from '../components/IdealProfilePicker';
 import { SetupTab } from '../components/instructor/SetupTab';
 import { buildApplyUpdates, setupValuesOf, type SetupValues } from '../services/roundConfig';
@@ -156,7 +156,7 @@ describe('Instructor screen, the Setup tab', () => {
     for (const id of ['cfg-budget', 'cfg-market-price', 'cfg-publishing', 'cfg-storage-fee']) {
       expect(out).toMatch(new RegExp(`id="${id}"[^>]*disabled=""`));
     }
-    for (const dim of IDEAL_DIMENSIONS) expect(out).toMatch(new RegExp(`id="ideal-${dim.id}"[^>]*disabled=""`));
+    for (const dim of IDEAL_DIMENSIONS) expect(out).toMatch(new RegExp(`id="ideal-${dim.id}(-1)?"[^>]*disabled=""`));
     expect(out).not.toContain('Use defaults');
   });
 
@@ -412,7 +412,7 @@ describe('Instructor screen, the hidden ideal joke (Setup tab)', () => {
   it('offers the backend strings as option values and labels, dimension by dimension', () => {
     const out = renderWithGame(onTab('setup'), { user: instructor, roundStatuses: { 1: 'CONFIGURED', 2: 'CONFIGURED' }, config: between });
     const options = [...out.matchAll(/<option value="([^"]*)"[^>]*>([^<]*)<\/option>/g)].filter(m => m[1] !== '');
-    const expected = IDEAL_DIMENSIONS.flatMap(d => selectableCategories(d));
+    const expected = IDEAL_DIMENSIONS.flatMap(d => (d.id === 'TOPIC' ? TOPIC_SHARES.flatMap(() => selectableCategories(d)) : selectableCategories(d)));
     expect(options.map(m => m[1])).toEqual(expected);
     expect(options.map(m => m[2].replace(/&amp;/g, '&'))).toEqual(expected);
     expect(text(out)).toContain('Saved as you make each change.');
