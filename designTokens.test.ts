@@ -31,6 +31,7 @@ const tokens: Record<string, string> = {
   '--chart-hosting': '#d9a92b',
   '--chart-never-sold': '#7a4f9a',
   '--chart-discards': '#bdb7ab',
+  '--chart-unsold': '#e07b1f',
   '--chart-round-1': '#a7aaa8',
   '--held': '#c9c3b7',
   '--r-3': '12px',

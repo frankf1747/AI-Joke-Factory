@@ -1159,8 +1159,10 @@ export interface LeanChartsBatch {
   sent_s: number;
   /** Seconds from the start to Marketing's decision; null while it waits. Absent on an older backend. */
   processed_s?: number | null;
-  /** Joke rows, or the round's batch_size while Marketing has not split it. */
+  /** Joke rows, or an assumed 5 while Marketing has not split it. */
   jokes: number;
+  /** False while Marketing has not split the batch (`jokes` is then assumed). Absent on an older backend. */
+  split?: boolean;
   published: number;
   /** Jokes Marketing discarded. Absent on an older backend. */
   discarded?: number;

@@ -154,7 +154,7 @@ const Instructor: React.FC<{ initialTab?: ScreenTab }> = ({ initialTab }) => {
   /* The lean charts show when the round in view is Lean (a Classic round shows a
      notice). The leaderboard's rule: its stats rows carry `lean`, or, before
      stats arrive, the current round's config. Both rounds
-     are loaded (charts 3 and 4 overlay them): an ACTIVE round is polled every
+     are loaded (Debrief compares them): an ACTIVE round is polled every
      10 s, an ENDED one fetched once, a round not yet started not at all. */
   const leanRounds = useMemo(
     () => leanRoundFlags(instructorStatsRound1?.leaderboard, instructorStatsRound2?.leaderboard, config.round === 2 ? 2 : 1, config.marketMode),
@@ -376,8 +376,7 @@ const Instructor: React.FC<{ initialTab?: ScreenTab }> = ({ initialTab }) => {
             <LiveTab
               viewRound={viewRound} leaderboard={boardStatsRows ?? []} boardLean={boardLean}
               boardSort={boardSort} setBoardSort={setBoardSort} boardRanks={boardRanksFor(boardRanks, boardRoundId)}
-              marketOpen={marketOpen} leanPanel={leanPanel} leanChartsRound={leanChartsRound}
-              leanChartsR1={leanChartsR1} leanChartsR2={leanChartsR2}
+              marketOpen={marketOpen} leanPanel={leanPanel} leanCharts={leanChartsRound === 1 ? leanChartsR1 : leanChartsR2}
               rates={viewRound === 1 ? ratesR1 : ratesR2}
             />
           )}
@@ -399,6 +398,7 @@ const Instructor: React.FC<{ initialTab?: ScreenTab }> = ({ initialTab }) => {
               round2Started={roundStatuses[2] === 'ACTIVE' || roundStatuses[2] === 'ENDED'}
               ratesR1={ratesR1} ratesR2={ratesR2}
               roundIds={roundIds} roundStatuses={roundStatuses}
+              leanRounds={leanRounds} chartsR1={leanChartsR1} chartsR2={leanChartsR2}
             />
           )}
           {tab === 'compare' && (

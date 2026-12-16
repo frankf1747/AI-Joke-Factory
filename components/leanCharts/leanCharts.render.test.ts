@@ -1,39 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { createElement, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { NeverSoldChart } from './NeverSoldChart';
 import { WipInventoryChart } from './WipInventoryChart';
 import { DiscardsChart } from './DiscardsChart';
-import { LearningCyclesChart } from './LearningCyclesChart';
-import { cyclesForInstructor, discardsForInstructor } from '../../services/leanCharts';
+import { discardsForInstructor } from '../../services/leanCharts';
 import { leanChartsFixture } from '../../services/leanCharts.testdata';
 
 const html = (el: ReactElement) => renderToStaticMarkup(el);
 const res = leanChartsFixture();
 
-describe('chart 1, % of jokes published but never sold', () => {
-  it('shows its title, subtitle, legend and the empty state', () => {
-    const out = html(createElement(NeverSoldChart, { data: null, teamNames: {} }));
-    expect(out).toContain('% of jokes published but never sold');
-    expect(out).toContain('Per team, highest first. Dashed line: the class.');
-    for (const label of ['Published, never sold', 'Class']) expect(out).toContain(label);
-    expect(out).toContain('No jokes published yet');
-  });
-  it('draws one bar per team, highest share first, with the count behind it', () => {
-    const out = html(createElement(NeverSoldChart, { data: res, teamNames: { '1': 'Punchliners' } }));
-    expect(out).not.toContain('No jokes published yet');
-    expect(out).toContain('title="Punchliners: 2 of 4 published jokes never sold"');
-    expect(out).toMatch(/50%.*2\/4/);
-    expect(out.indexOf('Punchliners')).toBeLessThan(out.indexOf('Team 2'));
-    expect(out).toContain('background:var(--chart-never-sold)');
-    expect(out).toContain('title="Class: 22%"');
-  });
-  it('says when the data is unavailable', () => {
-    expect(html(createElement(NeverSoldChart, { data: res, teamNames: {}, unavailable: true }))).toContain('Chart data unavailable, retrying.');
-  });
-});
-
-describe('chart 2, Work-in-process inventory', () => {
+describe('Work-in-process inventory', () => {
   it('shows its title, subtitle, legend and the empty state before any sample', () => {
     const out = html(createElement(WipInventoryChart, { data: null, teamNames: {} }));
     expect(out).toContain('Work-in-process inventory');
@@ -62,7 +38,7 @@ describe('chart 2, Work-in-process inventory', () => {
   });
 });
 
-describe('chart 3, Jokes discarded by Marketing over time', () => {
+describe('Jokes discarded by Marketing over time', () => {
   it('shows its title, subtitle and the empty state', () => {
     const out = html(createElement(DiscardsChart, { model: discardsForInstructor(null, null) }));
     expect(out).toContain('Jokes discarded by Marketing over time');
@@ -73,20 +49,5 @@ describe('chart 3, Jokes discarded by Marketing over time', () => {
     const out = html(createElement(DiscardsChart, { model: discardsForInstructor(res, null) }));
     expect(out).toContain('recharts-responsive-container');
     expect(out).toContain('>Round 1</span>');
-  });
-});
-
-describe('chart 4, % of published jokes sold, by minute sent', () => {
-  it('shows its title, subtitle and why it is empty', () => {
-    const out = html(createElement(LearningCyclesChart, { model: cyclesForInstructor(null, null) }));
-    expect(out).toContain('% of published jokes sold, by minute sent');
-    expect(out).toContain('Batches sent in each minute, across the class.');
-    expect(out).toContain('No batches sent yet');
-  });
-  it('lists one line per round in the legend and explains the hollow dots', () => {
-    const out = html(createElement(LearningCyclesChart, { model: cyclesForInstructor(res, null) }));
-    expect(out).toContain('>Round 1</span>');
-    expect(out).toContain('Hollow dots: sent too late to judge yet.');
-    expect(out).toContain('recharts-responsive-container');
   });
 });

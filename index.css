@@ -58,6 +58,7 @@
   --chart-hosting:    #d9a92b;
   --chart-never-sold: #7a4f9a;  /* chart category only, never a UI accent */
   --chart-discards:   #bdb7ab;
+  --chart-unsold:     #e07b1f;  /* published, never sold: Debrief's outcome bars */
   --chart-round-1:    #a7aaa8;
   --chart-round-2:    var(--navy);
 

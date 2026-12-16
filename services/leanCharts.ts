@@ -1,18 +1,16 @@
 /**
  * Lean charts — pure transforms from GET .../lean-charts (types/api.ts
- * LeanChartsResponse) to the rows the instructor's four chart cards draw. The components
- * in components/leanCharts only render; every rule is here and in
- * services/leanCharts.test.ts.
+ * LeanChartsResponse) to the rows the instructor's chart cards draw. The components
+ * only render; the rules are here, in wipRows.ts (Live) and in debriefStory.ts (Debrief).
  */
-import type { LeanChartsClassAverage, LeanChartsResponse, LeanChartsTeam } from '../types/api';
+import type { LeanChartsResponse, LeanChartsTeam } from '../types/api';
 
 /** Same meaning, same colour, everywhere: the chart tokens in index.css (spec 3). */
 export const LEAN_CHART_COLORS = {
-  shipping: 'var(--chart-shipping)',     // each batch the Joke Maker sends
   storage: 'var(--chart-storage)',       // waiting on Marketing
-  hosting: 'var(--chart-hosting)',       // unsold on the market
-  neverSold: 'var(--chart-never-sold)',  // published jokes that never sold
-  discarded: 'var(--chart-discards)',
+  sold: 'var(--selling)',
+  unsold: 'var(--chart-unsold)',         // published, no sale
+  discarded: 'var(--chart-discards)',    // never published
   round1: 'var(--chart-round-1)',
   round2: 'var(--chart-round-2)',
   classAverage: 'var(--ink-3)',          // always drawn dashed
@@ -128,7 +126,7 @@ export function leanChartsPanel(
   return notLean[round] ? 'none' : 'charts';
 }
 
-/* ---- Chart 1: % of jokes published but never sold ---------------------------- */
+/* ---- % of jokes published but never sold ---------------------------- */
 
 export interface NeverSoldRow {
   teamId: number;
@@ -173,15 +171,7 @@ export function neverSoldRows(res: LeanChartsResponse | null, teamNames: Record<
     });
 }
 
-/** The class's share: all never-sold jokes over all published jokes; null before any release. */
-export function classNeverSoldShare(rows: ReadonlyArray<NeverSoldRow>): number | null {
-  const released = rows.reduce((n, r) => n + r.released, 0);
-  return released > 0 ? clamp01(rows.reduce((n, r) => n + r.neverSold, 0) / released) : null;
-}
-
-/* ---- Chart 2: Work-in-process inventory: services/idleRows.ts --------------- */
-
-/* ---- Chart 3: Jokes discarded by Marketing over time ------------------------ */
+/* ---- Jokes discarded by Marketing over time ------------------------ */
 
 export interface DiscardsPoint {
   minute: number;
@@ -221,7 +211,7 @@ export function discardsSeries(res: LeanChartsResponse | null): DiscardsPoint[] 
     total += e.n;
     points.push({ minute: e.t / 60, total });
   }
-  const elapsed = leanJudgeTiming(res)?.elapsed;
+  const elapsed = elapsedSeconds(res);
   if (elapsed != null && elapsed / 60 > points[points.length - 1].minute) points.push({ minute: elapsed / 60, total });
   return points;
 }
@@ -237,128 +227,9 @@ export function discardsForInstructor(r1: LeanChartsResponse | null, r2: LeanCha
   return { series, emptyText: anyBatch ? null : NO_BATCHES_TEXT };
 }
 
-/* ---- Chart 4: % of published jokes sold, by minute sent --------------------- */
-
-export interface CyclesPoint {
-  minute: number;
-  /** Sell-through, 0..1. */
-  rate: number;
-  label: string;
-  /** Sent too recently to judge: drawn hollow and left out of the line. */
-  pending: boolean;
-}
-
-export const TOO_RECENT_TEXT = 'Too recent to judge, still selling';
-export const TOO_RECENT_CAPTION = 'Hollow dots: sent too late to judge yet.';
-
-/** Seconds elapsed (started_at → clock_end) and the sample step, from a response. */
-export interface LeanJudgeTiming {
-  elapsed: number;
-  sample: number;
-  /**
-   * Customers keep arriving until the round is ended (steady arrivals), so no
-   * batch is cut off by the end of an arrival window.
-   */
-  steady?: boolean;
-}
-
-/** The response's own clock; null when the round has not started. */
-export function leanJudgeTiming(res: LeanChartsResponse | null | undefined, steady = false): LeanJudgeTiming | null {
-  if (!res?.started_at) return null;
+/** Seconds from the round's start to the response's clock; null when it has not started. */
+function elapsedSeconds(res: LeanChartsResponse): number | null {
+  if (!res.started_at) return null;
   const elapsed = (Date.parse(res.clock_end) - Date.parse(res.started_at)) / 1000;
-  if (!Number.isFinite(elapsed) || !(res.sample_seconds > 0)) return null;
-  return steady ? { elapsed, sample: res.sample_seconds, steady } : { elapsed, sample: res.sample_seconds };
-}
-
-/** On the arrival-window rule, customers arrive within about 15 samples. */
-const windowEnd = (timing: LeanJudgeTiming): number => (timing.steady ? Infinity : 15 * timing.sample);
-
-/**
- * A batch sent less than two samples ago has not had a fair chance to sell, and
- * on the arrival-window rule neither has one sent in the window's last sample
- * or after it: its sell-through is not judged yet. With steady arrivals only
- * the first rule applies.
- */
-export function isTooRecentToJudge(sentS: number, timing: LeanJudgeTiming | null | undefined): boolean {
-  if (!timing) return false;
-  return timing.elapsed - sentS < 2 * timing.sample || sentS >= windowEnd(timing) - timing.sample;
-}
-
-export interface CyclesSeries {
-  key: string;
-  name: string;
-  color: string;
-  /** Marker shape: Round 1 circle, Round 2 triangle. */
-  round: 1 | 2;
-  dashed: boolean;
-  markers: boolean;
-  faded: boolean;
-  points: CyclesPoint[];
-}
-
-export interface CyclesModel {
-  series: CyclesSeries[];
-  /** Set when there is nothing to plot. */
-  emptyText: string | null;
-}
-
-/** One point per batch at the minute it was sent; batches with nothing published
- *  are skipped, and batches too recent to judge are marked pending. */
-export function batchSellThrough(
-  team: LeanChartsTeam | null | undefined,
-  timing: LeanJudgeTiming | null = null,
-): CyclesPoint[] {
-  return [...(team?.batches ?? [])]
-    .filter(b => b.published > 0)
-    .sort((a, b) => a.seq - b.seq)
-    .map(b => ({
-      minute: b.sent_s / 60,
-      rate: clamp01(b.sold / b.published),
-      label: `Batch ${b.seq}: ${b.sold} of ${b.published} sold`,
-      pending: isTooRecentToJudge(b.sent_s, timing),
-    }));
-}
-
-/** The class's pooled sell-through per sample; samples with nothing published
- *  are dropped, and so are samples too recent to judge (bucket start at or after
- *  min(elapsed − 2 samples, window − 1 sample)). */
-export function classSellThrough(
-  avg: LeanChartsClassAverage | null | undefined,
-  timing: LeanJudgeTiming | null = null,
-): CyclesPoint[] {
-  const cut = timing ? Math.min(timing.elapsed - 2 * timing.sample, windowEnd(timing) - timing.sample) : Infinity;
-  return (avg?.sell_through ?? []).flatMap(s =>
-    s.value == null || s.t >= cut
-      ? []
-      : [{
-          minute: s.t / 60,
-          rate: clamp01(s.value),
-          label: `Class: ${Math.round(clamp01(s.value) * 100)}% sold`,
-          pending: false,
-        }],
-  );
-}
-
-function cyclesEmptyText(series: ReadonlyArray<CyclesSeries>, teams: ReadonlyArray<LeanChartsTeam>): string | null {
-  if (series.some(s => s.points.length > 0)) return null;
-  return teams.some(t => t.batches.length > 0) ? NO_RELEASES_TEXT : NO_BATCHES_TEXT;
-}
-
-/** Instructor: the class line per round. `steady`: customers arrive until the round is ended. */
-export function cyclesForInstructor(
-  r1: LeanChartsResponse | null,
-  r2: LeanChartsResponse | null,
-  steady = false,
-): CyclesModel {
-  const series: CyclesSeries[] = [];
-  const teams: LeanChartsTeam[] = [];
-  for (const [round, res] of [[1, r1], [2, r2]] as const) {
-    if (!res) continue;
-    teams.push(...res.teams);
-    series.push({
-      key: `r${round}-class`, name: `Round ${round}`, color: roundColor(round), round,
-      dashed: false, markers: true, faded: false, points: classSellThrough(res.class_average, leanJudgeTiming(res, steady)),
-    });
-  }
-  return { series, emptyText: cyclesEmptyText(series, teams) };
+  return Number.isFinite(elapsed) ? elapsed : null;
 }

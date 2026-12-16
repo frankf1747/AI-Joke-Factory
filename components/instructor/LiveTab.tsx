@@ -1,5 +1,6 @@
-/* The Instructor's Live tab (spec 6b): the class totals, the leaderboard, the
-   four lean charts and the live market. The screen keeps the polling (context,
+/* The Instructor's Live tab (spec 6b): what matters while a round runs. The class totals, the
+   leaderboard, the jokes waiting for Marketing right now and the live market. The plots that
+   compare the rounds are in Debrief. The screen keeps the polling (context,
    useLeanCharts), the stats rows, the sort and the rank moves, so switching tabs
    neither stops nor repeats a fetch and a rank change seen on another tab still
    tags its row. */
@@ -8,9 +9,10 @@ import { createPortal } from 'react-dom';
 import { Maximize2 } from 'lucide-react';
 import { useGame } from '../../context';
 import { Card } from '../../components';
-import { LeanChartsPanel } from '../leanCharts/LeanChartsPanel';
+import { WipInventoryChart } from '../leanCharts/WipInventoryChart';
+import { ChartNotice } from '../leanCharts/chartParts';
 import type { LeanChartsState } from '../../services/useLeanCharts';
-import type { LeanChartsPanelState } from '../../services/leanCharts';
+import { CLASSIC_CHARTS_TEXT, type LeanChartsPanelState } from '../../services/leanCharts';
 import { classTotals, type LeaderboardRow } from '../../services/classTotals';
 import { boardRows, nextBoardSort, type BoardRanks, type BoardSort } from '../../services/liveBoard';
 import { shownFees, type FeeRates } from '../../services/shownFees';
@@ -34,16 +36,15 @@ export interface LiveTabProps {
   marketOpen: boolean;
   /** The charts, the Classic notice, or nothing (a transient 409 in a Lean round). */
   leanPanel: LeanChartsPanelState;
-  leanChartsRound: 1 | 2;
-  leanChartsR1: LeanChartsState;
-  leanChartsR2: LeanChartsState;
+  /** The charts of the round in view. */
+  leanCharts: LeanChartsState;
   /** The round in view's own fee amounts (services/roundRates); the selected config when absent. */
   rates?: FeeRates;
 }
 
 export const LiveTab: React.FC<LiveTabProps> = ({
   viewRound, leaderboard, boardLean, boardSort, setBoardSort, boardRanks, marketOpen,
-  leanPanel, leanChartsRound, leanChartsR1, leanChartsR2, rates,
+  leanPanel, leanCharts, rates,
 }) => {
   const { teamNames, marketItems, config, practice } = useGame();
   // The round in view is priced from its own stored fees, so its Fees match the backend's profit;
@@ -101,15 +102,9 @@ export const LiveTab: React.FC<LiveTabProps> = ({
         document.body,
       )}
 
-      {leanPanel !== 'none' && (
-        <LeanChartsPanel
-          lean={leanPanel === 'charts'}
-          round={leanChartsRound}
-          r1={leanChartsR1}
-          r2={leanChartsR2}
-          teamNames={teamNames}
-          steady={config.customersPerMinutePerTeam > 0}
-        />
+      {leanPanel === 'classic' && <ChartNotice text={CLASSIC_CHARTS_TEXT} />}
+      {leanPanel === 'charts' && (
+        <WipInventoryChart data={leanCharts.data} teamNames={teamNames} unavailable={leanCharts.unavailable} />
       )}
 
       <LiveMarket items={marketItems ?? []} open={marketOpen} teamNames={teamNames} />
