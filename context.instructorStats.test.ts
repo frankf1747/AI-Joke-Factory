@@ -25,4 +25,10 @@ describe('normalizeInstructorStats', () => {
     const out = normalizeInstructorStats({ data: { round_id: 1, leaderboard: [row({})] } });
     expect(out.leaderboard[0]).not.toHaveProperty('lean');
   });
+
+  it('keeps the balance the leaderboard shows, and leaves it out when the backend sends none', () => {
+    const [a, b] = normalizeInstructorStats({ data: { round_id: 1, leaderboard: [row({ balance: 23.5 }), row({})] } }).leaderboard;
+    expect(a.balance).toBe(23.5);
+    expect(b).not.toHaveProperty('balance');
+  });
 });

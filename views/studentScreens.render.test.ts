@@ -498,7 +498,7 @@ describe('Split stage', () => {
 
   it('Round 2 shows the cut count and the limit', () => {
     const out = render({ round: 2, initialCuts: [4, 8, 14, 18] });
-    expect(out).toContain('4, up to 10');
+    expect(out).toContain('4 cut, 1 to 10 allowed');
     expect(out).toContain('All split. Check the jokes, then confirm.');
     expect(confirmButton(out)).not.toMatch(DISABLED);
   });

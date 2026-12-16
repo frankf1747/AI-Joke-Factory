@@ -208,7 +208,7 @@ export const BatchSplitter: React.FC<{
           <span className="inline-flex items-center">
             {round === 1 && <Squares filled={splits.length} total={batchSize} />}
             <span className="tabular-nums" style={{ fontFamily: MONO }}>
-              {round === 1 ? `${splits.length} of ${batchSize}` : `${splits.length}, up to ${limit}`}
+              {round === 1 ? `${splits.length} of ${batchSize}` : `${splits.length} cut, 1 to ${limit} allowed`}
             </span>
           </span>
         </div>

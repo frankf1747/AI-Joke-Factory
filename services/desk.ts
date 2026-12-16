@@ -58,7 +58,7 @@ export function splitStatus(a: SplitStatusInput): SplitStatus {
   }
   return count <= a.limit
     ? { count, valid: true, message: 'All split. Check the jokes, then confirm.' }
-    : { count, valid: false, message: `Round 2 allows up to ${a.limit}; you have ${count}.` };
+    : { count, valid: false, message: `Round 2 allows 1 to ${a.limit} jokes; you have ${count}.` };
 }
 
 export interface LatestRelease {

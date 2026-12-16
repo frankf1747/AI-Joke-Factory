@@ -675,6 +675,8 @@ export function normalizeInstructorStats(raw: any): ApiInstructorStatsResponse {
     discarded_jokes: Number(item.discarded_jokes ?? item.DiscardedJokes ?? 0),
     batches_processed: Number(item.batches_processed ?? item.BatchesProcessed ?? 0),
     profit: Number(item.profit ?? item.Profit ?? 0),
+    // Absent on a backend that predates it; the leaderboard then shows a dash.
+    ...(item.balance != null ? { balance: Number(item.balance) } : {}),
     total_jokes: Number(item.total_jokes ?? item.TotalJokes ?? 0),
     published_jokes: Number(item.published_jokes ?? item.PublishedJokes ?? 0),
     // Lean rounds only: the leaderboard, debrief and learning curve key off it.

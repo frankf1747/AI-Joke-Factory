@@ -25,7 +25,7 @@ const RoundBar: React.FC<{ o: JokeOutcomes; max: number }> = ({ o, max }) => {
   const parts = partsOf(o);
   const drawn = parts.filter(p => p.count > 0);
   return (
-    <figure className="m-0 min-w-0 flex-1 basis-[300px]" aria-label={outcomeLine(o)}>
+    <figure className="m-0 min-w-0 max-w-[560px] flex-1 basis-[300px]" aria-label={outcomeLine(o)}>
       <figcaption className="mb-2 text-[14px] font-semibold" style={{ color: 'var(--ink)' }}>
         Round {o.round} <span className="font-normal" style={{ color: 'var(--ink-3)' }}>{o.made} {o.made === 1 ? 'joke' : 'jokes'} made{o.ended ? '' : ' so far'}</span>
       </figcaption>

@@ -267,6 +267,8 @@ export class InstructorPage {
   async startRoundOne(): Promise<void> {
     await expect(this.startRound(1)).toBeEnabled({ timeout: POLL_BUDGET_MS });
     await this.startRound(1).click();
+    // Starting a round always asks first (components/instructor/StartRoundDialog.tsx).
+    await this.page.getByRole('dialog', { name: 'Start Round 1?' }).getByRole('button', { name: 'Start Round 1' }).click();
     await expect(this.endRound(1)).toBeVisible({ timeout: POLL_BUDGET_MS });
   }
 }

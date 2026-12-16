@@ -11,7 +11,7 @@ describe('Tutorial', () => {
   it('shows the instructor steps', () => {
     expect(html).toContain('Instructor');
     expect(html).toContain('Set up the class');
-    expect(html).toContain('Step 1 of 6');
+    expect(html).toContain('Step 1 of 7');
   });
 
   it('follows the Setup, Teams, Live and Debrief tabs and drops the tuning knobs', () => {

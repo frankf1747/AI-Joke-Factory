@@ -124,23 +124,28 @@ export function buildSteps(): Step[] {
     },
     {
       t: 'Seat the pairs',
-      b: 'Students join in pairs and wait in the lobby on the Teams tab. Auto-assign seats them into teams of one Joke Maker pair and one Marketing pair; it is off while a round runs. Drag a pair to move it, use ⇄ to switch a team\'s two roles and × to remove an account. Team names are kept in this browser only.',
+      b: 'Students join in pairs and wait in the lobby on the Teams tab. Auto-assign seats them into teams of one Joke Maker pair and one Marketing pair; it is off while a round or practice runs. Once seated, students get a one-minute walkthrough, and the control bar counts how many pairs have finished it. Drag a pair to move it, use ⇄ to switch a team\'s two roles and × to remove an account.',
       v: () => <CostChip lines={[['4 teams', '8 pairs'], ['Joke Maker', '1 pair per team'], ['Marketing', '1 pair per team']]} />,
     },
     {
+      t: 'Practice first, if you like',
+      b: 'Start practice lets the same teams try the real screens for 5 minutes. It ends on its own, nothing in it counts, and every team is back to zero before Round 1. It can run once per class. To skip it, press Start Round 1.',
+      v: () => <CostChip lines={[['Start practice', '5 minutes, nothing counts'], ['Start Round 1', 'the real game']]} />,
+    },
+    {
       t: 'Start and watch',
-      b: 'Press Start Round 1 in the control bar above the tabs. Rounds do not end on their own: customers keep arriving until you press End Round 1. The Live tab shows class totals, the leaderboard (Present puts it on the big screen), the four lean charts and the live market.',
-      v: () => <CostChip lines={[['Class totals', 'sales, profit, costs'], ['Leaderboard', 'sort or Present'], ['Lean charts', 'four, in a grid'], ['Live market', 'best sellers first']]} />,
+      b: 'Press Start Round 1 in the control bar above the tabs and confirm. Rounds do not end on their own: customers keep arriving until you press End Round 1. The Live tab shows class totals, the leaderboard (Present puts it on the big screen), the jokes waiting for Marketing right now and the live market.',
+      v: () => <CostChip lines={[['Class totals', 'sales, profit, costs'], ['Leaderboard', 'sort or Present'], ['Work in process', 'waiting right now'], ['Live market', 'best sellers first']]} />,
     },
     {
       t: 'Between rounds',
-      b: 'After Round 1, turn on Show students their teammates so each Joke Maker pair can sit with its Marketing pair, then press Start Round 2. That move is the intervention that fixes the information flow. The Round 1 and Round 2 switch only changes which round you view; Start and End always act on the round in play.',
+      b: 'After Round 1, press Show teammates so each Joke Maker pair can sit with its Marketing pair. Start Round 2 stays off until you do. That move is the intervention that fixes the information flow. The Round 1 and Round 2 switch only changes which round you view; Start and End always act on the round in play.',
       v: () => <RoundMini />,
     },
     {
       t: 'Debrief',
-      b: 'When both rounds have ended, press Open debrief. The Debrief tab puts Round 1 next to Round 2 for every team: profit and its change, jokes never sold, and costs. Ask the teams what changed.',
-      v: () => <CostChip lines={[['Profit', 'Round 1, Round 2, change'], ['Never sold', 'Round 1, Round 2'], ['Costs', 'Round 1, Round 2']]} />,
+      b: 'When both rounds have ended, press Open debrief. It shows what happened to every joke in each round, both rounds side by side for every team, the customer each round was hiding, and the best sellers. The hidden customers appear only once Round 2 has ended.',
+      v: () => <CostChip lines={[['Every joke', 'sold, never sold, wasted'], ['Per team', 'Round 1 beside Round 2'], ['Customers', 'revealed at the end']]} />,
     },
   ];
 }

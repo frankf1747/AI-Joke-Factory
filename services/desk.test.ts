@@ -83,7 +83,7 @@ describe('splitStatus', () => {
   });
   it('Round 2 allows one up to the limit', () => {
     expect(splitStatus({ ...r2, cuts: 11, remainder: '' })).toEqual({
-      count: 11, valid: false, message: 'Round 2 allows up to 10; you have 11.',
+      count: 11, valid: false, message: 'Round 2 allows 1 to 10 jokes; you have 11.',
     });
     expect(splitStatus({ ...r2, cuts: 10, remainder: '' }).valid).toBe(true);
     expect(splitStatus({ ...r2, cuts: 1, remainder: '' }).valid).toBe(true);
