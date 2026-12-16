@@ -8,6 +8,8 @@ import React, { useState } from 'react';
 import { useGame } from '../../context';
 import { Button, Modal } from '../../components';
 import { pairNames } from '../../services/format';
+import { practiceRunning } from '../../services/practice';
+import { walkthroughLabel } from '../../services/walkthroughStatus';
 import {
   autoAssignBlock, autoAssignCount, dropAction, seatedTeams,
   type DropTarget, type MoveBody, type PairMove, type SeatPair, type SeatedTeam,
@@ -22,8 +24,10 @@ export interface TeamsBoardProps {
   autoAssignTeams: number;
   /** Waiting plus assigned pairs: everyone Auto-assign reshuffles. */
   totalPairs: number;
-  /** Why Auto-assign is off (autoAssignBlock): a round is running, or the statuses are not known yet. */
-  autoAssignOff: 'running' | 'unknown' | null;
+  /** Why Auto-assign is off (autoAssignBlock): practice or a round is running, or the statuses are not known yet. */
+  autoAssignOff: 'running' | 'practice' | 'unknown' | null;
+  /** Before Round 1: each seated pair shows how far it is in the walkthrough. */
+  showWalkthrough?: boolean;
   busyTeams: number[];
   /** The drop zone under the dragged pair, for its highlight. */
   dropKey: string | null;
@@ -46,7 +50,7 @@ const CHIP_BUTTON =
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 export const TeamsBoard = ({
-  teams, waiting, waitingCount, autoAssignTeams, totalPairs, autoAssignOff, busyTeams, dropKey,
+  teams, waiting, waitingCount, autoAssignTeams, totalPairs, autoAssignOff, showWalkthrough = false, busyTeams, dropKey,
   onDropKey, onRename, onAutoAssign, onConfirm, onMove, onExchange, onSwap,
 }: TeamsBoardProps): React.ReactElement => {
   const zone = (key: string, target: DropTarget) => ({
@@ -120,7 +124,16 @@ export const TeamsBoard = ({
         <span className="text-[12.5px]" style={{ color: 'var(--ink-3)' }}>{seat === 'JM' ? 'Joke Maker' : 'Marketing'}</span>
         <span className="flex min-w-0 flex-wrap gap-1.5">
           {pairs.length > 0
-            ? pairs.map(p => chip(p, team))
+            ? pairs.map(p => (
+              <React.Fragment key={p.userId}>
+                {chip(p, team)}
+                {showWalkthrough && (
+                  <span className="self-center text-[12px]" style={{ color: p.walkthrough === 'DONE' ? 'var(--selling)' : 'var(--ink-3)' }}>
+                    {walkthroughLabel(p.walkthrough)}
+                  </span>
+                )}
+              </React.Fragment>
+            ))
             : <span className="text-[13px] italic" style={{ color: 'var(--ink-4)' }}>Empty</span>}
         </span>
       </div>
@@ -131,6 +144,8 @@ export const TeamsBoard = ({
   const autoAssignLabel = autoAssignTeams >= 1 ? `Auto-assign ${plural(autoAssignTeams, 'team', 'teams')}` : 'Auto-assign';
   const sub = autoAssignOff === 'running'
     ? 'Auto-assign is off while a round runs. Drag pairs to move them.'
+    : autoAssignOff === 'practice'
+      ? 'Auto-assign is off during practice. Drag pairs to move them.'
     : autoAssignOff === 'unknown'
       ? 'Checking the round status. Auto-assign waits until it is known.'
       : totalPairs < 2
@@ -198,7 +213,7 @@ export const TeamsBoard = ({
 /** initialConfirm opens a confirm on first render (the render tests use it). */
 export const TeamsTab: React.FC<{ initialConfirm?: TeamsConfirm }> = ({ initialConfirm }) => {
   const {
-    instructorLobby, roundStatuses, teamNames, updateTeamName, formTeams, swapTeamRoles, movePair, exchangePairs, deleteUser,
+    instructorLobby, roundStatuses, practice, teamNames, updateTeamName, formTeams, swapTeamRoles, movePair, exchangePairs, deleteUser,
   } = useGame();
   const [confirm, setConfirm] = useState<TeamsConfirm | null>(initialConfirm ?? null);
   const [busyTeams, setBusyTeams] = useState<number[]>([]);
@@ -212,7 +227,7 @@ export const TeamsTab: React.FC<{ initialConfirm?: TeamsConfirm }> = ({ initialC
   const waitingCount = summary?.waiting ?? waiting.length;
   const autoAssignTeams = autoAssignCount(summary);
   const totalPairs = (summary?.waiting ?? 0) + (summary?.assigned ?? 0);
-  const autoAssignOff = autoAssignBlock(roundStatuses);
+  const autoAssignOff = autoAssignBlock(roundStatuses, practiceRunning(practice));
 
   const swap = async (teamId: number) => {
     if (busyTeams.includes(teamId)) return;
@@ -229,7 +244,7 @@ export const TeamsTab: React.FC<{ initialConfirm?: TeamsConfirm }> = ({ initialC
     <>
       <TeamsBoard
         teams={teams} waiting={waiting} waitingCount={waitingCount} autoAssignTeams={autoAssignTeams}
-        totalPairs={totalPairs} autoAssignOff={autoAssignOff} busyTeams={busyTeams} dropKey={dropKey} onDropKey={setDropKey}
+        totalPairs={totalPairs} autoAssignOff={autoAssignOff} showWalkthrough={roundStatuses[1] === 'CONFIGURED'} busyTeams={busyTeams} dropKey={dropKey} onDropKey={setDropKey}
         onRename={updateTeamName} onAutoAssign={() => { void formTeams(); }} onConfirm={setConfirm}
         onMove={(userId, body) => { void movePair(userId, body); }}
         onExchange={(first, second) => { void exchangePairs(first, second); }} onSwap={teamId => { void swap(teamId); }}

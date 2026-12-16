@@ -1,14 +1,14 @@
 /* The Instructor's Teams tab (spec 6b, 7.4) as plain data: the lobby read into
    team cards with a Joke Maker slot and a Marketing slot, the honest
    Auto-assign count, and what a drop sends to PATCH …/users/:uid. */
-import type { InstructorLobby } from '../types';
+import type { InstructorLobby, WalkthroughStatus } from '../types';
 import { pairNames } from './format';
 import type { PhaseStatuses } from './instructorPhase';
 
 /** A seat on the wire: PATCH accepts JM or MARKETING (never QC). */
 export type Seat = 'JM' | 'MARKETING';
 
-export interface SeatPair { userId: number; name: string }
+export interface SeatPair { userId: number; name: string; walkthrough?: WalkthroughStatus }
 
 export interface SeatedTeam {
   id: number;
@@ -48,7 +48,7 @@ export function seatedTeams(lobby: InstructorLobby | null, teamNames: Record<str
     .map(t => {
       const team: SeatedTeam = { id: Number(t.team.id), name: teamNames[String(t.team.id)] || t.team.name, jm: [], marketing: [] };
       for (const m of t.members) {
-        const pair = { userId: Number(m.user_id), name: pairNames(m.display_name) || m.display_name };
+        const pair = { userId: Number(m.user_id), name: pairNames(m.display_name) || m.display_name, ...(m.walkthrough ? { walkthrough: m.walkthrough } : {}) };
         (seatOf(m.role) === 'MARKETING' ? team.marketing : team.jm).push(pair);
       }
       return team;
@@ -64,11 +64,12 @@ export function autoAssignCount(summary: { waiting: number; assigned: number } |
 
 /**
  * Why Auto-assign is off, or null when it may run. POST /assign reshuffles every pair, so it is
- * off while either round runs ('running'), and until the first status poll lands after a refresh
+ * off while practice ('practice') or either round ('running') runs, and until the first status poll lands after a refresh
  * ('unknown', both statuses null), since a round may be running.
  */
-export function autoAssignBlock(statuses: PhaseStatuses): 'running' | 'unknown' | null {
+export function autoAssignBlock(statuses: PhaseStatuses, practiceOn = false): 'running' | 'practice' | 'unknown' | null {
   if (statuses[1] === 'ACTIVE' || statuses[2] === 'ACTIVE') return 'running';
+  if (practiceOn) return 'practice';
   if (statuses[1] == null && statuses[2] == null) return 'unknown';
   return null;
 }

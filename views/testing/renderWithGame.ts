@@ -35,13 +35,13 @@ export function fakeGame(over: Partial<GameContextType> = {}): GameContextType {
   const done = async () => {};
   return {
     user: null, roster: [], login: done, instructorLogin: async () => 'failed', logout: () => {},
-    config: TEST_CONFIG, updateConfig: async () => ({ saved: true, feeRounds: [] }), setRound: () => {}, setGameActive: done, endRound: done,
+    config: TEST_CONFIG, updateConfig: async () => ({ saved: true, feeRounds: [] }), setRound: () => {}, setGameActive: async () => true, endRound: done, startPractice: done, endPractice: done, reportWalkthrough: () => {},
     toggleTeamPopup: done, resetGame: async () => true, formTeams: done, resetToLobby: () => {},
     swapTeamRoles: done, movePair: done, exchangePairs: done,
     teamNames: {}, updateTeamName: () => {}, updateUser: done, deleteUser: done,
     batches: [], addBatch: done, submitRawBatch: async () => true, splitBatch: done, unsplitBatch: done,
     publishBatch: async () => true, sales: {},
-    roundId: 1, roundIds: { 1: 1, 2: 2 }, roundStatuses: { 1: 'ACTIVE', 2: 'CONFIGURED' }, roundTimes: { 1: { startedAt: null, endedAt: null }, 2: { startedAt: null, endedAt: null } },
+    roundId: 1, roundIds: { 1: 1, 2: 2 }, roundStatuses: { 1: 'ACTIVE', 2: 'CONFIGURED' }, roundTimes: { 1: { startedAt: null, endedAt: null }, 2: { startedAt: null, endedAt: null } }, practice: null,
     marketItems: [], teamSummary: null, teamFeedback: null, instructorLobby: null, instructorStats: null,
     instructorStatsRound1: null, instructorStatsRound2: null, qcQueue: null, qcQueueSize: null,
     ...over,

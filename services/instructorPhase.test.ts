@@ -12,6 +12,23 @@ describe('instructorPhase', () => {
   });
 });
 
+describe('practice', () => {
+  const lobby = { 1: 'CONFIGURED', 2: 'CONFIGURED' } as const;
+  it('is its own phase, offering only End practice, and never outranks a running round', () => {
+    expect(instructorPhase(lobby, true)).toBe('practice');
+    expect(phaseAction('practice')).toBe('end-practice');
+    expect(defaultViewRound('practice')).toBe(1);
+    expect(instructorPhase({ 1: 'ACTIVE', 2: 'CONFIGURED' }, true)).toBe('r1-running');
+  });
+  it('starting or ending leaves the open tab alone; Round 1 then opens Live', () => {
+    const inSetup = { tab: 'setup', phase: 'lobby' } as const;
+    const during = followPhase<string>(inSetup, 'practice');
+    expect(during).toEqual({ tab: 'setup', phase: 'practice' });
+    expect(followPhase(during, 'lobby')).toEqual({ tab: 'setup', phase: 'lobby' });
+    expect(followPhase(during, 'r1-running').tab).toBe('live');
+  });
+});
+
 describe('defaultTab', () => {
   it('opens Teams in the lobby, Live during and between rounds, Debrief at the end', () => {
     expect(defaultTab('lobby')).toBe('teams');

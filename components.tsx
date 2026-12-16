@@ -5,6 +5,7 @@ import { Role } from './types';
 import { isWatchMode } from './services/watchMode';
 import { fmtClock, pairNames } from './services/format';
 import { headerRound, type HeaderRound } from './services/headerRound';
+import { practiceNotice, practiceRunning } from './services/practice';
 import { useNow } from './components/NextStep';
 import Tutorial from './components/Tutorial';
 import { GuidedTour, TourErrorBoundary } from './components/tour/GuidedTour';
@@ -85,7 +86,7 @@ export function tourPhaseAfterPoll(phase: TourPhase, roundActive: boolean, class
  * suppress the auto-open on mount #2.
  */
 const TutorialLauncher: React.FC<{ role: Role; tourView?: React.ComponentType }> = ({ role, tourView }) => {
-  const { config, roundId, roundStatuses } = useGame();
+  const { config, roundId, roundStatuses, reportWalkthrough } = useGame();
   const watch = isWatchMode();
   /* Running by either source. Every poll refreshes the round statuses, the
      waiting room's included, while config.isActive can still hold the waiting
@@ -123,6 +124,20 @@ const TutorialLauncher: React.FC<{ role: Role; tourView?: React.ComponentType }>
   }
   const nextPhase = tourPhaseAfterPoll(phase, roundRunning, classOver);
   if (nextPhase !== phase) setPhase(nextPhase);
+
+  /* Tells the instructor where this pair is: STARTED when the tour opens, DONE once nothing is
+     left to watch (finished, skipped, or seen before in this browser). A replay after that
+     reports nothing. The server clears it when the pair's role changes, and the new role's
+     screen mounts its own launcher. */
+  const reported = React.useRef<'STARTED' | 'DONE' | null>(null);
+  const progress = !tourRole || watch ? null : phase === 'tour' ? 'STARTED' : phase === 'idle' ? 'DONE' : null;
+  React.useEffect(() => {
+    if (progress == null || reported.current === 'DONE' || reported.current === progress) return;
+    reported.current = progress;
+    reportWalkthrough(progress);
+    // Only a change of progress is news; the action itself is a new function every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [progress]);
 
   if (watch) return null;
 
@@ -220,7 +235,7 @@ const ANDON = {
 /** The round the header shows, its state and clock, ticking each second. Inside the tour's demo
  *  stage the script's clock drives it, as it does the Next step line. */
 function useHeaderRound(): HeaderRound {
-  const { config, roundStatuses, roundTimes } = useGame();
+  const { config, roundStatuses, roundTimes, practice } = useGame();
   const demoUi = useDemoUi();
   const wallNow = useNow(1000, demoUi !== null);
   return headerRound({
@@ -228,6 +243,7 @@ function useHeaderRound(): HeaderRound {
     statuses: roundStatuses,
     times: roundTimes,
     now: demoUi ? demoUi.clockMs : wallNow,
+    practice,
   });
 }
 
@@ -238,7 +254,7 @@ const Andon: React.FC<{ h: HeaderRound }> = ({ h }) => {
     <div className="flex shrink-0 items-center gap-3 whitespace-nowrap" data-header-state={h.state}>
       <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0" style={{ background: color }} />
       <span className="text-sm font-semibold" style={{ color }}>{word}</span>
-      <span className="text-sm text-[color:var(--ink-2)]">Round {h.round}</span>
+      <span className="text-sm text-[color:var(--ink-2)]">{h.practice ? 'Practice' : `Round ${h.round}`}</span>
       <span className="flex items-baseline gap-1.5">
         <span className="font-mono text-base font-medium tabular-nums text-[color:var(--ink)]">{fmtClock(h.clockSecs)}</span>
         <span className="text-[11px] text-[color:var(--ink-3)]">{h.clockLabel}</span>
@@ -252,7 +268,7 @@ export const RoleLayout: React.FC<{
   /** The screen this layout wraps. The students' guided tour replays it with sample data. */
   tourView?: React.ComponentType;
 }> = ({ children, tourView }) => {
-  const { user, logout, teamNames, teamSummary } = useGame();
+  const { user, logout, teamNames, teamSummary, practice, roundStatuses } = useGame();
   /* Inside the guided tour's demo stage the header has no tutorial launcher: it
      would start a tour inside the tour and write seen-flags to localStorage. */
   const demoMode = useDemoMode();
@@ -261,6 +277,7 @@ export const RoleLayout: React.FC<{
   if (!user) return null;
 
   const isStudent = user.role === Role.JOKE_MAKER || user.role === Role.QUALITY_CONTROL;
+  const notice = isStudent ? practiceNotice(practice, practiceRunning(practice) ? null : roundStatuses[1]) : null;
   // Local registry name, then the summary's name, then "Team n".
   const teamName = teamNames[user.team] || teamSummary?.team?.name || `Team ${user.team}`;
   const roleLabel = ROLE_LABEL[user.role] ?? user.role;
@@ -307,6 +324,11 @@ export const RoleLayout: React.FC<{
           </div>
         </div>
         <div aria-hidden="true" className="h-[3px] w-full" style={{ background: ANDON[round.state].color }} />
+        {notice && (
+          <p role="status" className="m-0 px-4 py-2 text-center text-sm font-medium" style={{ background: 'var(--navy-tint)', color: 'var(--navy)' }}>
+            {notice}
+          </p>
+        )}
       </header>
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {children}

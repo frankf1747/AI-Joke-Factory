@@ -16,6 +16,7 @@ import { boardRows, nextBoardSort, type BoardRanks, type BoardSort } from '../..
 import { shownFees, type FeeRates } from '../../services/shownFees';
 import { ClassTotalsRow, LeaderboardTable, PresentBoard, QUIET_BUTTON, QUIET_BUTTON_STYLE } from './LiveBoard';
 import { LiveMarket } from './LiveMarket';
+import { practiceRunning } from '../../services/practice';
 
 type Setter<T> = React.Dispatch<React.SetStateAction<T>>;
 
@@ -44,7 +45,7 @@ export const LiveTab: React.FC<LiveTabProps> = ({
   viewRound, leaderboard, boardLean, boardSort, setBoardSort, boardRanks, marketOpen,
   leanPanel, leanChartsRound, leanChartsR1, leanChartsR2, rates,
 }) => {
-  const { teamNames, marketItems, config } = useGame();
+  const { teamNames, marketItems, config, practice } = useGame();
   // The round in view is priced from its own stored fees, so its Fees match the backend's profit;
   // only charged fees show.
   const roundRates = rates ?? config;
@@ -64,6 +65,13 @@ export const LiveTab: React.FC<LiveTabProps> = ({
     setPresenting(false);
     presentRef.current?.focus();
   }, []);
+  if (practiceRunning(practice)) {
+    return (
+      <Card title="Practice is running">
+        <p className="text-sm" style={{ color: 'var(--ink-2)' }}>Its results are not kept, so there is nothing to show here. This tab fills in once Round 1 starts.</p>
+      </Card>
+    );
+  }
   return (
     <>
       <ClassTotalsRow totals={totals} shown={shown} />

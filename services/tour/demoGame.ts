@@ -11,7 +11,7 @@ import type { GameContextType } from '../../context';
 
 type DemoActionKey =
   | 'login' | 'instructorLogin' | 'logout'
-  | 'updateConfig' | 'setRound' | 'setGameActive' | 'endRound' | 'toggleTeamPopup' | 'resetGame'
+  | 'updateConfig' | 'setRound' | 'setGameActive' | 'endRound' | 'startPractice' | 'endPractice' | 'reportWalkthrough' | 'toggleTeamPopup' | 'resetGame'
   | 'formTeams' | 'resetToLobby' | 'swapTeamRoles' | 'movePair' | 'exchangePairs'
   | 'updateTeamName' | 'updateUser' | 'deleteUser'
   | 'addBatch' | 'submitRawBatch' | 'splitBatch' | 'unsplitBatch' | 'publishBatch';
@@ -29,8 +29,11 @@ export const DEMO_ACTIONS: Pick<GameContextType, DemoActionKey> = {
   logout: () => undefined,
   updateConfig: async () => ({ saved: false, feeRounds: [] }),
   setRound: () => undefined,
-  setGameActive: done,
+  setGameActive: refused,
   endRound: done,
+  startPractice: done,
+  endPractice: done,
+  reportWalkthrough: () => undefined,
   toggleTeamPopup: done,
   resetGame: refused,
   formTeams: done,

@@ -4,6 +4,7 @@ import { useGame } from '../context';
 import { Role } from '../types';
 import { pairNames } from '../services/format';
 import { headerRound, type HeaderRound } from '../services/headerRound';
+import { practiceRunning } from '../services/practice';
 import { isWatchMode } from '../services/watchMode';
 
 const LOGO = 'https://www.anderson.ucla.edu/themes/custom/ucla_anderson/logo.svg';
@@ -41,7 +42,8 @@ const ROLES: { key: SeatRole; summary: string; steps: string[] }[] = [
 type Statuses = Record<1 | 2, 'CONFIGURED' | 'ACTIVE' | 'ENDED' | null>;
 
 /** The round this pair will join: a running round, else Round 2 once Round 1 has ended, else Round 1. */
-export function nextRoundStep(statuses: Statuses): { title: string; sub: string } {
+export function nextRoundStep(statuses: Statuses, practiceOn = false): { title: string; sub: string } {
+  if (practiceOn) return { title: 'Practice is running', sub: "You join as soon as you're seated. Nothing in practice counts." };
   const running = statuses[1] === 'ACTIVE' ? 1 : statuses[2] === 'ACTIVE' ? 2 : null;
   if (running) return { title: `Round ${running} is running`, sub: "You join as soon as you're seated." };
   const n = statuses[1] === 'ENDED' ? 2 : 1;
@@ -51,9 +53,9 @@ export function nextRoundStep(statuses: Statuses): { title: string; sub: string 
 const SHEET: React.CSSProperties = { background: 'var(--sheet)', borderColor: 'var(--rule)' };
 
 const Header: React.FC<{ names: string }> = ({ names }) => {
-  const { config, roundStatuses, roundTimes, logout } = useGame();
+  const { config, roundStatuses, roundTimes, practice, logout } = useGame();
   // The andon shows state and round only, so the clock's "now" never matters here.
-  const h = headerRound({ selectedRound: config.round === 2 ? 2 : 1, statuses: roundStatuses, times: roundTimes, now: 0 });
+  const h = headerRound({ selectedRound: config.round === 2 ? 2 : 1, statuses: roundStatuses, times: roundTimes, now: 0, practice });
   const andon = ANDON[h.state];
 
   return (
@@ -70,7 +72,7 @@ const Header: React.FC<{ names: string }> = ({ names }) => {
             style={{ background: andon.lamp, boxShadow: `0 0 0 3px color-mix(in srgb, ${andon.lamp} 22%, transparent)` }}
           />
           <span className="text-[13px] font-semibold" style={{ color: andon.text }}>{andon.word}</span>
-          <span className="text-[13px] text-[color:var(--ink-3)]">Round {h.round}</span>
+          <span className="text-[13px] text-[color:var(--ink-3)]">{h.practice ? 'Practice' : `Round ${h.round}`}</span>
         </div>
         <div className="flex items-center justify-end gap-[18px] sm:flex-1 min-w-0">
           <img src={LOGO} alt="UCLA Anderson" className="hidden sm:block h-[30px] w-auto" />
@@ -98,8 +100,8 @@ const Header: React.FC<{ names: string }> = ({ names }) => {
 
 /** Where a signed-in pair waits until the instructor gives it a team and a role. */
 const WaitingRoom: React.FC = () => {
-  const { user, roundStatuses, config } = useGame();
-  const nextStep = nextRoundStep(roundStatuses);
+  const { user, roundStatuses, config, practice } = useGame();
+  const nextStep = nextRoundStep(roundStatuses, practiceRunning(practice));
   const names = pairNames(user?.display_name ?? '');
   const seated = seatRole(user?.role);
   const seatName = seated ? SEAT_NAME[seated] : null;

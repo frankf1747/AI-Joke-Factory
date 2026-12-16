@@ -13,7 +13,7 @@ describe('normalizeInstructorLobby', () => {
     Summary: { Waiting: 1, Assigned: 2, Dropped: 0, TeamCount: 1 },
     Teams: [{
       Team: { id: 3, name: 'Team 3', created_at: '2026-01-12T10:10:00Z' },
-      Members: [{ UserID: 12, DisplayName: 'Alice', Role: 'JM' }, { UserID: 13, DisplayName: 'Bo', Role: 'MARKETING' }],
+      Members: [{ UserID: 12, DisplayName: 'Alice', Role: 'JM', Walkthrough: 'DONE' }, { UserID: 13, DisplayName: 'Bo', Role: 'MARKETING' }],
     }],
     Unassigned: [{ UserID: 20, DisplayName: 'Carol', Status: 'WAITING' }],
   };
@@ -25,8 +25,8 @@ describe('normalizeInstructorLobby', () => {
     expect(out.teams).toEqual([{
       team: { id: 3, name: 'Team 3', created_at: '2026-01-12T10:10:00Z' },
       members: [
-        { user_id: 12, display_name: 'Alice', role: 'JM' },
-        { user_id: 13, display_name: 'Bo', role: 'MARKETING' },
+        { user_id: 12, display_name: 'Alice', role: 'JM', walkthrough: 'DONE' },
+        { user_id: 13, display_name: 'Bo', role: 'MARKETING', walkthrough: '' },
       ],
     }]);
     expect(out.unassigned).toEqual([{ user_id: 20, display_name: 'Carol', status: 'WAITING' }]);
@@ -48,7 +48,7 @@ describe('normalizeInstructorLobby', () => {
       customers: [{ user_id: 6, display_name: 'Eve', role: 'CUSTOMER' }],
       unassigned: [],
     }, null);
-    expect(out.teams[0].members[0]).toEqual({ user_id: 5, display_name: 'Dee', role: 'JM' });
+    expect(out.teams[0].members[0]).toEqual({ user_id: 5, display_name: 'Dee', role: 'JM', walkthrough: '' });
     expect(out.customers).toEqual([{ user_id: 6, display_name: 'Eve', role: 'CUSTOMER' }]);
   });
 

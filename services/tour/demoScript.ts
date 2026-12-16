@@ -335,6 +335,7 @@ export function initialDemoState(options: DemoOptions): DemoState {
       teamNames: { [String(DEMO_TEAM_ID)]: DEMO_TEAM_NAME },
       batches: [earlier],
       sales: {},
+      practice: null,
       roundId: 1,
       // The demo's round (id 1) is the one the tour is played for, and it opened at the demo's
       // start, so the header reads "Round 2" in a Round 2 tour and its clock reads a few minutes.

@@ -4,6 +4,7 @@ import { Button, RoleLayout, Modal } from '../components';
 import { BotPanel, botPanelRequested } from '../components/BotPanel';
 import { isWatchMode } from '../services/watchMode';
 import { ControlBar } from '../components/instructor/ControlBar';
+import { StartRoundDialog } from '../components/instructor/StartRoundDialog';
 import { LiveTab } from '../components/instructor/LiveTab';
 import { TeamsTab } from '../components/instructor/TeamsTab';
 import { SetupTab } from '../components/instructor/SetupTab';
@@ -18,6 +19,9 @@ import { feeRoundsText, productionTeamCount } from '../services/leanMode';
 import { DEFAULT_BOARD_SORT, INITIAL_BOARD_RANKS, boardRanksFor, boardRows, nextBoardRanks, type BoardSort } from '../services/liveBoard';
 import { buildApplyUpdates, setupValuesOf, type SetupValues } from '../services/roundConfig';
 import { memberedTeamIds, playingChartTeams, playingStats } from '../services/playingTeams';
+import { practiceRunning, practiceSecondsLeft } from '../services/practice';
+import { walkthroughCount } from '../services/walkthroughStatus';
+import { useNow } from '../components/NextStep';
 import { ratesFor, useRoundRates } from '../services/roundRates';
 
 /** The five tabs under the control bar (spec 6b). Setup and Compare are never a phase's default. */
@@ -42,6 +46,9 @@ const Instructor: React.FC<{ initialTab?: ScreenTab }> = ({ initialTab }) => {
     , roundIds
     , roundStatuses
     , instructorLobby
+    , practice
+    , startPractice
+    , endPractice
   } = useGame();
 
   // The Setup tab's edits in progress: the Classic numbers, the Lean fees and arrival window.
@@ -55,6 +62,9 @@ const Instructor: React.FC<{ initialTab?: ScreenTab }> = ({ initialTab }) => {
   // A Start request is in flight (the ref blocks a second click before React re-renders).
   const [starting, setStarting] = useState(false);
   const startingRef = React.useRef(false);
+  // The Start Round confirm, its round kept the same way.
+  const [startConfirmOpen, setStartConfirmOpen] = useState(false);
+  const [startConfirmRound, setStartConfirmRound] = useState<1 | 2>(1);
   const [endConfirmRound, setEndConfirmRound] = useState<1 | 2>(1);
   // The Compare tab's loaded runs, kept here so they survive a switch to another tab.
   const [compareRuns, setCompareRuns] = useState<LoadedRun[]>([]);
@@ -63,14 +73,18 @@ const Instructor: React.FC<{ initialTab?: ScreenTab }> = ({ initialTab }) => {
   // Start, End and the popups act on config.round, which the poll sets, and nothing
   // here calls setRound. It follows the phase (Round 2 once it has started) until
   // the instructor picks a round in the control bar.
-  const phase = instructorPhase(roundStatuses);
+  const practiceOn = practiceRunning(practice);
+  // Ticks the countdown; idle when there is none.
+  const now = useNow(1000, !practiceOn);
+  const walkthrough = walkthroughCount(instructorLobby);
+  const phase = instructorPhase(roundStatuses, practiceOn);
   const [viewRound, setViewRound] = useState<1 | 2>(() => defaultViewRound(phase));
   useEffect(() => { setViewRound(defaultViewRound(phase)); }, [phase]);
   // The open tab follows the phase (Teams in the lobby, Live during and between rounds,
   // Debrief after Round 2). A tab the instructor picks stays until the phase changes.
   // Until the first status poll lands (a reload) the phase is unknown and no tab is
   // committed, so the screen never opens Teams for one poll and then jumps to Live.
-  const tabPhase = knownPhase(roundStatuses);
+  const tabPhase = knownPhase(roundStatuses, practiceOn);
   const [tabFollow, setTabFollow] = useState<TabFollow<ScreenTab>>(
     () => followPhase<ScreenTab>({ tab: initialTab ?? null, phase: null }, tabPhase),
   );
@@ -200,6 +214,20 @@ const Instructor: React.FC<{ initialTab?: ScreenTab }> = ({ initialTab }) => {
   const marketStatus = roundStatuses[config.round === 2 ? 2 : 1];
   const marketOpen = marketStatus === 'ACTIVE' || marketStatus === 'ENDED';
 
+  /** One start at a time: starting takes about a second (the backend sizes the market), and a
+      second click in that time would be refused. */
+  const oneStart = async (go: () => Promise<void>) => {
+    if (startingRef.current) return;
+    startingRef.current = true;
+    setStarting(true);
+    try {
+      await go();
+    } finally {
+      startingRef.current = false;
+      setStarting(false);
+    }
+  };
+
   return (
     <RoleLayout>
       <div className="space-y-8">
@@ -272,6 +300,24 @@ const Instructor: React.FC<{ initialTab?: ScreenTab }> = ({ initialTab }) => {
           </div>
         </Modal>
 
+        <StartRoundDialog
+          round={startConfirmRound}
+          open={startConfirmOpen}
+          onClose={() => setStartConfirmOpen(false)}
+          pairsInWalkthrough={walkthrough.total - walkthrough.done}
+          pairsWaiting={instructorLobby?.unassigned.length ?? 0}
+          practiceUnused={practice == null}
+          onConfirm={() => {
+            setStartConfirmOpen(false);
+            void oneStart(async () => {
+              // Start acts on config.round, the round the poll sets. The teammate pop-ups close
+              // only once Round 2 runs, so a failed start leaves them up and Start still on.
+              const round = config.round;
+              if (await setGameActive(true) && round === 2) await toggleTeamPopup(false);
+            });
+          }}
+        />
+
         <ControlBar
           statuses={roundStatuses}
           viewRound={viewRound}
@@ -279,26 +325,19 @@ const Instructor: React.FC<{ initialTab?: ScreenTab }> = ({ initialTab }) => {
           arrivalWindowSeconds={config.arrivalWindowSeconds}
           customersPerMinutePerTeam={config.customersPerMinutePerTeam}
           teamsPlaying={productionTeamCount(roster)}
+          seatedPairs={walkthrough.total}
+          waitingPairs={instructorLobby?.unassigned.length ?? 0}
+          walkthroughDone={walkthrough.done}
+          practice={practice == null ? 'unused' : practiceOn ? 'running' : 'over'}
+          practiceLeft={practice ? practiceSecondsLeft(practice, now) : 0}
+          onStartPractice={() => { void oneStart(startPractice); }}
+          onEndPractice={() => { void endPractice(); }}
           showTeammates={config.showTeamPopup}
           onShowTeammates={show => toggleTeamPopup(show)}
           starting={starting}
-          onStart={async () => {
-            // One start at a time: starting takes about a second (the backend sizes
-            // the market), and a second click in that time would be refused.
-            if (startingRef.current) return;
-            startingRef.current = true;
-            setStarting(true);
-            try {
-              // Start acts on config.round, the round the poll sets. Starting Round 2
-              // closes the teammate popups first and syncs the switch.
-              if (config.round === 2) {
-                await toggleTeamPopup(false);
-              }
-              await setGameActive(true);
-            } finally {
-              startingRef.current = false;
-              setStarting(false);
-            }
+          onStart={() => {
+            setStartConfirmRound(config.round === 2 ? 2 : 1);
+            setStartConfirmOpen(true);
           }}
           onEnd={() => {
             setEndConfirmRound(config.round === 2 ? 2 : 1);

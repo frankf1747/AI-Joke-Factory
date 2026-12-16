@@ -45,6 +45,7 @@ describe('autoAssignBlock (why Auto-assign is off, or null when it may run)', ()
   });
   it('is off until the first status poll lands (both statuses unknown after a refresh)', () => {
     expect(autoAssignBlock({ 1: null, 2: null })).toBe('unknown');
+    expect(autoAssignBlock({ 1: 'CONFIGURED', 2: 'CONFIGURED' }, true)).toBe('practice');
   });
   it('may run in the lobby and between rounds', () => {
     expect(autoAssignBlock({ 1: 'CONFIGURED', 2: 'CONFIGURED' })).toBeNull();

@@ -6,7 +6,7 @@
    (config.round), and the action here follows the phase alone. Hook-free on purpose,
    so tests can call it and press its buttons. */
 import React from 'react';
-import { BarChart3, Play, Square } from 'lucide-react';
+import { BarChart3, Check, Play, Square, Users } from 'lucide-react';
 import type { RoundStatus } from '../../types';
 import { fmtClock } from '../../services/format';
 import { instructorPhase, phaseAction, type InstructorPhase, type PhaseStatuses } from '../../services/instructorPhase';
@@ -21,10 +21,20 @@ export type ControlBarProps = {
   customersPerMinutePerTeam?: number;
   /** Teams with at least one player seated. */
   teamsPlaying: number;
+  /** Pairs on a team, pairs still in the lobby, and seated pairs done with the walkthrough. */
+  seatedPairs: number;
+  waitingPairs: number;
+  walkthroughDone: number;
+  /** The practice before Round 1: not used yet, running with time left, or over. */
+  practice: 'unused' | 'running' | 'over';
+  practiceLeft: number;
+  onStartPractice: () => void;
+  onEndPractice: () => void;
   showTeammates: boolean;
   onShowTeammates: (show: boolean) => void;
+  /** Opens the Start confirm; the parent starts the round on yes. */
   onStart: () => void;
-  /** A start request is in flight: Start is locked so a second click cannot send another. */
+  /** A start request is in flight: both starts are locked so a second click cannot send another. */
   starting?: boolean;
   /** Opens the End Round confirm; the parent ends the round on yes. */
   onEnd: () => void;
@@ -35,34 +45,71 @@ const segmentStatus = (s: RoundStatus | null) => (s === 'ACTIVE' ? 'running' : s
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-function phaseText(phase: InstructorPhase, arrivalWindowSeconds: number, perMinute: number, teamsPlaying: number): [string, string] {
-  const steady = perMinute > 0;
-  const teams = `${plural(teamsPlaying, 'team', 'teams')} playing.`;
-  const running = steady
+/** What the room is doing, for the sentence beside the buttons. */
+interface Room {
+  teamsPlaying: number;
+  /** Pairs signed in: seated, and still waiting for a team. */
+  seatedPairs: number;
+  waitingPairs: number;
+  walkthroughDone: number;
+}
+
+/** Before Round 1: who is here, whether they are on teams, and how far the walkthrough is. */
+function lobbyText({ teamsPlaying, seatedPairs, waitingPairs, walkthroughDone }: Room, practiceOver: boolean): [string, string] {
+  if (teamsPlaying === 0) {
+    return waitingPairs === 0
+      ? ['Waiting for students', 'Pairs appear in Teams as they sign in.']
+      : ['Teams not assigned yet', `${plural(waitingPairs, 'pair', 'pairs')} signed in. Assign teams in the Teams tab to begin.`];
+  }
+  const left = waitingPairs > 0 ? ` ${plural(waitingPairs, 'pair is', 'pairs are')} not on a team yet.` : '';
+  const done = walkthroughDone >= seatedPairs;
+  const progress = done
+    ? `All ${seatedPairs} pairs finished the walkthrough.`
+    : `Students are in the walkthrough: ${walkthroughDone} of ${seatedPairs} pairs done.`;
+  if (practiceOver) return ['Practice is over', `Start Round 1 when the room is ready.${done ? '' : ` ${progress}`}${left}`];
+  return [done ? 'Ready to start' : 'Teams assigned', `${progress}${left}`];
+}
+
+function phaseText(
+  phase: InstructorPhase, arrivalWindowSeconds: number, perMinute: number, room: Room,
+  a: { practiceOver: boolean; practiceLeft: number; showTeammates: boolean },
+): [string, string] {
+  const teams = `${plural(room.teamsPlaying, 'team', 'teams')} playing.`;
+  const running = perMinute > 0
     ? `${teams} Customers keep arriving until you end the round.`
     : `${teams} Customers stop arriving at ${fmtClock(arrivalWindowSeconds)}; end the round around then.`;
   switch (phase) {
-    case 'lobby': {
-      if (steady) return ['Ready for Round 1', 'Seat every pair, check the setup, then start. Customers arrive from Start until you end the round.'];
-      const minutes = Math.round(arrivalWindowSeconds / 60);
-      return ['Ready for Round 1', `Seat every pair, check the setup, then start. Customers arrive over ${plural(minutes, 'minute', 'minutes')} from Start.`];
-    }
+    case 'lobby': return lobbyText(room, a.practiceOver);
+    case 'practice': return ['Practice is running', `${fmtClock(a.practiceLeft)} left. Nothing counts, and it ends on its own.`];
     case 'r1-running': return ['Round 1 is running', running];
-    case 'between': return ['Round 1 is over', 'Show students their teammates, then start Round 2 when the room is ready.'];
+    case 'between': return ['Round 1 is over', a.showTeammates
+      ? 'Students can see their teammates. Start Round 2 when the room is ready.'
+      : 'Show students their teammates so they can sit together. Then start Round 2.'];
     case 'r2-running': return ['Round 2 is running', running];
     case 'over': return ['Class is over', 'Both rounds ended. Open Debrief to compare the rounds.'];
   }
 }
 
 const QUIET_BUTTON = 'inline-flex items-center gap-[7px] rounded-[var(--r-md)] px-3.5 py-[9px] text-sm font-medium transition-colors';
+/** The secondary start: white with a navy outline, the size of the gold one beside it. */
+const OUTLINE =
+  'inline-flex items-center gap-2 rounded-[var(--r-md)] border border-[color:var(--navy)] px-[17px] py-[9px] text-[14.5px] font-semibold text-[color:var(--navy)] transition-colors disabled:cursor-not-allowed disabled:border-[color:var(--rule-2)] disabled:text-[color:var(--ink-4)]';
+const OUTLINE_BUTTON = `${OUTLINE} bg-[color:var(--sheet)] enabled:hover:bg-[color:var(--navy-tint)]`;
+const OUTLINE_BUTTON_ON = `${OUTLINE} bg-[color:var(--navy-tint)]`;
 
 export const ControlBar = ({
   statuses, viewRound, onViewRound, arrivalWindowSeconds, customersPerMinutePerTeam = 0, teamsPlaying,
+  seatedPairs, waitingPairs, walkthroughDone, practice, practiceLeft, onStartPractice, onEndPractice,
   showTeammates, onShowTeammates, onStart, starting = false, onEnd, onOpenDebrief,
 }: ControlBarProps) => {
-  const phase = instructorPhase(statuses);
+  const phase = instructorPhase(statuses, practice === 'running');
   const action = phaseAction(phase);
-  const [title, sentence] = phaseText(phase, arrivalWindowSeconds, customersPerMinutePerTeam, teamsPlaying);
+  const [title, sentence] = phaseText(
+    phase, arrivalWindowSeconds, customersPerMinutePerTeam,
+    { teamsPlaying, seatedPairs, waitingPairs, walkthroughDone },
+    { practiceOver: practice === 'over', practiceLeft, showTeammates },
+  );
+  const noTeams = teamsPlaying === 0;
   const round2Started = statuses[2] === 'ACTIVE' || statuses[2] === 'ENDED';
 
   const segment = (round: 1 | 2) => {
@@ -86,11 +133,19 @@ export const ControlBar = ({
     );
   };
 
-  const start = (round: 1 | 2) => (
+  /* A button with the line under it that says what it does, or why it is off. */
+  const captioned = (button: React.ReactElement, caption: string) => (
+    <div className="flex flex-col items-center gap-1">
+      {button}
+      <small className="text-[12px]" style={{ color: 'var(--ink-3)' }}>{caption}</small>
+    </div>
+  );
+
+  const start = (round: 1 | 2, blocked: boolean) => (
     <button
       type="button"
       onClick={onStart}
-      disabled={statuses[round] !== 'CONFIGURED' || starting}
+      disabled={statuses[round] !== 'CONFIGURED' || starting || blocked}
       className="inline-flex items-center gap-2 rounded-[var(--r-md)] px-[18px] py-2.5 text-[14.5px] font-semibold transition-colors bg-[color:var(--gold)] hover:bg-[color:var(--gold-2)] text-[color:var(--navy)] disabled:cursor-not-allowed disabled:bg-[color:var(--paper-2)] disabled:text-[color:var(--ink-4)]"
     >
       {starting ? `Starting Round ${round}…` : `Start Round ${round}`}
@@ -110,6 +165,8 @@ export const ControlBar = ({
     </button>
   );
 
+  const startRound1 = captioned(start(1, noTeams), noTeams ? 'Assign teams first' : 'The real game');
+
   return (
     <section
       aria-label="Round control"
@@ -124,25 +181,45 @@ export const ControlBar = ({
         <b className="block text-base font-semibold tracking-[-0.01em]" style={{ color: 'var(--ink)' }}>{title}</b>
         <span className="text-[13.5px] tabular-nums" style={{ color: 'var(--ink-3)' }}>{sentence}</span>
       </div>
-      <div className="flex items-center gap-2.5">
-        {action === 'start-r1' && start(1)}
+      <div className="flex items-start gap-3">
+        {action === 'start-r1' && (
+          <>
+            {practice === 'unused' && captioned(
+              <button type="button" onClick={onStartPractice} disabled={noTeams || starting} className={OUTLINE_BUTTON}>
+                Start practice
+              </button>,
+              '5 minutes, nothing counts',
+            )}
+            {startRound1}
+          </>
+        )}
+        {action === 'end-practice' && (
+          <button
+            type="button"
+            onClick={onEndPractice}
+            className={`${QUIET_BUTTON} hover:bg-[color:var(--paper)]`}
+            style={{ background: 'var(--sheet)', color: 'var(--ink)', border: '1px solid var(--rule-2)' }}
+          >
+            <Square size={16} aria-hidden="true" />
+            End practice
+          </button>
+        )}
         {action === 'end-r1' && end(1)}
         {action === 'start-r2' && (
           <>
-            <label className="inline-flex cursor-pointer select-none items-center gap-2 text-[13.5px]" style={{ color: 'var(--ink-2)' }}>
-              <span className="relative inline-flex">
-                <input
-                  type="checkbox"
-                  role="switch"
-                  checked={showTeammates}
-                  onChange={e => onShowTeammates(e.target.checked)}
-                  className="peer m-0 h-5 w-[34px] cursor-pointer appearance-none rounded-full transition-colors bg-[color:var(--rule-2)] checked:bg-[color:var(--navy)]"
-                />
-                <span aria-hidden="true" className="pointer-events-none absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform peer-checked:translate-x-[14px]" />
-              </span>
-              Show students their teammates
-            </label>
-            {start(2)}
+            {captioned(
+              <button
+                type="button"
+                aria-pressed={showTeammates}
+                onClick={() => onShowTeammates(!showTeammates)}
+                className={showTeammates ? OUTLINE_BUTTON_ON : OUTLINE_BUTTON}
+              >
+                {showTeammates ? <Check size={16} aria-hidden="true" /> : <Users size={16} aria-hidden="true" />}
+                {showTeammates ? 'Teammates shown' : 'Show teammates'}
+              </button>,
+              showTeammates ? 'Press again to hide' : 'On every student screen',
+            )}
+            {captioned(start(2, !showTeammates), showTeammates ? 'Same teams, sitting together' : 'Show teammates first')}
           </>
         )}
         {action === 'end-r2' && end(2)}

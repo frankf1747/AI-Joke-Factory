@@ -3,6 +3,7 @@ import { useDemoUi, useGame } from '../context';
 import { Card, StatBox, RoleLayout, Modal, BRAND } from '../components';
 import { CheckCircle2 } from 'lucide-react';
 import { Batch } from '../types';
+import { practiceRunning } from '../services/practice';
 import { stageCounts } from '../services/jokeState';
 import { computeAvgCreatedToPublishSeconds } from '../services/economics';
 import { isWatchMode } from '../services/watchMode';
@@ -32,7 +33,7 @@ const fmtSeconds = (s: number | null) => {
 const MIN_RAW_CHARS = 20;
 
 const JokeMaker: React.FC = () => {
-  const { user, roster, batches, submitRawBatch, config, teamSummary, roundStatuses } = useGame();
+  const { user, roster, batches, submitRawBatch, config, teamSummary, roundStatuses, practice } = useGame();
 
   const [inputState, setInput] = useState('');
   const [certifiedState, setCertified] = useState(false);
@@ -106,6 +107,18 @@ const JokeMaker: React.FC = () => {
     if (!config.showTeamPopup) setDismissedTeamPopup(false);
   }, [config.showTeamPopup]);
 
+  // Practice is over: a half-typed draft belongs to it, not to Round 1.
+  const practiceOn = practiceRunning(practice);
+  const wasPractice = React.useRef(practiceOn);
+  React.useEffect(() => {
+    if (wasPractice.current && !practiceOn) {
+      setInput('');
+      setCertified(false);
+      setOpenSet(new Set());
+    }
+    wasPractice.current = practiceOn;
+  }, [practiceOn]);
+
   const watching = isWatchMode();
 
   return (
@@ -158,7 +171,7 @@ const JokeMaker: React.FC = () => {
               )}
 
               <p data-tour="jm-batch-rule" className="text-sm text-[color:var(--ink-2)]">
-                <b className="font-semibold text-[color:var(--ink)]">{isRound1 ? 'Round 1:' : 'Round 2:'}</b>{' '}
+                <b className="font-semibold text-[color:var(--ink)]">{practiceOn ? 'Practice:' : isRound1 ? 'Round 1:' : 'Round 2:'}</b>{' '}
                 {isRound1
                   ? `make exactly ${targetBatchSize} jokes per batch`
                   : `make 1 to ${config.round2BatchLimit} jokes per batch`}

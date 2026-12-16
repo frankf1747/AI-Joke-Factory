@@ -38,6 +38,8 @@ import { DEFAULT_CUSTOMER_BUDGET, customerBudgetFromRound, listingAndDiscardFrom
 import { LEAN_DEFAULTS, MARKET_MODE_LOCKED_TEXT, WIP_LIMIT_TEXT, configBodies, configSaveErrorText, isMarketModeLocked, isWipLimitReached, leanConfigFromRound, leanConfigToBody, leanTargetRounds, saveRoundConfig } from './services/leanMode';
 import { isCompleteProfile } from './components/IdealProfilePicker';
 import { round2StartProfile } from './services/randomProfile';
+import { createWalkthroughReporter } from './services/walkthroughStatus';
+import { playPracticeAsRound1, practiceFrom, practiceRunning, samePractice, type Practice } from './services/practice';
 import type { DemoUi } from './services/tour/demoUi';
 import { clearBotTeams } from './services/runRecord/botRegistry';
 
@@ -635,6 +637,7 @@ export function normalizeInstructorLobby(raw: any, fallbackRoundId: RoundId | nu
           user_id: Number(m.UserID ?? m.user_id) as UserId,
           display_name: String(m.DisplayName ?? m.display_name ?? ''),
           role: m.Role ?? m.role ?? null,
+          walkthrough: m.Walkthrough ?? m.walkthrough ?? '',
         })),
       };
     }),
@@ -710,8 +713,14 @@ export interface GameContextType {
    */
   updateConfig: (updates: Partial<GameConfig>) => Promise<ConfigSaveResult>;
   setRound: (round: number) => void;
-  setGameActive: (active: boolean) => Promise<void>;
+  /** Resolves true once the round runs; false when the start was refused (already alerted). */
+  setGameActive: (active: boolean) => Promise<boolean>;
   endRound: () => Promise<void>;
+  /** Instructor: start the five-minute practice before Round 1, or end it early. */
+  startPractice: () => Promise<void>;
+  endPractice: () => Promise<void>;
+  /** Student: this pair's guided walkthrough opened, or is over. Best effort; nothing waits for it. */
+  reportWalkthrough: (status: 'STARTED' | 'DONE') => void;
   toggleTeamPopup: (show: boolean) => Promise<void>;
   resetGame: () => Promise<boolean>;
   
@@ -758,6 +767,8 @@ export interface GameContextType {
   roundStatuses: { 1: RoundStatus | null; 2: RoundStatus | null };
   /** Each round's start and end (ms epoch, null when unknown), from /rounds/active whatever the round's status. */
   roundTimes: RoundTimes;
+  /** The practice before Round 1; null when this game has had none (services/practice.ts). */
+  practice: Practice | null;
   marketItems: ApiMarketItem[];
   teamSummary: ApiTeamSummaryResponse | null;
   /* Per-joke pass/fail feedback for the signed-in user's team. Dimension IDS
@@ -806,6 +817,11 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [roundIds, setRoundIds] = useState<{ 1: RoundId | null; 2: RoundId | null }>({ 1: null, 2: null });
   const [roundStatuses, setRoundStatuses] = useState<{ 1: RoundStatus | null; 2: RoundStatus | null }>({ 1: null, 2: null });
   const [roundTimes, setRoundTimes] = useState<RoundTimes>(EMPTY_ROUND_TIMES);
+  const [practice, setPractice] = useState<Practice | null>(null);
+  const applyPractice = (active: unknown) => {
+    const next = practiceFrom(active, nowMs());
+    setPractice(prev => samePractice(prev, next));
+  };
   const [roster, setRoster] = useState<User[]>([]);
   // The instructor's renames with their team's created_at; teamNames (below) is what screens show.
   const [savedTeamNames, setSavedTeamNames] = useState<SavedTeamNames>({});
@@ -1054,6 +1070,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
               setRoundStatuses(prev => (prev[1] === sts[1] && prev[2] === sts[2] ? prev : sts));
               const times = roundTimesFrom(r1, r2);
               setRoundTimes(prev => (sameRoundTimes(prev, times) ? prev : times));
+              applyPractice(active);
             }
 
             const activeRound = rounds.find((r: any) => pickStatus(r) === 'ACTIVE') ?? null;
@@ -1319,8 +1336,10 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         // andon and next step; everything else round-related is skipped.
         if (role === ('UNASSIGNED' as Role)) {
           try {
-            const { statuses: sts, times } = roundStateFromActive(await sessionService.activeRound());
+            const active = await sessionService.activeRound();
             if (cancelled) return;
+            const { statuses: sts, times } = roundStateFromActive(playPracticeAsRound1(active));
+            applyPractice(active);
             setRoundStatuses(prev => (prev[1] === sts[1] && prev[2] === sts[2] ? prev : sts));
             setRoundTimes(prev => (sameRoundTimes(prev, times) ? prev : times));
           } catch {
@@ -1341,7 +1360,9 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (cancelled) return;
 
         // Both rounds' statuses, so a student screen can tell "between rounds" from "class over".
-        const { rounds, statuses: sts, times } = roundStateFromActive(active);
+        // While practice runs it stands in for Round 1 on every student screen.
+        const { rounds, statuses: sts, times } = roundStateFromActive(playPracticeAsRound1(active));
+        applyPractice(active);
         const pickStatus = (r: any) => normalizeRoundStatus(r?.status);
         const r1 = rounds.find(r => Number(r?.round_number) === 1) ?? null;
         const r2 = rounds.find(r => Number(r?.round_number) === 2) ?? null;
@@ -1363,6 +1384,17 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           effectiveRoundIdFromMe ??
           roundId;
         if (effectiveRoundId && effectiveRoundId !== roundId) {
+          // Leaving practice: nothing of it may show in Round 1.
+          if (roundId != null && roundId === practiceFrom(active, 0)?.id) {
+            setBatches([]);
+            setTeamSummary(null);
+            setTeamFeedback(null);
+            qcQueueRef.current = null;
+            qcQueueGenRef.current += 1;
+            qcNextFetchedAtRef.current = 0;
+            setQcQueue(null);
+            setQcQueueSize(null);
+          }
           setRoundId(effectiveRoundId);
         } else if (effectiveRoundIdFromMe && roundId == null) {
           setRoundId(effectiveRoundIdFromMe);
@@ -1771,6 +1803,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setRoundIds({ 1: null, 2: null });
     setRoundStatuses({ 1: null, 2: null });
     setRoundTimes(EMPTY_ROUND_TIMES);
+    setPractice(null);
     setQcQueue(null);
     setQcQueueSize(null);
 
@@ -1842,7 +1875,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // POST /assign has no round-status guard and reshuffles every ASSIGNED pair, which
     // would strand batches mid-round. The Teams tab disables it too; this is the backstop.
     // Unknown statuses (a refresh before the first poll) count as maybe running.
-    if (autoAssignBlock(roundStatuses) != null) return;
+    if (autoAssignBlock(roundStatuses, practiceRunning(practice)) != null) return;
 
     // One account per seat: a "user" here is a student pair (App.tsx normalises two names
     // into one key), and each team is 1 JM + 1 Marketing. Human customers are gone, so
@@ -2275,42 +2308,78 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return await ensureInstructorRoundId();
   };
 
-  const setGameActive = async (isActive: boolean) => {
+  /** What a round's start and practice's start both send; null after an alert when a value is unusable. */
+  const startBody = () => {
+    const batch_size = config.round === 2 ? config.round2BatchLimit : config.round1BatchSize;
+    const { customerBudget: customer_budget, marketPrice: market_price, costOfPublishing: cost_of_publishing } = config;
+    const problem =
+      // Prevent sending obviously invalid defaults (some backends report 0/1 before start).
+      !Number.isFinite(customer_budget) || customer_budget <= 0 ? 'Customer budget must be greater than 0.'
+      : !Number.isFinite(batch_size) || batch_size <= 1 ? 'Batch size must be at least 2.'
+      : !Number.isFinite(market_price) || market_price <= 0 ? 'Market Price must be greater than 0.'
+      : !Number.isFinite(cost_of_publishing) || cost_of_publishing < 0 ? 'Cost of Publishing must be 0 or greater.'
+      : null;
+    if (problem) {
+      alert(problem);
+      return null;
+    }
+    return {
+      // Send the budget only when it differs from what the round stores, so Start never overwrites it with a stale value.
+      ...(customer_budget !== storedBudgetRef.current ? { customer_budget } : {}),
+      batch_size,
+      market_price,
+      cost_of_publishing,
+    };
+  };
+
+  const walkthroughReporterRef = useRef(createWalkthroughReporter(status => sessionService.walkthrough(status)));
+  const reportWalkthrough = (status: 'STARTED' | 'DONE') => {
+    if (!isWatchMode()) void walkthroughReporterRef.current(status);
+  };
+
+  const startPractice = async () => {
+    if (!user || user.role !== ('INSTRUCTOR' as Role)) return;
+    const body = startBody();
+    if (!body) return;
+    try {
+      // Its own customer, drawn to differ from Round 1's, so practice gives nothing away.
+      const res: any = await instructorService.startPractice({ ...body, ideal_profile: round2StartProfile(config.idealProfile) });
+      setPractice(practiceFrom(res, nowMs()));
+    } catch (e) {
+      console.error('Failed to start practice', e);
+      alert('Could not start practice. Round 1 is not affected; you can start it as usual.');
+    }
+  };
+
+  const endPractice = async () => {
+    if (!user || user.role !== ('INSTRUCTOR' as Role) || !practice) return;
+    try {
+      await instructorService.end(practice.id as RoundId);
+    } catch (e) {
+      // Its five minutes may have just run out: the next poll says which.
+      if (!(e instanceof ApiError && e.status === 409)) alert('Could not end practice. It ends on its own after 5 minutes.');
+      return;
+    }
+    setPractice(prev => (prev ? { ...prev, status: 'ENDED' } : prev));
+  };
+
+  const setGameActive = async (isActive: boolean): Promise<boolean> => {
     // Backend schema supports start/end (no pause). We map `Start` to /start.
     // `Pause` remains local-only until backend supports a pause endpoint.
     if (!user || user.role !== ('INSTRUCTOR' as Role)) {
       setConfig(prev => ({ ...prev, isActive }));
-      return;
+      return true;
     }
     const rid = isActive ? await ensureInstructorRoundIdForRoundNumber(config.round) : await ensureInstructorRoundId();
     if (!rid) {
       alert('Missing round id; please refresh and try again.');
-      return;
+      return false;
     }
     try {
       let ideal_profile = config.idealProfile;
       if (isActive) {
-        const batch_size = config.round === 2 ? config.round2BatchLimit : config.round1BatchSize;
-        const customer_budget = config.customerBudget;
-        const market_price = config.marketPrice;
-        const cost_of_publishing = config.costOfPublishing;
-        // Prevent sending obviously invalid defaults (some backends report 0/1 before start).
-        if (!Number.isFinite(customer_budget) || customer_budget <= 0) {
-          alert('Customer budget must be greater than 0.');
-          return;
-        }
-        if (!Number.isFinite(batch_size) || batch_size <= 1) {
-          alert('Batch size must be at least 2.');
-          return;
-        }
-        if (!Number.isFinite(market_price) || market_price <= 0) {
-          alert('Market Price must be greater than 0.');
-          return;
-        }
-        if (!Number.isFinite(cost_of_publishing) || cost_of_publishing < 0) {
-          alert('Cost of Publishing must be 0 or greater.');
-          return;
-        }
+        const body = startBody();
+        if (!body) return false;
         // The backend validates the profile unconditionally on start and answers a bare
         // 409 CONFLICT with no `field` key when it is unset (usecase/instructor.go:239-245).
         // Check it here so a partial profile reads as a fixable instruction instead.
@@ -2329,18 +2398,11 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
         if (!isCompleteProfile(ideal_profile)) {
           alert('Set every dimension of the hidden ideal joke before starting the round.');
-          return;
+          return false;
         }
 
-        // Send the budget only when it differs from what the round stores, so Start never overwrites it with a stale value.
         try {
-          await instructorService.start(rid, {
-            ...(customer_budget !== storedBudgetRef.current ? { customer_budget } : {}),
-            batch_size,
-            market_price,
-            cost_of_publishing,
-            ideal_profile,
-          });
+          await instructorService.start(rid, { ...body, ideal_profile });
         } catch (err) {
           // A second Start for the same round (a double click, or a click while the
           // first start was still sizing the market) is refused with this exact
@@ -2358,8 +2420,10 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         startTime: isActive ? Date.now() : prev.startTime,
         elapsedTime: isActive ? 0 : prev.elapsedTime,
       }));
+      return true;
     } catch {
       alert('Failed to start round.');
+      return false;
     }
   };
   const toggleTeamPopup = async (show: boolean) => {
@@ -2453,6 +2517,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setRoundIds({ 1: null, 2: null });
     setRoundStatuses({ 1: null, 2: null });
     setRoundTimes(EMPTY_ROUND_TIMES);
+    setPractice(null);
     setQcQueue(null);
     setQcQueueSize(null);
     setSavedTeamNames({});
@@ -2481,7 +2546,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   return (
     <GameContext.Provider value={{
       user, login, instructorLogin, logout, roster,
-      config, updateConfig, setRound, setGameActive, endRound, resetGame, toggleTeamPopup,
+      config, updateConfig, setRound, setGameActive, endRound, startPractice, endPractice, reportWalkthrough, resetGame, toggleTeamPopup,
       formTeams, resetToLobby, swapTeamRoles, movePair, exchangePairs,
       teamNames, updateTeamName, updateUser, deleteUser,
       batches, addBatch, submitRawBatch, splitBatch, unsplitBatch, publishBatch,
@@ -2490,6 +2555,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       roundIds,
       roundStatuses,
       roundTimes,
+      practice,
       marketItems,
       teamSummary,
       teamFeedback,

@@ -38,7 +38,7 @@ function data(role: Role): DemoGameData {
   const user = testUser(role, 99);
   return {
     user, roster: [user], config: TEST_CONFIG, teamNames: { '99': 'Team Demo' },
-    batches: [], sales: {}, roundId: 1, roundIds: { 1: 1, 2: null }, roundStatuses: { 1: 'ACTIVE', 2: null }, roundTimes: { 1: { startedAt: null, endedAt: null }, 2: { startedAt: null, endedAt: null } },
+    batches: [], sales: {}, roundId: 1, roundIds: { 1: 1, 2: null }, roundStatuses: { 1: 'ACTIVE', 2: null }, roundTimes: { 1: { startedAt: null, endedAt: null }, 2: { startedAt: null, endedAt: null } }, practice: null,
     marketItems: [], teamSummary: null, teamFeedback: null, instructorLobby: null, instructorStats: null,
     instructorStatsRound1: null, instructorStatsRound2: null,
     qcQueue: {
@@ -77,6 +77,8 @@ describe('the demo game', () => {
       DEMO_ACTIONS.instructorLogin('a', 'b'),
       DEMO_ACTIONS.updateConfig({ marketPrice: 2 }),
       DEMO_ACTIONS.setGameActive(true),
+      DEMO_ACTIONS.startPractice(),
+      DEMO_ACTIONS.endPractice(),
       DEMO_ACTIONS.endRound(),
       DEMO_ACTIONS.toggleTeamPopup(true),
       DEMO_ACTIONS.resetGame(),
@@ -103,7 +105,7 @@ describe('the demo game', () => {
   it('keeps the data it was given and adds every action', () => {
     const ctx = demoGameContext(data(Role.JOKE_MAKER));
     expect(ctx.teamNames).toEqual({ '99': 'Team Demo' });
-    expect(Object.keys(DEMO_ACTIONS)).toHaveLength(22);
+    expect(Object.keys(DEMO_ACTIONS)).toHaveLength(25);
     for (const key of Object.keys(DEMO_ACTIONS)) expect(typeof (ctx as any)[key]).toBe('function');
   });
 });

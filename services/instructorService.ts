@@ -126,6 +126,20 @@ export const instructorService = {
     return apiRequest<void>(`/v1/instructor/rounds/${round_id}/start`, { method: 'POST', body });
   },
 
+  /** POST /practice/start: the five-minute practice, with Round 1's Setup plus this body and its own
+      customer. One per game, before Round 1, with at least one team seated; else 409. */
+  startPractice(
+    body: {
+      customer_budget?: number;
+      batch_size: number;
+      market_price: number;
+      cost_of_publishing: number;
+      ideal_profile: Record<string, string>;
+    },
+  ): Promise<unknown> {
+    return apiRequest<unknown>('/v1/instructor/practice/start', { method: 'POST', body });
+  },
+
   end(round_id: RoundId): Promise<void> {
     return apiRequest<void>(`/v1/instructor/rounds/${round_id}/end`, { method: 'POST' });
   },

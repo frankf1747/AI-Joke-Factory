@@ -1,3 +1,5 @@
+import { practiceSecondsLeft, type Practice } from './practice';
+
 export type HeaderRoundNumber = 1 | 2;
 export type HeaderRoundStatus = 'CONFIGURED' | 'ACTIVE' | 'ENDED';
 export type RoundTime = { startedAt: number | null; endedAt: number | null };
@@ -7,7 +9,9 @@ export type HeaderRound = {
   round: HeaderRoundNumber;
   state: 'not-started' | 'running' | 'over';
   clockSecs: number;
-  clockLabel: 'not started' | 'elapsed' | 'total';
+  clockLabel: 'not started' | 'elapsed' | 'total' | 'left';
+  /** Practice is running: the header says "Practice" and counts down. */
+  practice?: true;
 };
 
 type Input = {
@@ -16,6 +20,7 @@ type Input = {
   times: RoundTimes;
   /** Current time in ms since the epoch. */
   now: number;
+  practice?: Practice | null;
 };
 
 const wholeSecs = (fromMs: number, toMs: number) => Math.max(0, Math.floor((toMs - fromMs) / 1000));
@@ -23,9 +28,12 @@ const wholeSecs = (fromMs: number, toMs: number) => Math.max(0, Math.floor((toMs
 /**
  * Which round the header shows and its clock. A running round wins; between rounds
  * the header stays on the round that just ended (Round 1) until Round 2 starts;
- * once both have ended it shows Round 2.
+ * once both have ended it shows Round 2. Practice, when it runs, is shown instead.
  */
-export function headerRound({ selectedRound, statuses, times, now }: Input): HeaderRound {
+export function headerRound({ selectedRound, statuses, times, now, practice }: Input): HeaderRound {
+  if (practice?.status === 'ACTIVE') {
+    return { round: 1, state: 'running', clockSecs: practiceSecondsLeft(practice, now), clockLabel: 'left', practice: true };
+  }
   const round: HeaderRoundNumber =
     statuses[1] === 'ACTIVE' ? 1
     : statuses[2] === 'ACTIVE' ? 2

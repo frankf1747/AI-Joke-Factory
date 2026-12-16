@@ -895,6 +895,8 @@ export interface LobbyTeamMember {
   UserID: number;
   DisplayName: string;
   Role: Role;
+  /** '' until the pair's screen has opened its walkthrough; absent from older backends. */
+  Walkthrough?: '' | 'STARTED' | 'DONE';
 }
 
 /**

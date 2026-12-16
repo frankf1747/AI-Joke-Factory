@@ -245,6 +245,8 @@ export interface ApiRound {
 
 export interface ApiActiveRoundResponse {
   rounds: ApiRound[];
+  /** The practice round, once it has started (services/practice.ts). Never one of `rounds`. */
+  practice?: ApiRound & { seconds_left: number };
 }
 
 export interface ApiInstructorRoundConfigResponse {
@@ -423,6 +425,9 @@ export type ApiInstructorLobbyResponse = LobbyResponse;
 /** The lobby as the client holds it, after normalizeInstructorLobby (context.tsx), which
  *  also reads the mock backend's older snake_case shape. Go has no customers; only the
  *  mock sends them, so `customers` is [] against the real backend. */
+/** How far a pair is in its guided walkthrough; '' until its screen has opened it. */
+export type WalkthroughStatus = '' | 'STARTED' | 'DONE';
+
 export interface InstructorLobby {
   round_id: RoundId | null;
   summary: {
@@ -432,7 +437,7 @@ export interface InstructorLobby {
     team_count: number;
   };
   /** created_at changes when a reset recreates the teams (ids restart at 1); services/teamNames.ts uses it. */
-  teams: Array<{ team: { id: TeamId; name: string; created_at?: string }; members: Array<{ user_id: UserId; display_name: string; role: ApiRole | null }> }>;
+  teams: Array<{ team: { id: TeamId; name: string; created_at?: string }; members: Array<{ user_id: UserId; display_name: string; role: ApiRole | null; walkthrough?: WalkthroughStatus }> }>;
   customers: Array<{ user_id: UserId; display_name: string; role: ApiRole }>;
   unassigned: Array<{ user_id: UserId; display_name: string; status: ParticipantStatus }>;
 }

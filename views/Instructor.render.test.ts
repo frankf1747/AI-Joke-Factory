@@ -2,6 +2,7 @@ import { createElement, type ComponentProps } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import Instructor, { type ScreenTab } from './Instructor';
 import { ControlBar, type ControlBarProps } from '../components/instructor/ControlBar';
+import { startRoundLines } from '../components/instructor/StartRoundDialog';
 import { TEST_CONFIG, TWO_COST_CONFIG, renderWithGame, testUser } from './testing/renderWithGame';
 import { Role } from '../types';
 import { leanConfigFromRound } from '../services/leanMode';
@@ -180,18 +181,25 @@ describe('Instructor screen, the control bar', () => {
       lean: { batches_submitted: 0, setup_cost: 0, carrying_cost: 0, avg_submit_to_publish_s: 0, avg_publish_to_first_sale_s: 0, batch_series: [] },
     }],
   };
+  const seated = [1, 2].flatMap(t => [testUser(Role.JOKE_MAKER, t), testUser(Role.QUALITY_CONTROL, t)])
+    .map((u, i) => ({ ...u, id: String(i + 10), user_id: i + 10 }));
   const startButton = (n: number) => new RegExp(`<button[^>]*>(?:(?!</button>).)*Start Round ${n}(?:(?!</button>).)*</button>`, 's');
 
-  it('between rounds: the status sentence, the teammates switch, Start Round 2 and no Resume', () => {
-    const out = renderWithGame(Instructor, {
-      user: instructor, config: { ...stopped, round: 2 }, roundStatuses: { 1: 'ENDED', 2: 'CONFIGURED' }, instructorStatsRound1: r1Stats,
+  it('between rounds: Start Round 2 is off until students can see their teammates, and there is no Resume', () => {
+    // showTeamPopup is the server's is_popped_active, so a refresh or a second laptop agrees.
+    const between = (showTeamPopup: boolean) => renderWithGame(Instructor, {
+      user: instructor, roster: seated, config: { ...stopped, round: 2, showTeamPopup }, roundStatuses: { 1: 'ENDED', 2: 'CONFIGURED' }, instructorStatsRound1: r1Stats,
     });
+    const out = between(false);
+    const startOff = /<button[^>]*disabled=""[^>]*>(?:(?!<\/button>).)*Start Round 2/s;
     expect(out).toContain('Round 1 is over');
-    expect(out).toContain('Show students their teammates, then start Round 2 when the room is ready.');
-    expect(out).toMatch(/<input[^>]*type="checkbox"[^>]*role="switch"/);
-    expect(out).toContain('Show students their teammates</label>');
-    expect(out).toMatch(startButton(2));
-    expect(out).not.toMatch(/<button[^>]*disabled=""[^>]*>(?:(?!<\/button>).)*Start Round 2/s);
+    expect(out).toContain('Show teammates</button>');
+    expect(out).toContain('Show teammates first');
+    expect(out).toMatch(startOff);
+    const shown = between(true);
+    expect(shown).toMatch(/aria-pressed="true"[^>]*>(?:(?!<\/button>).)*Teammates shown/s);
+    expect(shown).toMatch(startButton(2));
+    expect(shown).not.toMatch(startOff);
     expect(out).not.toContain('Resume');
     expect(out).toMatch(/Round 1<small[^>]*>ended<\/small>/);
     expect(out).toMatch(/Round 2<small[^>]*>not started<\/small>/);
@@ -218,16 +226,61 @@ describe('Instructor screen, the control bar', () => {
     expect(out).not.toContain('Pause');
   });
 
-  it('in the lobby: Start Round 1, and when customers arrive', () => {
-    const out = renderWithGame(Instructor, {
-      user: instructor, config: stopped, roundStatuses: { 1: 'CONFIGURED', 2: 'CONFIGURED' },
+  it('before Round 1: says who signed in, whether teams are set, and how far the walkthrough is', () => {
+    type W = '' | 'STARTED' | 'DONE';
+    const lobby = (waiting: number, done: W[]): InstructorLobby => ({
+      round_id: 1 as never, summary: { waiting, assigned: done.length, dropped: 0, team_count: done.length / 2 }, customers: [],
+      teams: [1, 2].slice(0, done.length / 2).map(id => ({
+        team: { id: id as never, name: `Team ${id}` },
+        members: [0, 1].map(i => ({
+          user_id: (id * 10 + i) as never, display_name: `P${id}${i}`, role: i ? 'MARKETING' as const : 'JM' as const, walkthrough: done[(id - 1) * 2 + i],
+        })),
+      })),
+      unassigned: Array.from({ length: waiting }, (_, i) => ({ user_id: (90 + i) as never, display_name: `W${i}`, status: 'WAITING' as const })),
     });
-    expect(out).toContain('Seat every pair, check the setup, then start. Customers arrive from Start until you end the round.');
-    const windowed = renderWithGame(Instructor, {
-      user: instructor, config: { ...stopped, customersPerMinutePerTeam: 0, arrivalWindowSeconds: 900 }, roundStatuses: { 1: 'CONFIGURED', 2: 'CONFIGURED' },
+    const screen = (instructorLobby: InstructorLobby, over: Parameters<typeof renderWithGame>[1] = {}) => text(renderWithGame(Instructor, {
+      user: instructor, config: stopped, roundStatuses: { 1: 'CONFIGURED', 2: 'CONFIGURED' }, instructorLobby,
+      roster: instructorLobby.teams.length ? seated : [], ...over,
+    }));
+    const off = (label: string) => new RegExp(`<button[^>]*disabled=""[^>]*>(?:(?!</button>).)*${label}`, 's');
+
+    const unassigned = screen(lobby(4, []));
+    expect(unassigned).toContain('4 pairs signed in. Assign teams in the Teams tab to begin.');
+    expect(unassigned).toMatch(off('Start practice'));
+    expect(unassigned).toMatch(off('Start Round 1'));
+
+    const watching = screen(lobby(1, ['DONE', 'STARTED', '', 'DONE']));
+    expect(watching).toContain('Teams assigned');
+    expect(watching).toContain('Students are in the walkthrough: 2 of 4 pairs done. 1 pair is not on a team yet.');
+    // It informs and never blocks.
+    expect(watching).not.toMatch(off('Start practice'));
+    expect(watching).not.toMatch(off('Start Round 1'));
+    for (const label of ['>Ready<', '>In walkthrough<', '>Not opened yet<']) expect(watching).toContain(label);
+
+    const ready = screen(lobby(0, ['DONE', 'DONE', 'DONE', 'DONE']));
+    expect(ready).toContain('Ready to start');
+    expect(ready).toContain('All 4 pairs finished the walkthrough.');
+
+    const practising = screen(lobby(0, ['DONE', 'DONE', 'DONE', 'DONE']), { practice: { id: 1000, status: 'ACTIVE', endsAt: Date.now() + 251_500 } });
+    expect(practising).toContain('Practice is running');
+    expect(practising).toMatch(/04:1[12] left\. Nothing counts, and it ends on its own\./);
+    expect(practising).toContain('End practice');
+    expect(practising).not.toMatch(startButton(1));
+    expect(practising).toContain('Auto-assign is off during practice.');
+
+    const after = screen(lobby(0, ['DONE', 'DONE', 'DONE', 'DONE']), { practice: { id: 1000, status: 'ENDED', endsAt: 0 } });
+    expect(after).toContain('Practice is over');
+    expect(after).not.toContain('Start practice');
+    expect(after).toMatch(startButton(1));
+  });
+
+  it('the Live tab says practice results are not kept instead of showing an empty leaderboard', () => {
+    const out = renderWithGame(onTab('live'), {
+      user: instructor, config: stopped, roundStatuses: { 1: 'CONFIGURED', 2: 'CONFIGURED' }, roster: seated,
+      practice: { id: 1000, status: 'ACTIVE', endsAt: Date.now() + 60_000 },
     });
-    expect(windowed).toContain('Customers arrive over 15 minutes from Start.');
-    expect(out).toMatch(startButton(1));
+    expect(out).toContain('Its results are not kept');
+    expect(out).not.toContain('Leaderboard');
   });
 
   it('once both rounds have ended: Open debrief and no Start', () => {
@@ -272,7 +325,8 @@ describe('ControlBar, the round control views and never retargets', () => {
   };
   const props = (over: Partial<ControlBarProps> = {}): ControlBarProps => ({
     statuses: { 1: 'ENDED', 2: 'CONFIGURED' }, viewRound: 1, onViewRound: vi.fn(),
-    arrivalWindowSeconds: 900, teamsPlaying: 3, showTeammates: false, onShowTeammates: vi.fn(),
+    arrivalWindowSeconds: 900, teamsPlaying: 3, showTeammates: true, seatedPairs: 6, waitingPairs: 0, walkthroughDone: 6,
+    practice: 'unused', practiceLeft: 0, onStartPractice: vi.fn(), onEndPractice: vi.fn(), onShowTeammates: vi.fn(),
     onStart: vi.fn(), onEnd: vi.fn(), onOpenDebrief: vi.fn(), ...over,
   });
 
@@ -297,6 +351,29 @@ describe('ControlBar, the round control views and never retargets', () => {
     expect(labels).not.toContain('Start Round 1');
   });
 
+  it('practice and Round 1 are two separate buttons, each with its own line, and both lock while one starts', () => {
+    const lobby = { statuses: { 1: 'CONFIGURED', 2: 'CONFIGURED' } as const };
+    const p = props(lobby);
+    const bar = ControlBar(p);
+    expect(textOf(bar)).toContain('5 minutes, nothing counts');
+    expect(textOf(bar)).toContain('The real game');
+    buttons(bar).find(b => textOf(b) === 'Start practice')!.props.onClick();
+    expect(p.onStartPractice).toHaveBeenCalledTimes(1);
+    expect(p.onStart).not.toHaveBeenCalled();
+    const busy = buttons(ControlBar(props({ ...lobby, starting: true })));
+    expect(busy.find(b => textOf(b) === 'Start practice')!.props.disabled).toBe(true);
+    expect(busy.find(b => textOf(b).startsWith('Starting Round 1'))!.props.disabled).toBe(true);
+  });
+
+  it('Show teammates turns the pop-ups on, and pressing it again turns them off', () => {
+    const p = props({ showTeammates: false });
+    buttons(ControlBar(p)).find(b => textOf(b) === 'Show teammates')!.props.onClick();
+    expect(p.onShowTeammates).toHaveBeenCalledWith(true);
+    const on = props({ showTeammates: true });
+    buttons(ControlBar(on)).find(b => textOf(b) === 'Teammates shown')!.props.onClick();
+    expect(on.onShowTeammates).toHaveBeenCalledWith(false);
+  });
+
   it('End Round asks the parent to confirm for both rounds', () => {
     for (const statuses of [{ 1: 'ACTIVE', 2: 'CONFIGURED' }, { 1: 'ENDED', 2: 'ACTIVE' }] as const) {
       const p = props({ statuses });
@@ -304,6 +381,20 @@ describe('ControlBar, the round control views and never retargets', () => {
       end.props.onClick();
       expect(p.onEnd).toHaveBeenCalledTimes(1);
     }
+  });
+});
+
+describe('the Start confirm', () => {
+  const room = { pairsInWalkthrough: 0, pairsWaiting: 0, practiceUnused: false };
+  it('Round 1 names what is still open: the walkthrough, unseated pairs, and unused practice', () => {
+    expect(startRoundLines({ round: 1, ...room })).toEqual(['This is the real game: every result counts, and only Reset Game can undo it.']);
+    expect(startRoundLines({ round: 1, pairsInWalkthrough: 4, pairsWaiting: 1, practiceUnused: true }).slice(1)).toEqual([
+      '4 pairs have not finished the walkthrough.', '1 pair is not on a team yet.', 'Practice is no longer possible once Round 1 starts.',
+    ]);
+  });
+  it('Round 2 says the teammates were shown, and nothing about practice', () => {
+    const lines = startRoundLines({ round: 2, pairsInWalkthrough: 3, pairsWaiting: 0, practiceUnused: true });
+    expect(lines).toEqual(['Students have seen their teammates. Everyone starts again from zero, with a new customer.']);
   });
 });
 
