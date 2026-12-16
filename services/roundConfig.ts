@@ -144,7 +144,7 @@ export function isRouteMissing(e: { status: number; code?: string }): boolean {
   return e.status === 405 || (e.status === 404 && e.code !== 'NOT_FOUND');
 }
 
-/** The Setup tab's edits in progress: budget, price and release cost, and the shared market settings and costs. */
+/** The Setup tab's edits in progress: budget, price and publishing cost, and the shared market settings and costs. */
 export interface SetupValues {
   budget: number;
   marketPrice: number;

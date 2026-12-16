@@ -49,13 +49,13 @@ export const JOKE_MAKER_STEPS: readonly DemoStep[] = [
       const exact = batchCount(round1BatchSize, 5);
       return roundNumber === 1
         ? `In Round 1, every batch is exactly ${exact} jokes. Ask your AI tool for ${exact} at a time.`
-        : `In Round 2 you choose the size, up to ${batchCount(round2BatchLimit, 10)} jokes per batch. Smaller batches reach customers and come back with feedback sooner.`;
+        : `In Round 2 you choose the size, 1 to ${batchCount(round2BatchLimit, 10)} jokes per batch. Smaller batches reach customers and come back with feedback sooner.`;
     },
   },
   {
     id: 'jm-value-stream', target: 'jm-value-stream', durationMs: 8000,
     title: 'Follow your batches.',
-    body: 'Each row is a batch and each square is a joke. Outline means with Marketing, green is sold, amber is waiting for a buyer, and grey was not released. Open a row to see each joke.',
+    body: 'Each row is a batch and each square is a joke. Outline means with Marketing, green is sold, amber is waiting for a buyer, and grey was not published. Open a row to see each joke.',
     beats: [
       { atMs: 2000, apply: releaseSentBatch }, { atMs: 4000, apply: firstSale },
       { atMs: 5000, apply: openSentBatch },
@@ -83,7 +83,7 @@ export const MARKETING_STEPS: readonly DemoStep[] = [
     id: 'mk-welcome', target: null,
     title: "You're Marketing.",
     body: ({ fees }) => (shownFees(fees).listing
-      ? `You decide which jokes go to market. Releasing a joke costs ${fmtFee(fees.costOfPublishing)}, and each sale earns ${fmtFee(fees.marketPrice)}.`
+      ? `You decide which jokes go to market. Publishing a joke costs ${fmtFee(fees.costOfPublishing)}, and each sale earns ${fmtFee(fees.marketPrice)}.`
       : `You decide which jokes go to market. Each sale earns ${fmtFee(fees.marketPrice)}.`),
   },
   {
@@ -106,13 +106,13 @@ export const MARKETING_STEPS: readonly DemoStep[] = [
   },
   {
     id: 'mk-release', target: 'mk-release', durationMs: 5000,
-    title: 'Release.',
-    body: 'Release to market puts the jokes you ticked on the market, where customers start buying. The tally beside it shows what it costs.',
+    title: 'Publish.',
+    body: 'Publish to market puts the jokes you ticked on the market, where customers start buying. The tally beside it shows what it costs.',
   },
   {
     id: 'mk-scoreboard', target: 'mk-stats',
     title: 'Your scoreboard.',
-    body: 'Your team rank, by profit, sits beside your balance (your starting money plus profit) and sales. "Found a buyer" shows how many of your released jokes have sold so far.',
+    body: 'Your team rank, by profit, sits beside your balance (your starting money plus profit) and sales. "Found a buyer" shows how many of your published jokes have sold so far.',
     onEnter: releaseSentBatch, beats: [{ atMs: 3000, apply: firstSale }],
   },
   {
@@ -124,19 +124,19 @@ export const MARKETING_STEPS: readonly DemoStep[] = [
   {
     id: 'mk-feedback', target: 'mk-feedback', durationMs: 10000,
     title: 'What customers said.',
-    body: 'Every joke you released, with how many times it sold. Each red box is a criterion customers did not like, showing the level the joke got, so you can see why it did not sell. Green boxes are the criteria they liked. Hover or tap a box for what it means, or a title to read the joke.',
+    body: 'Every joke you published, with how many times it sold. Each red box is a criterion customers did not like, showing the level the joke got, so you can see why it did not sell. Green boxes are the criteria they liked. Hover or tap a box for what it means, or a title to read the joke.',
     onEnter: customersReport,
   },
   {
     id: 'mk-goal', target: null, finishLabel: 'Start',
     title: 'Your goal.',
-    body: 'Release the jokes that will sell, read what customers said, and choose better with every batch.',
+    body: 'Publish the jokes that will sell, read what customers said, and choose better with every batch.',
   },
 ];
 
 /**
- * Marketing's costs step: the release cost and hosting ("Every joke you release
- * costs $0.50, plus 5¢ a minute while it sits unsold. Release jokes that will
+ * Marketing's costs step: the publishing cost and hosting ("Every joke you publish
+ * costs $0.50, plus 5¢ a minute while it sits unsold. Publish jokes that will
  * sell."), then shipping and storage only in a round that still charges them.
  * A cost that is 0 is never named.
  */
@@ -145,12 +145,12 @@ export function feesCaption(fees: TourRound['fees']): string {
   const list = fmtFee(fees.costOfPublishing);
   const host = `${fmtCents(fees.hostingFeePerJokeMinute)} a minute while it sits unsold`;
   const parts: string[] = [];
-  if (shown.listing && shown.hosting) parts.push(`Every joke you release costs ${list}, plus ${host}.`);
-  else if (shown.listing) parts.push(`Every joke you release costs ${list}.`);
-  else if (shown.hosting) parts.push(`Every joke you release costs ${host}.`);
+  if (shown.listing && shown.hosting) parts.push(`Every joke you publish costs ${list}, plus ${host}.`);
+  else if (shown.listing) parts.push(`Every joke you publish costs ${list}.`);
+  else if (shown.hosting) parts.push(`Every joke you publish costs ${host}.`);
   if (shown.shipping) parts.push('Every batch pays shipping.');
   if (shown.storage) parts.push(`A batch waiting on your desk pays storage (${fmtPerMinute(fees.storageFeePerJokeMinute)}).`);
-  parts.push('Release jokes that will sell.');
+  parts.push('Publish jokes that will sell.');
   return parts.join(' ');
 }
 

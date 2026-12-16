@@ -64,7 +64,7 @@ describe('measureValue, round measures (Round 1 by hand)', () => {
   it('sales', () => {
     expect(v('sold')).toBe(12);
     expect(v('released')).toBe(24);
-    // released jokes that sold at least once: team 1 8 of 10, team 2 2 of 8; team 3 (never_sold unknown) left out
+    // published jokes that sold at least once: team 1 8 of 10, team 2 2 of 8; team 3 (never_sold unknown) left out
     expect(v('sold_share')).toBeCloseTo(1000 / 18, 10);
     expect(v('never_sold')).toBe(8);
   });
@@ -125,7 +125,7 @@ describe('measureValue, change and bots measures', () => {
     expect(v('teams_improved', 1, r)).toBeNull();
   });
 
-  it('sold_share_change is null when either round released nothing', () => {
+  it('sold_share_change is null when either round published nothing', () => {
     const r = record(round(1, [team(1)]), round(2, [team(1, { sold: 1, released: 2 })]));
     expect(v('sold_share_change', 1, r)).toBeNull();
   });
@@ -156,7 +156,7 @@ describe('measureValue, cannot be computed', () => {
     expect(v('fees_pct_revenue', 1, r)).toBeNull();
   });
 
-  it('sold_share counts each released joke once, however many copies sold', () => {
+  it('sold_share counts each published joke once, however many copies sold', () => {
     const r = record(round(1, [team(1, { sold: 30, released: 10, never_sold: 4 })]));
     expect(v('sold_share', 1, r)).toBe(60);
   });

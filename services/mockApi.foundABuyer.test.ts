@@ -35,7 +35,7 @@ async function startRound() {
 }
 
 describe('mock team batch list', () => {
-  it('reports released jokes as PUBLISHED with first_sold_at once the market buys them', async () => {
+  it('reports published jokes as PUBLISHED with first_sold_at once the market buys them', async () => {
     await startRound();
 
     // Marketing's side of the loop: claim the stocked batch, split it, release 3 of 5.
@@ -57,7 +57,7 @@ describe('mock team batch list', () => {
     });
     expect(pub.ok).toBe(true);
 
-    // Each GET lets the simulated buyer buy one unsold released joke, so three
+    // Each GET lets the simulated buyer buy one unsold published joke, so three
     // polls sell all three; the last one is the list itself.
     await mockApiRequest('/v1/teams');
     await mockApiRequest('/v1/teams');

@@ -41,7 +41,7 @@ export interface RunTeam {
   to_first_sale_s: number | null;
   /** Absent in a Classic round. */
   batches?: RunBatch[];
-  /** Pilot only: mean fit of each batch's released jokes. */
+  /** Pilot only: mean fit of each batch's published jokes. */
   fit_by_batch?: Array<{ seq: number; fit: number | null }>;
   bot?: RunBot;
 }
@@ -87,9 +87,9 @@ export const SETTING_FIELDS: ReadonlyArray<readonly [string, string]> = [
   ['preference_base', 'Preference base'],
   ['swap_margin', 'Swap margin'],
   ['feedback_pass_threshold', 'Feedback pass threshold'],
-  ['feedback_joke_count', 'Feedback joke count (unused: every released joke is shown)'],
+  ['feedback_joke_count', 'Feedback joke count (unused: every published joke is shown)'],
   ['wip_limit', 'WIP limit'],
-  ['cost_of_publishing', 'Release cost'],
+  ['cost_of_publishing', 'Publishing cost'],
   ['hosting_fee_per_joke_minute', 'Hosting per joke-minute'],
   ['shipping_fee_small', 'Shipping, small'],
   ['shipping_fee_standard', 'Shipping, standard'],

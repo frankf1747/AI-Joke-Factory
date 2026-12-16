@@ -43,21 +43,21 @@ export function jokeDetail(j: Joke, now: number, batch?: Batch): string {
         ? 'No buyer yet'
         : `No buyer yet, on market ${fmtDuration((now - since) / 1000)}`;
     }
-    case 'not-released': return 'Not released by Marketing';
+    case 'not-released': return 'Not published by Marketing';
   }
 }
 
-/** The line on a batch row: "With Marketing", "4 on market, 12 buyers" or "None released". */
+/** The line on a batch row: "With Marketing", "4 on market, 12 buyers" or "None published". */
 export function batchSummary(b: Batch): string {
   if (!isProcessed(b)) return 'With Marketing';
   const onMarket = b.jokes.filter((j) => isOnMarket(jokeState(j, b)));
-  if (onMarket.length === 0) return 'None released';
+  if (onMarket.length === 0) return 'None published';
   const buyers = onMarket.reduce((sum, j) => sum + buyersOf(j), 0);
   const tail = buyers === 0 ? 'no buyers yet' : buyers === 1 ? '1 buyer' : `${buyers} buyers`;
   return `${onMarket.length} on market, ${tail}`;
 }
 
-/** Whether Marketing released the joke to the market. */
+/** Whether Marketing published the joke to the market. */
 export const isOnMarket = (s: JokeState): boolean => s === 'sold' || s === 'no-buyer';
 
 /** Jokes by stage across all batches. Jokes still with Marketing are counted elsewhere. */

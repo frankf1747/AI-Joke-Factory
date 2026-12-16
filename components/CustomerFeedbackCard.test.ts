@@ -46,11 +46,11 @@ const render = (payload: TeamFeedbackResponse = PAYLOAD) =>
   renderToStaticMarkup(createElement(CustomerFeedbackCard, { rows: toFeedbackRows(payload, TEXTS) }));
 
 describe('CustomerFeedbackCard', () => {
-  it('lists every released joke with no pop out', () => {
+  it('lists every published joke with no pop out', () => {
     const out = render();
     expect(out).toContain('Customer feedback');
     expect(out).toContain('data-tour="mk-feedback"');
-    expect(out).toContain('3 released jokes, newest first.');
+    expect(out).toContain('3 published jokes, newest first.');
     for (const t of ['Corporate Comedy', 'Standup Sprawl', 'Two in One']) expect(out).toContain(t);
     expect(out).not.toContain('Pop out');
     expect(out).not.toContain('mk-expand');
@@ -127,8 +127,8 @@ describe('CustomerFeedbackCard', () => {
     expect(out).toContain('My dog joined the standup and still said nothing useful.');
   });
 
-  it('still warns about several jokes released as one', () => {
-    expect(render()).toContain('This is 2 jokes released as one, so no customer will buy it.');
+  it('still warns about several jokes published as one', () => {
+    expect(render()).toContain('This is 2 jokes published as one, so no customer will buy it.');
   });
 
   it('says so when nothing has been released', () => {

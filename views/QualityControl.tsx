@@ -55,23 +55,19 @@ const QualityControl: React.FC = () => {
     }));
   }, [qcQueue]);
 
-  /* Local rank order — initialize from incoming */
-  const [orderIdsState, setOrderIds] = useState<number[]>([]);
   const [titlesState, setTitles] = useState<Record<number, string>>({});
   const [selectedIdsState, setSelectedIds] = useState<Set<number>>(() => new Set());
   /* Guided tour: inside the demo stage the script drives the picks, titles and
-     "Costs and wait times", and the cards
-     stay in the order they arrived (services/tour/demoUi.ts). In the real game
+     "Costs and wait times" (services/tour/demoUi.ts). In the real game
      there is no DemoUi and the marketer's own state does. */
   const demoUi = useDemoUi();
-  const demoOrderIds = useMemo(() => incomingJokes.map(j => j.id), [incomingJokes]);
-  const orderIds = demoUi ? demoOrderIds : orderIdsState;
+  /* The cards stay in the order the jokes were written; nothing reorders them. */
+  const orderIds = useMemo(() => incomingJokes.map(j => j.id), [incomingJokes]);
   const titles = demoUi ? demoUi.mkTitles : titlesState;
   const selectedIds = useMemo(
     () => (demoUi ? new Set(demoUi.mkSelectedIds) : selectedIdsState),
     [demoUi, selectedIdsState],
   );
-  const [dragIdx, setDragIdx] = useState<number | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   /* Batches this screen released: kept out of the queue until the batch list's next poll says so too. */
   const [releasedIds, setReleasedIds] = useState<ReadonlySet<number>>(() => new Set());
@@ -93,7 +89,7 @@ const QualityControl: React.FC = () => {
     [],
   );
 
-  /* Sync orderIds when a new batch arrives OR the current batch gets split
+  /* Clear the picks and titles when a new batch arrives OR the current batch gets split
      (jokes go from empty → populated for the same batch_id). Keying on a
      signature of batch_id + joke ids covers both cases without spurious resets. */
   const queueSig = qcQueue
@@ -103,11 +99,10 @@ const QualityControl: React.FC = () => {
   React.useEffect(() => {
     if (queueSig !== prevSig.current) {
       prevSig.current = queueSig;
-      setOrderIds(incomingJokes.map(j => j.id));
       setTitles({});
       setSelectedIds(new Set());
     }
-  }, [queueSig, incomingJokes]);
+  }, [queueSig]);
 
   /* The empty desk's recap and the feedback's joke texts read this team's own batches. */
   const teamBatches = useMemo(() => batches.filter(b => b.team === user?.team), [batches, user?.team]);
@@ -122,31 +117,7 @@ const QualityControl: React.FC = () => {
     [teamFeedback, teamBatches],
   );
 
-  const move = (idx: number, dir: -1 | 1) => setOrderIds(o => {
-    const n = [...o];
-    const j = idx + dir;
-    if (j < 0 || j >= n.length) return o;
-    [n[idx], n[j]] = [n[j], n[idx]];
-    return n;
-  });
-  const onDragOver = (e: React.DragEvent, i: number) => {
-    e.preventDefault();
-    if (dragIdx === null || dragIdx === i) return;
-    setOrderIds(o => {
-      const n = [...o];
-      const [m] = n.splice(dragIdx, 1);
-      n.splice(i, 0, m);
-      return n;
-    });
-    setDragIdx(i);
-  };
-  const endDrag = () => setDragIdx(null);
-
   const toggle = (id: number) => {
-    // TEMP (ranking disabled): the top card used to be undeselectable, because
-    // Rank 1 always shipped. Selection is now entirely the team's call — the
-    // decision timer in services/marketingNudge.ts supplies the pressure instead.
-    // if (orderIds[0] === id) return;
     setSelectedIds(s => {
       const n = new Set(s);
       n.has(id) ? n.delete(id) : n.add(id);
@@ -162,9 +133,7 @@ const QualityControl: React.FC = () => {
   });
 
   const jokeById = (id: number) => incomingJokes.find(j => j.id === id);
-  // TEMP (ranking disabled): was `(id, idx) => idx === 0 || selectedIds.has(id)`,
-  // which force-shipped the top card. Nothing ships unless it's chosen now.
-  // Filtering over orderIds (not selectedIds) keeps the list in card order.
+  // Nothing ships unless it is chosen. Filtering over orderIds (not selectedIds) keeps the list in card order.
   const submittingIds = orderIds.filter(id => selectedIds.has(id));
 
   /* Round 2 batches can be a single joke, so Marketing must be able to reject the
@@ -207,7 +176,7 @@ const QualityControl: React.FC = () => {
     const ok = await publishBatch(batchId, submittingIds, titlesOut);
     if (ok) setReleasedIds(prev => new Set(prev).add(Number(batchId)));
 
-    /* No local feedback entry is appended here. Releasing a joke does not mean a
+    /* No local feedback entry is appended here. Publishing a joke does not mean a
        customer has judged it — the panel fills in from the backend's own
        feedback poll once the scoring engine has actually run. */
 
@@ -253,7 +222,6 @@ const QualityControl: React.FC = () => {
   const batchReady = !watching && !demoMode && !needsSplit && orderIds.length > 0;
   React.useEffect(() => {
     dispatchNudge(batchReady ? { type: 'BATCH_READY' } : { type: 'BATCH_CLEARED' });
-    // queueSig, not orderIds — reordering cards must not restart the clock.
   }, [batchReady, queueSig, dispatchNudge]);
 
   // The single timer. `dueInMs` is null whenever nothing is pending.
@@ -264,7 +232,7 @@ const QualityControl: React.FC = () => {
   }, [nudge.dueInMs, nudge.phase, dispatchNudge]);
 
   /* Round 1's popups open with a joke already in hand, so neither is a dead end:
-     the first nudge's copy says we picked their top card, and the second needs a
+     the first nudge's copy says we picked the first card, and the second needs a
      subject to publish. Only ever fills an EMPTY basket — a team that has already
      chosen keeps its own picks.
 
@@ -280,7 +248,7 @@ const QualityControl: React.FC = () => {
   }, [orderIds, mayPublishNothing]);
 
   // Whether the basket was empty when the popup opened — decides which wording
-  // popup 1 uses, since "we've selected your top joke" is a lie if they'd picked.
+  // popup 1 uses, since "we've selected the first joke" is a lie if they'd picked.
   const [nudge1AutoPicked, setNudge1AutoPicked] = useState(false);
   React.useEffect(() => {
     if (nudge.phase === 'nudge1') {
@@ -346,7 +314,7 @@ const QualityControl: React.FC = () => {
             tour="mk-desk"
             className="min-w-0 flex-1"
             title="Marketing desk"
-            subtitle="Split the batch, choose what to sell, then release it to the market."
+            subtitle="Split the batch, choose what to sell, then publish it to the market."
           >
           <div className="space-y-4">
             {deskBatch && (
@@ -390,37 +358,19 @@ const QualityControl: React.FC = () => {
                 {orderIds.map((id, idx) => {
                   const j = jokeById(id);
                   if (!j) return null;
-                  // TEMP (ranking disabled): every card is equal; position is
-                  // just where it sits in the list.
                   return (
                     <JokePick
                       key={id}
                       index={idx}
-                      total={orderIds.length}
                       jokeId={id}
                       text={j.text}
                       selected={selectedIds.has(id)}
                       title={titles[id]}
-                      dragging={dragIdx === idx}
                       readOnly={watching}
                       onSelect={() => setSelected(id, true)}
                       onToggle={() => toggle(id)}
                       onDeselect={() => setSelected(id, false)}
                       onTitle={(v) => setTitles(t => ({ ...t, [id]: v }))}
-                      onMove={(dir) => move(idx, dir)}
-                      dragProps={{
-                        draggable: !watching,
-                        onDragStart: (e) => {
-                          if (watching || (e.target as HTMLElement).closest('button, input, textarea, select, label')) {
-                            e.preventDefault();
-                            return;
-                          }
-                          setDragIdx(idx);
-                        },
-                        onDragOver: (e) => onDragOver(e, idx),
-                        onDragEnd: endDrag,
-                        onDrop: endDrag,
-                      }}
                     />
                   );
                 })}
@@ -458,7 +408,7 @@ const QualityControl: React.FC = () => {
                           <Trash2 size={15} aria-hidden="true" />
                         </>
                       ) : (
-                        <>Release to market <span aria-hidden="true">→</span></>
+                        <>Publish to market <span aria-hidden="true">→</span></>
                       )}
                     </button>
                   </div>
@@ -532,14 +482,14 @@ const QualityControl: React.FC = () => {
             </>
           ) : nudge1AutoPicked ? (
             <>
-              You&apos;ve been deliberating a while. We&apos;ve selected your top joke to get
+              You&apos;ve been deliberating a while. We&apos;ve selected the first joke to get
               you started. Change it if you disagree.
             </>
           ) : (
             <>
               You&apos;ve been deliberating a while. You&apos;ve picked{' '}
               <b>{submittingIds.length} joke{submittingIds.length > 1 ? 's' : ''}</b>. Give{' '}
-              {submittingIds.length > 1 ? 'them' : 'it'} a title, then release to market.
+              {submittingIds.length > 1 ? 'them' : 'it'} a title, then publish to market.
             </>
           )}
         </p>

@@ -105,8 +105,8 @@ describe('Waiting room', () => {
   it('names discarding as a cost only in a round that charges it', () => {
     const goal = (config: typeof TEST_CONFIG) =>
       text(renderWithGame(WaitingRoom, { user: seat(Role.UNASSIGNED), config, roundStatuses: { 1: 'CONFIGURED', 2: 'CONFIGURED' } }));
-    expect(goal(TWO_COST_CONFIG)).toContain('and every joke you release has a cost.');
-    expect(goal(TEST_CONFIG)).toContain('and every joke you release or discard has a cost.');
+    expect(goal(TWO_COST_CONFIG)).toContain('and every joke you publish has a cost.');
+    expect(goal(TEST_CONFIG)).toContain('and every joke you publish or discard has a cost.');
   });
 
   it('greets the pair by their formatted names, in the heading and the header', () => {

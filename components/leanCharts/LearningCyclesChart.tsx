@@ -1,5 +1,5 @@
-/* Chart 4, "% of released jokes sold, by minute sent". Sell-through (share of
-   released jokes that sold, 0 to 100 %) of the batches sent in each minute of
+/* Chart 4, "% of published jokes sold, by minute sent". Sell-through (share of
+   published jokes that sold, 0 to 100 %) of the batches sent in each minute of
    the round, across the class: one line per round (Round 1 grey, Round 2 navy),
    labelled at its end.
    A batch sent too recently to judge (services/leanCharts.ts
@@ -35,7 +35,7 @@ export const LearningCyclesChart: React.FC<LearningCyclesChartProps> = ({
   const xTicks = minuteTicks(Math.max(0, ...model.series.flatMap(s => s.points.map(p => p.minute))));
   return (
     <Card
-      title="% of released jokes sold, by minute sent"
+      title="% of published jokes sold, by minute sent"
       subtitle="Batches sent in each minute, across the class."
       className={className}
     >

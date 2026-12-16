@@ -1,4 +1,4 @@
-/* The Instructor's live market (spec 6b, 7.4): every released joke of the
+/* The Instructor's live market (spec 6b, 7.4): every published joke of the
    current round, best sellers first. The top 5 show; "Show all" pages through
    the rest, 20 at a time. */
 import React, { useState } from 'react';
@@ -39,9 +39,9 @@ export const LiveMarket: React.FC<LiveMarketProps> = ({ items, open, teamNames, 
   );
 
   return (
-    <Card title="Live market" subtitle="Released jokes, best sellers first." action={count}>
+    <Card title="Live market" subtitle="Published jokes, best sellers first." action={count}>
       {!open ? empty('Market opens when the round starts.')
-        : sorted.length === 0 ? empty('Market is empty. Released jokes appear here.')
+        : sorted.length === 0 ? empty('Market is empty. Published jokes appear here.')
         : (
           <>
             <table className="w-full border-collapse">

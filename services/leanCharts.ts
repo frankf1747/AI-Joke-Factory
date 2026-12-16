@@ -11,7 +11,7 @@ export const LEAN_CHART_COLORS = {
   shipping: 'var(--chart-shipping)',     // each batch the Joke Maker sends
   storage: 'var(--chart-storage)',       // waiting on Marketing
   hosting: 'var(--chart-hosting)',       // unsold on the market
-  neverSold: 'var(--chart-never-sold)',  // released jokes that never sold
+  neverSold: 'var(--chart-never-sold)',  // published jokes that never sold
   discarded: 'var(--chart-discards)',
   round1: 'var(--chart-round-1)',
   round2: 'var(--chart-round-2)',
@@ -24,7 +24,7 @@ export const LEAN_CHARTS_FAILURE_LIMIT = 3;
 export const NOT_LEAN_ROUND_MESSAGE = 'NOT_LEAN_ROUND';
 export const LEAN_CHARTS_UNAVAILABLE_TEXT = 'Chart data unavailable, retrying.';
 export const NO_BATCHES_TEXT = 'No batches sent yet';
-export const NO_RELEASES_TEXT = 'No jokes released yet';
+export const NO_RELEASES_TEXT = 'No jokes published yet';
 /** The charts area in a Classic round. */
 export const CLASSIC_CHARTS_TEXT = 'Lean charts appear in Lean rounds.';
 
@@ -128,14 +128,14 @@ export function leanChartsPanel(
   return notLean[round] ? 'none' : 'charts';
 }
 
-/* ---- Chart 1: % of jokes released but never sold ---------------------------- */
+/* ---- Chart 1: % of jokes published but never sold ---------------------------- */
 
 export interface NeverSoldRow {
   teamId: number;
   team: string;
   /** Jokes the team released (published), over all its batches. */
   released: number;
-  /** Released jokes with no sale yet. */
+  /** Published jokes with no sale yet. */
   neverSold: number;
   /** neverSold ÷ released, 0..1; null before the team released anything. */
   share: number | null;
@@ -152,7 +152,7 @@ function neverSoldOf(team: LeanChartsTeam): { released: number; neverSold: numbe
   return { released, neverSold };
 }
 
-/** One row per team, highest share first; teams that released nothing go last (ties: lowest team id). */
+/** One row per team, highest share first; teams that published nothing go last (ties: lowest team id). */
 export function neverSoldRows(res: LeanChartsResponse | null, teamNames: Record<string, string> = {}): NeverSoldRow[] {
   return (res?.teams ?? [])
     .map(t => {
@@ -173,7 +173,7 @@ export function neverSoldRows(res: LeanChartsResponse | null, teamNames: Record<
     });
 }
 
-/** The class's share: all never-sold jokes over all released jokes; null before any release. */
+/** The class's share: all never-sold jokes over all published jokes; null before any release. */
 export function classNeverSoldShare(rows: ReadonlyArray<NeverSoldRow>): number | null {
   const released = rows.reduce((n, r) => n + r.released, 0);
   return released > 0 ? clamp01(rows.reduce((n, r) => n + r.neverSold, 0) / released) : null;
@@ -237,7 +237,7 @@ export function discardsForInstructor(r1: LeanChartsResponse | null, r2: LeanCha
   return { series, emptyText: anyBatch ? null : NO_BATCHES_TEXT };
 }
 
-/* ---- Chart 4: % of released jokes sold, by minute sent --------------------- */
+/* ---- Chart 4: % of published jokes sold, by minute sent --------------------- */
 
 export interface CyclesPoint {
   minute: number;

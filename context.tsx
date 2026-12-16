@@ -64,7 +64,7 @@ export function clearLocalGameMarks(storage: Pick<Storage, 'removeItem'>): void 
 }
 
 const DEFAULT_ROUND2_BATCH_LIMIT = 10;
-const DEFAULT_MARKET_PRICE = 1;
+const DEFAULT_MARKET_PRICE = 2;
 const DEFAULT_COST_OF_PUBLISHING = 0.5;
 // The two-cost defaults (jokefactory_be domain defaults): discards are free.
 const DEFAULT_COST_OF_DISCARD = 0;
@@ -1107,7 +1107,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
                     ? Number((r2 as any)?.max_batch_size ?? (r2 as any)?.MaxBatchSize ?? r2?.batch_size)
                     : (prev.round2BatchLimit ?? DEFAULT_ROUND2_BATCH_LIMIT);
                 const nextMarketPrice =
-                  shouldUseBackendConfig && Number(selectedRound?.market_price) > 0
+                  // Read whatever the status, like the budget: a price set before Start survives a refresh.
+                  Number(selectedRound?.market_price) > 0
                     ? Number(selectedRound?.market_price)
                     : prev.marketPrice ?? DEFAULT_MARKET_PRICE;
                 // Listing and discard are read whatever the status, like the Lean fees: the backend stores
@@ -1403,7 +1404,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
               ? Number((r2 as any)?.max_batch_size ?? (r2 as any)?.MaxBatchSize ?? r2?.batch_size)
               : (prev.round2BatchLimit ?? DEFAULT_ROUND2_BATCH_LIMIT);
           const nextMarketPrice =
-            shouldUseBackendConfig && Number(selectedRound?.market_price) > 0
+            // Read whatever the status, like the budget: a price set before Start survives a refresh.
+            Number(selectedRound?.market_price) > 0
               ? Number(selectedRound?.market_price)
               : prev.marketPrice ?? DEFAULT_MARKET_PRICE;
           // Listing and discard are read whatever the status, like the Lean fees: the backend stores
@@ -2069,7 +2071,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!user || !roundId || !user.team_id) return;
     // Round 2: enforce max batch size (UI also enforces, but this guards refresh/paste edge cases).
     if (config.round === 2 && jokeContents.length > config.round2BatchLimit) {
-      alert(`Round 2 allows up to ${config.round2BatchLimit} jokes per batch.`);
+      alert(`Round 2 allows 1 to ${config.round2BatchLimit} jokes per batch.`);
       return;
     }
 
@@ -2215,7 +2217,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return true;
     } catch (e) {
       // The batch stays claimed and the desk keeps its decisions, so the
-      // marketer can fix the problem and release again (publishFailureMessage).
+      // marketer can fix the problem and publish again (publishFailureMessage).
       alert(publishFailureMessage(e));
       return false;
     }

@@ -63,7 +63,7 @@ export function publishFailureMessage(e: unknown): string {
   if (e instanceof ApiError) {
     // A note over the limit: show the server's own message ("must be at most 500 characters").
     if (e.field === 'note') {
-      return `Your note to the Joke Maker was not sent: ${e.message}. Shorten it and release again.`;
+      return `Your note to the Joke Maker was not sent: ${e.message}. Shorten it and publish again.`;
     }
     // NO_JOKE_PUBLISHED arrives as a 400 VALIDATION_ERROR whose *message* is the
     // sentinel (field: 'jokes'). Round 1 only — round 2 accepts an all-discard

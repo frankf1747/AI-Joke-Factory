@@ -33,7 +33,7 @@ const headers = (out: string) => {
   const head = out.slice(out.indexOf('<thead'), out.indexOf('</thead>'));
   return [...head.matchAll(/<th[^>]*>(?:<button[^>]*>)?([^<]+)/g)].map(m => m[1]);
 };
-const LEAN_HEADERS = ['#', 'Team', 'Balance', 'Profit', 'Sales', 'Released', 'Discarded', 'Never sold', 'Costs'];
+const LEAN_HEADERS = ['#', 'Team', 'Balance', 'Profit', 'Sales', 'Published', 'Discarded', 'Never sold', 'Costs'];
 
 describe('Instructor Live tab, the leaderboard', () => {
   it('heads a Lean board with the nine columns, sorted by profit', () => {
@@ -45,7 +45,7 @@ describe('Instructor Live tab, the leaderboard', () => {
     expect(headers(out)).toEqual(LEAN_HEADERS);
     expect(out).toMatch(/<th[^>]*aria-sort="descending"[^>]*><button[^>]*>Profit/);
     // An old round charges all five: listing 8 × $0.10 and discard 1 × $0.01 join the Lean fees.
-    expect(out).toContain('title="Release $0.80, Hosting $0.20, Shipping $8.00, Storage $1.50, Discard $0.01"');
+    expect(out).toContain('title="Publishing $0.80, Hosting $0.20, Shipping $8.00, Storage $1.50, Discard $0.01"');
     expect(out).toContain('$10.51');
     // The waits are no longer on the board.
     expect(out).not.toContain('Sent to released');
@@ -102,7 +102,7 @@ describe('Instructor Live tab, the leaderboard', () => {
       user: instructor,
       instructorStatsRound1: { round_id: 1, leaderboard: [row(1, { setup_cost: 4, carrying_cost: 2.5 })] },
     });
-    expect(out).toContain('title="Release $0.80, Hosting $0.00, Shipping $4.00, Storage $2.50, Discard $0.01"');
+    expect(out).toContain('title="Publishing $0.80, Hosting $0.00, Shipping $4.00, Storage $2.50, Discard $0.01"');
     expect(out).toContain('$7.31');
     expect(out).not.toContain('NaN');
   });
@@ -152,12 +152,12 @@ describe('Instructor Live tab, class totals', () => {
         ],
       },
     });
-    for (const text of ['Sales, all teams', 'Profit, all teams', 'Released, never sold', 'Costs paid']) expect(out).toContain(text);
-    expect(out).toContain('16 jokes released');
+    for (const text of ['Sales, all teams', 'Profit, all teams', 'Published, never sold', 'Costs paid']) expect(out).toContain(text);
+    expect(out).toContain('16 jokes published');
     expect(out).toContain('best $4.00, worst −$1.50');
     // 6 of the 8 jokes the batches released never sold (published_jokes says 16).
-    expect(out).toContain('75% of released jokes');
-    expect(out).toContain('release, hosting, shipping, storage and discard');
+    expect(out).toContain('75% of published jokes');
+    expect(out).toContain('publishing, hosting, shipping, storage and discard');
   });
 
   it('at the two-cost defaults: Fees = listing + hosting, named so, with a two-segment fee bar', () => {
@@ -165,8 +165,8 @@ describe('Instructor Live tab, class totals', () => {
       user: instructor, config: TWO_COST_CONFIG,
       instructorStatsRound1: { round_id: 1, leaderboard: [row(1, { shipping_cost: 0, storage_cost: 0, hosting_cost: 0.2 })] },
     });
-    expect(out).toContain('release and hosting');
-    expect(out).toContain('title="Release $0.80, Hosting $0.20"');
+    expect(out).toContain('publishing and hosting');
+    expect(out).toContain('title="Publishing $0.80, Hosting $0.20"');
     expect(out).toContain('$1.00');
     for (const gone of ['Shipping $', 'Storage $', 'shipping, storage', 'var(--chart-shipping)']) expect(out).not.toContain(gone);
   });
@@ -177,7 +177,7 @@ describe('Instructor Live tab, class totals', () => {
       instructorStatsRound1: { round_id: 1, leaderboard: [classic(1, 1, 5)] },
     });
     expect(out).toContain('Sales, all teams');
-    expect(out).not.toContain('Released, never sold');
+    expect(out).not.toContain('Published, never sold');
     expect(out).not.toContain('Costs paid');
   });
 });
@@ -238,7 +238,7 @@ describe('Instructor Live tab, the live market', () => {
     const items = [item(1, 0), item(2, 4), item(3, 1), item(4, 9), item(5, 2), item(6, 3), item(7, 0)];
     const out = renderWithGame(Instructor, { user: instructor, marketItems: items });
     expect(out).toContain('Live market');
-    expect(out).toContain('Released jokes, best sellers first.');
+    expect(out).toContain('Published jokes, best sellers first.');
     const shown = [...out.matchAll(/>Title (\d+)</g)].map(m => Number(m[1]));
     expect(shown).toEqual([4, 2, 6, 5, 3]);
     expect(out).toContain('9 buyers');

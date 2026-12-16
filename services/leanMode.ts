@@ -44,7 +44,7 @@ export interface ShippingFees {
 export interface LeanFeeConfig extends ShippingFees {
   /** Per joke per minute a batch waits on Marketing's desk. */
   storageFeePerJokeMinute: number;
-  /** Per joke per minute a released joke waits for its first sale. */
+  /** Per joke per minute a published joke waits for its first sale. */
   hostingFeePerJokeMinute: number;
 }
 

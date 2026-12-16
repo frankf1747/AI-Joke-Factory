@@ -20,7 +20,7 @@ export interface BoardRow {
   neverSold: number | null;
   /** Every cost by kind: release and discard at the round's prices, the rest from the Lean stats. */
   fees: TeamFees;
-  /** All the team's costs (the release cost by default); null without lean figures. */
+  /** All the team's costs (the publishing cost by default); null without lean figures. */
   feesTotal: number | null;
   /** Average seconds; null before the team has one. Kept for saved runs, not shown on the board. */
   sentToReleased: number | null;
@@ -71,7 +71,7 @@ const COLUMNS: ReadonlyArray<BoardColumn> = [
   { key: 'balance', label: 'Balance', align: 'right', leanOnly: false },
   { key: 'profit', label: 'Profit', align: 'right', leanOnly: false },
   { key: 'sales', label: 'Sales', align: 'right', leanOnly: false },
-  { key: 'released', label: 'Released', align: 'right', leanOnly: false },
+  { key: 'released', label: 'Published', align: 'right', leanOnly: false },
   { key: 'discarded', label: 'Discarded', align: 'right', leanOnly: false },
   { key: 'neverSold', label: 'Never sold', align: 'right', leanOnly: true },
   { key: 'fees', label: 'Costs', align: 'right', leanOnly: true },

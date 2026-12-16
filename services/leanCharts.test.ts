@@ -45,7 +45,7 @@ describe('leanRoundFlags', () => {
 });
 
 describe('neverSoldRows (chart 1)', () => {
-  it('gives each team its released jokes that never sold, highest share first', () => {
+  it('gives each team its published jokes that never sold, highest share first', () => {
     // Team 1: 4 released, 2 sold; Team 2: 5 released, all sold; Team 3: nothing released.
     const rows = neverSoldRows(res, { '1': 'Punchliners' });
     expect(rows.map(r => r.teamId)).toEqual([1, 2, 3]);
@@ -53,7 +53,7 @@ describe('neverSoldRows (chart 1)', () => {
     expect(rows[1]).toMatchObject({ released: 5, neverSold: 0, share: 0 });
     expect(rows[2]).toMatchObject({ released: 0, neverSold: 0, share: null });
   });
-  it('pools the class share over every released joke', () => {
+  it('pools the class share over every published joke', () => {
     expect(classNeverSoldShare(neverSoldRows(res))).toBeCloseTo(2 / 9);
     expect(classNeverSoldShare(neverSoldRows(null))).toBeNull();
     expect(neverSoldRows(null)).toEqual([]);

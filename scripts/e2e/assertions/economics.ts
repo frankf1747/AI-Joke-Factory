@@ -1,8 +1,8 @@
 /**
- * CLAIM 7 — the money adds up: $0.50 per released joke, discards free.
+ * CLAIM 7 — the money adds up: $0.50 per published joke, discards free.
  *
  * WHY THE ARITHMETIC AND NOT JUST THE PRICES. The two prices are the whole
- * teaching mechanic of the round — every released joke costs money and a
+ * teaching mechanic of the round — every published joke costs money and a
  * discard costs nothing, so a marketer who releases everything pays for jokes
  * nobody buys and loses to one who is selective, and that difference is the
  * lesson. Two independent things can
@@ -144,7 +144,7 @@ export const economics: Assertion = (evidence) => {
   if (problems.length === 0 && rows.length > 0) {
     return pass({
       id: 7,
-      name: 'economics — $0.50 per released joke, discards free',
+      name: 'economics — $0.50 per published joke, discards free',
       layer: 'economics',
       summary:
         `both prices are as documented and all ${rows.length} team(s) balance to within half a cent`,
@@ -155,7 +155,7 @@ export const economics: Assertion = (evidence) => {
 
   return fail({
     id: 7,
-    name: 'economics — $0.50 per released joke, discards free',
+    name: 'economics — $0.50 per published joke, discards free',
     layer: 'economics',
     summary:
       rows.length === 0

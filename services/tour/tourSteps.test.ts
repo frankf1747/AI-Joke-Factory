@@ -77,7 +77,7 @@ describe('captions (spec §4, verbatim)', () => {
       ['Write, then paste.', 'Write jokes with your AI tool and paste the whole reply here. Marketing splits it into separate jokes.'],
       ['Send a batch.', 'Tick the box and press Send to Marketing. Each send is one batch.'],
       ['Batch size.', 'In Round 1, every batch is exactly 5 jokes. Ask your AI tool for 5 at a time.'],
-      ['Follow your batches.', 'Each row is a batch and each square is a joke. Outline means with Marketing, green is sold, amber is waiting for a buyer, and grey was not released. Open a row to see each joke.'],
+      ['Follow your batches.', 'Each row is a batch and each square is a joke. Outline means with Marketing, green is sold, amber is waiting for a buyer, and grey was not published. Open a row to see each joke.'],
       ['Your scoreboard.', 'Team rank, by profit, is your place among all teams. "Found a buyer" counts the jokes that have sold, so you can see which batches worked.'],
       ['How customers buy.', 'AI customers are picky: they judge every joke on 6 criteria and only buy the ones that fit what they like. Better-aimed jokes beat lots of random ones.'],
       ['Your goal.', 'Keep the line moving, learn from each batch, and improve the next one.'],
@@ -86,7 +86,7 @@ describe('captions (spec §4, verbatim)', () => {
 
   it('Joke Maker, Round 2: the batch-size step hands over the choice', () => {
     expect(stepsFor('JOKE_MAKER', R2)[4].body).toBe(
-      'In Round 2 you choose the size, up to 10 jokes per batch. Smaller batches reach customers and come back with feedback sooner.',
+      'In Round 2 you choose the size, 1 to 10 jokes per batch. Smaller batches reach customers and come back with feedback sooner.',
     );
     // Every other caption is the same in both rounds.
     const r1 = stepsFor('JOKE_MAKER', R1).map(s => s.body);
@@ -97,7 +97,7 @@ describe('captions (spec §4, verbatim)', () => {
   it('Joke Maker: the batch-size step quotes the round\'s own batch rule', () => {
     const r = (n: 1 | 2, extra: object) => stepsFor('JOKE_MAKER', { ...R1, roundNumber: n, ...extra })[4].body;
     expect(r(1, { round1BatchSize: 4 })).toBe('In Round 1, every batch is exactly 4 jokes. Ask your AI tool for 4 at a time.');
-    expect(r(2, { round2BatchLimit: 8 })).toMatch(/^In Round 2 you choose the size, up to 8 jokes per batch\./);
+    expect(r(2, { round2BatchLimit: 8 })).toMatch(/^In Round 2 you choose the size, 1 to 8 jokes per batch\./);
   });
 
   it('Marketing\'s tour never says Marketing writes to the Joke Maker (the note is gone)', () => {
@@ -106,15 +106,15 @@ describe('captions (spec §4, verbatim)', () => {
 
   it('Marketing, at the default fees', () => {
     expect(text(stepsFor('QUALITY_CONTROL', R1))).toEqual([
-      ["You're Marketing.", 'You decide which jokes go to market. Releasing a joke costs $0.10, and each sale earns $1.'],
+      ["You're Marketing.", 'You decide which jokes go to market. Publishing a joke costs $0.10, and each sale earns $1.'],
       ['A batch arrives.', "Your Joke Maker's batch lands on your desk, and the batches behind it wait in the queue on the left. Cut it into separate jokes: click between two jokes and press Enter."],
       ['Pick the winners, quickly.', "Tick the jokes customers will buy and leave the rest to be discarded. Don't be too strict: customers can only buy what's on the shelf."],
       ['Give each joke a title.', 'Write a title for each joke you sell. A good title helps it sell. The customer works out the topic from the joke itself.'],
-      ['Release.', 'Release to market puts the jokes you ticked on the market, where customers start buying. The tally beside it shows what it costs.'],
-      ['Your scoreboard.', 'Your team rank, by profit, sits beside your balance (your starting money plus profit) and sales. "Found a buyer" shows how many of your released jokes have sold so far.'],
-      ['Costs add up.', 'Every joke you release costs $0.10, plus 5¢ a minute while it sits unsold. Release jokes that will sell.'],
-      ['What customers said.', 'Every joke you released, with how many times it sold. Each red box is a criterion customers did not like, showing the level the joke got, so you can see why it did not sell. Green boxes are the criteria they liked. Hover or tap a box for what it means, or a title to read the joke.'],
-      ['Your goal.', 'Release the jokes that will sell, read what customers said, and choose better with every batch.'],
+      ['Publish.', 'Publish to market puts the jokes you ticked on the market, where customers start buying. The tally beside it shows what it costs.'],
+      ['Your scoreboard.', 'Your team rank, by profit, sits beside your balance (your starting money plus profit) and sales. "Found a buyer" shows how many of your published jokes have sold so far.'],
+      ['Costs add up.', 'Every joke you publish costs $0.10, plus 5¢ a minute while it sits unsold. Publish jokes that will sell.'],
+      ['What customers said.', 'Every joke you published, with how many times it sold. Each red box is a criterion customers did not like, showing the level the joke got, so you can see why it did not sell. Green boxes are the criteria they liked. Hover or tap a box for what it means, or a title to read the joke.'],
+      ['Your goal.', 'Publish the jokes that will sell, read what customers said, and choose better with every batch.'],
     ]);
   });
 
@@ -143,12 +143,12 @@ describe('captions (spec §4, verbatim)', () => {
       storageFeePerJokeMinute: 0.1, hostingFeePerJokeMinute: 0.025,
     };
     const mk = stepsFor('QUALITY_CONTROL', { roundNumber: 1, fees: odd }).map(s => s.body);
-    expect(mk[0]).toBe('You decide which jokes go to market. Releasing a joke costs $0.25, and each sale earns $2.');
+    expect(mk[0]).toBe('You decide which jokes go to market. Publishing a joke costs $0.25, and each sale earns $2.');
     expect(mk[2]).toContain('(discarding costs $0.05)');
     // A round that still charges shipping and storage names them after the two costs.
     expect(mk[6]).toBe(
-      'Every joke you release costs $0.25, plus 2.5¢ a minute while it sits unsold. Every batch pays shipping. '
-        + 'A batch waiting on your desk pays storage (10¢ a joke each minute). Release jokes that will sell.',
+      'Every joke you publish costs $0.25, plus 2.5¢ a minute while it sits unsold. Every batch pays shipping. '
+        + 'A batch waiting on your desk pays storage (10¢ a joke each minute). Publish jokes that will sell.',
     );
   });
 
@@ -163,12 +163,12 @@ describe('captions (spec §4, verbatim)', () => {
     const free: TourMoney = { ...DEFAULT_FEES, costOfPublishing: 0, hostingFeePerJokeMinute: 0 };
     const mk = stepsFor('QUALITY_CONTROL', { roundNumber: 1, fees: free }).map(s => s.body as string);
     expect(mk[0]).toBe('You decide which jokes go to market. Each sale earns $1.');
-    expect(mk[6]).toBe('Release jokes that will sell.');
+    expect(mk[6]).toBe('Publish jokes that will sell.');
     for (const b of mk) expect(b).not.toMatch(/\$0[^.]|\$0$|0¢|discarding costs/);
     const listingOnly = stepsFor('QUALITY_CONTROL', { roundNumber: 1, fees: { ...free, costOfPublishing: 0.1 } })[6].body;
-    expect(listingOnly).toBe('Every joke you release costs $0.10. Release jokes that will sell.');
+    expect(listingOnly).toBe('Every joke you publish costs $0.10. Publish jokes that will sell.');
     const hostingOnly = stepsFor('QUALITY_CONTROL', { roundNumber: 1, fees: { ...free, hostingFeePerJokeMinute: 0.05 } })[6].body;
-    expect(hostingOnly).toBe('Every joke you release costs 5¢ a minute while it sits unsold. Release jokes that will sell.');
+    expect(hostingOnly).toBe('Every joke you publish costs 5¢ a minute while it sits unsold. Publish jokes that will sell.');
   });
 
   it('the scoreboard and fees captions describe the Scoreboard and "Costs and wait times", not the old tiles', () => {
@@ -184,7 +184,7 @@ describe('captions (spec §4, verbatim)', () => {
         expect(body).not.toContain('Jokes Sold / Made');
       }
     }
-    expect(mkFees.body(R1)).toContain('Every joke you release costs');
+    expect(mkFees.body(R1)).toContain('Every joke you publish costs');
   });
 
   it('Joke Maker captions use the redesigned screen words, never the old stage names', () => {

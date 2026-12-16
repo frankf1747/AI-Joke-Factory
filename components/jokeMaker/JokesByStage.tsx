@@ -63,7 +63,7 @@ export const JokesByStage: React.FC<{
       </div>
       <div style={groupStyle(false)}>
         <Stage
-          label="Not released"
+          label="Not published"
           count={counts.notReleased}
           color="var(--ink-3)"
           state="not-released"

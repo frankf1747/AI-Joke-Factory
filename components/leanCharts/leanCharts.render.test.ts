@@ -11,18 +11,18 @@ import { leanChartsFixture } from '../../services/leanCharts.testdata';
 const html = (el: ReactElement) => renderToStaticMarkup(el);
 const res = leanChartsFixture();
 
-describe('chart 1, % of jokes released but never sold', () => {
+describe('chart 1, % of jokes published but never sold', () => {
   it('shows its title, subtitle, legend and the empty state', () => {
     const out = html(createElement(NeverSoldChart, { data: null, teamNames: {} }));
-    expect(out).toContain('% of jokes released but never sold');
+    expect(out).toContain('% of jokes published but never sold');
     expect(out).toContain('Per team, highest first. Dashed line: the class.');
-    for (const label of ['Released, never sold', 'Class']) expect(out).toContain(label);
-    expect(out).toContain('No jokes released yet');
+    for (const label of ['Published, never sold', 'Class']) expect(out).toContain(label);
+    expect(out).toContain('No jokes published yet');
   });
   it('draws one bar per team, highest share first, with the count behind it', () => {
     const out = html(createElement(NeverSoldChart, { data: res, teamNames: { '1': 'Punchliners' } }));
-    expect(out).not.toContain('No jokes released yet');
-    expect(out).toContain('title="Punchliners: 2 of 4 released jokes never sold"');
+    expect(out).not.toContain('No jokes published yet');
+    expect(out).toContain('title="Punchliners: 2 of 4 published jokes never sold"');
     expect(out).toMatch(/50%.*2\/4/);
     expect(out.indexOf('Punchliners')).toBeLessThan(out.indexOf('Team 2'));
     expect(out).toContain('background:var(--chart-never-sold)');
@@ -76,10 +76,10 @@ describe('chart 3, Jokes discarded by Marketing over time', () => {
   });
 });
 
-describe('chart 4, % of released jokes sold, by minute sent', () => {
+describe('chart 4, % of published jokes sold, by minute sent', () => {
   it('shows its title, subtitle and why it is empty', () => {
     const out = html(createElement(LearningCyclesChart, { model: cyclesForInstructor(null, null) }));
-    expect(out).toContain('% of released jokes sold, by minute sent');
+    expect(out).toContain('% of published jokes sold, by minute sent');
     expect(out).toContain('Batches sent in each minute, across the class.');
     expect(out).toContain('No batches sent yet');
   });

@@ -23,11 +23,11 @@
    HIGHER), shown as a word such as "shorter". It says which way to move, never
    how far, so teams close in on the ideal over several batches.
 
-   Since the course's December 2026 requests, every released joke, sold or
+   Since the course's December 2026 requests, every published joke, sold or
    not, also carries `dimensions` once it is judged: all six criteria, each
    with the joke's own level ("Animals", "Short") and whether it landed. That
    is still no score and no ideal. Marketing's card shows the missed ones in red
-   with their level (why it did not sell) and the landed ones in green, name only. The payload also lists every released joke, not the
+   with their level (why it did not sell) and the landed ones in green, name only. The payload also lists every published joke, not the
    latest few, and how many times each sold.
 
    Pure and JSX-free so the mapping is testable without React
@@ -85,7 +85,7 @@ export interface FeedbackRow {
 
 /** Why a release that holds several jokes never sells, in Marketing's words. */
 export const severalJokesNote = (count: number): string =>
-  `This is ${count} jokes released as one, so no customer will buy it. Cut them apart before you release.`;
+  `This is ${count} jokes published as one, so no customer will buy it. Cut them apart before you publish.`;
 
 /** Joke text by joke id, from the team's batches: the feedback payload carries titles only. */
 export function jokeTextsOf(batches: ReadonlyArray<{ jokes: ReadonlyArray<{ joke_id: number; joke_text?: string; content?: string }> }>): Map<number, string> {

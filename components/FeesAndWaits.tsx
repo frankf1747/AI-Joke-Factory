@@ -25,7 +25,7 @@ const SEGMENT: Record<FeeSegmentKey, { name: string; color: string }> = {
   shipping: { name: 'Shipping', color: 'var(--chart-shipping)' },
   storage: { name: 'Storage', color: 'var(--chart-storage)' },
   hosting: { name: 'Hosting', color: 'var(--chart-hosting)' },
-  listing: { name: 'Release costs', color: 'var(--chart-discards)' },
+  listing: { name: 'Publishing costs', color: 'var(--chart-discards)' },
   profit: { name: 'Profit', color: 'var(--selling)' },
 };
 
@@ -76,7 +76,7 @@ const SalesChart: React.FC<{ summary: ApiTeamSummaryResponse; config: GameConfig
   const isShown = (key: FeeSegmentKey) =>
     key === 'profit' || (key === 'listing' ? shown.listing || shown.discard : shown[key]);
   const nameOf = (key: FeeSegmentKey) =>
-    key === 'listing' && shown.discard ? 'Release and discard costs' : SEGMENT[key].name;
+    key === 'listing' && shown.discard ? 'Publishing and discard costs' : SEGMENT[key].name;
   const pct = (amount: number) => (bar.revenue > 0 ? Math.round((amount / bar.revenue) * 100) : 0);
   const sub: Partial<Record<FeeSegmentKey, string | undefined>> = {
     shipping: typeof summary.batches_created === 'number'
@@ -134,7 +134,7 @@ const WaitChart: React.FC<{ marketing: number; market: number; shown: ShownFees 
       />
       <div className="relative h-4" aria-hidden="true">
         <span className={`absolute left-0 ${tick}`}>Sent</span>
-        <span className={`absolute ${tick}`} style={{ left: `${Math.min(78, Math.max(22, releasedAt))}%`, transform: 'translateX(-50%)' }}>Released</span>
+        <span className={`absolute ${tick}`} style={{ left: `${Math.min(78, Math.max(22, releasedAt))}%`, transform: 'translateX(-50%)' }}>Published</span>
         <span className={`absolute right-0 ${tick}`}>First sale</span>
       </div>
       <ul className="space-y-1">

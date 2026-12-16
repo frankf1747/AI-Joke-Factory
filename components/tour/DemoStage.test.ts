@@ -86,7 +86,7 @@ describe('the demo plays on the real screen', () => {
     expect(opened).not.toContain('From Marketing');
     expect(opened).toContain('Team Demo');
     // The opened batch shows a card per joke with its state detail.
-    for (const part of ['1 buyer', 'No buyer yet, on market 20 s', 'Not released by Marketing', 'To-Do Overload']) {
+    for (const part of ['1 buyer', 'No buyer yet, on market 20 s', 'Not published by Marketing', 'To-Do Overload']) {
       expect(opened).toContain(part);
     }
   });
@@ -95,7 +95,7 @@ describe('the demo plays on the real screen', () => {
     for (const round of [1, 2] as const) {
       const out = renderStep(opts('JOKE_MAKER', round), 'jm-batch-size');
       expect(out).toContain('data-tour="jm-batch-rule"');
-      expect(out).toContain(round === 1 ? 'make exactly 5 jokes per batch' : 'make up to 10 jokes per batch');
+      expect(out).toContain(round === 1 ? 'make exactly 5 jokes per batch' : 'make 1 to 10 jokes per batch');
       expect(out).not.toContain('Shipping');
     }
   });
@@ -121,7 +121,7 @@ describe('the demo plays on the real screen', () => {
     const arrives = renderStep(o, 'mk-arrives', 0);
     expect(arrives).toContain('to cut. The wording stays as written.');
     expect(arrives).toContain('1 batch waiting: B-103');
-    expect(renderStep(o, 'mk-arrives', 3000)).toContain('>Discard<');
+    expect(renderStep(o, 'mk-arrives', 3000)).toContain('data-pick=');
     expect(renderStep(o, 'mk-pick', 3000).match(/aria-checked="true"/g)).toHaveLength(3);
     expect(renderStep(o, 'mk-release')).not.toContain('Note to your Joke Maker');
     // Once #102 is released, #103 moves from the queue to the desk.
@@ -135,11 +135,11 @@ describe('the demo plays on the real screen', () => {
     expect(renderStep(o, 'mk-scoreboard')).toContain('Costs and wait times');
     expect(renderStep(o, 'mk-scoreboard')).not.toContain('Where your sales went');
     const fees = renderStep(o, 'mk-fees');
-    for (const part of ['Where your sales went', 'Shipping', 'Storage', 'Hosting', 'Release and discard costs']) expect(fees).toContain(part);
+    for (const part of ['Where your sales went', 'Shipping', 'Storage', 'Hosting', 'Publishing and discard costs']) expect(fees).toContain(part);
     const feedback = renderStep(o, 'mk-feedback');
     expect(feedback).toContain('To-Do Overload');
     expect(feedback).toContain('Sold once');
-    expect(feedback).toContain('8 released jokes, newest first.');
+    expect(feedback).toContain('8 published jokes, newest first.');
     expect(feedback).toContain('lucide-thumbs-down');
     expect(feedback).toContain('lucide-thumbs-up');
     expect(feedback).not.toContain('Pop out');

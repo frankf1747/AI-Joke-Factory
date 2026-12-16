@@ -1,9 +1,9 @@
 /* The shared settings on the instructor's Setup tab: how customers arrive and
    decide (Customers), each team's starting balance (Money) and the costs other
-   than the release cost (Costs). One rule set for both rounds: Apply writes them
+   than the publishing cost (Costs). One rule set for both rounds: Apply writes them
    to every round still being configured, and a round that has started is locked.
    A cost appears only while the round charges it (the default round charges the
-   release cost alone, which SetupTab shows itself). */
+   publishing cost alone, which SetupTab shows itself). */
 import React from 'react';
 import { MAX_FIT } from '../config/dimensions';
 import { arrivalsHint } from '../services/leanMode';
@@ -20,7 +20,7 @@ const SHIPPING_TIERS = [
   { key: 'shippingFeeLarge', id: 'cfg-shipping-large', size: '6–10 jokes' },
 ] as const;
 
-/** Which costs besides the release cost the round charges. */
+/** Which costs besides the publishing cost the round charges. */
 export interface ShownCosts { hosting: boolean; shipping: boolean; storage: boolean }
 
 export const FeeConfigFields: React.FC<{
@@ -84,7 +84,7 @@ export const FeeConfigFields: React.FC<{
   return (
     <>
       {shown.hosting && (
-      <SetupField label="Hosting, unsold on the market" htmlFor="cfg-hosting-fee" hint="Every minute a released joke has not sold.">
+      <SetupField label="Hosting, unsold on the market" htmlFor="cfg-hosting-fee" hint="Every minute a published joke has not sold.">
         <SetupInput
           id="cfg-hosting-fee" label="Hosting cost per joke-minute" value={values.hostingFeePerJokeMinute}
           step="0.01" min="0" prefix="$" suffix="per joke-minute" {...common('hostingFeePerJokeMinute')} onChange={set('hostingFeePerJokeMinute')}

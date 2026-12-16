@@ -13,8 +13,8 @@ const row = (id: number, rank: number, profit: number, over: Partial<Leaderboard
 describe('boardColumns', () => {
   it('lists the Lean columns in order, and drops the two Lean-only ones in a Classic round', () => {
     expect(boardColumns(true).map(c => c.label)).toEqual(
-      ['#', 'Team', 'Balance', 'Profit', 'Sales', 'Released', 'Discarded', 'Never sold', 'Costs']);
-    expect(boardColumns(false).map(c => c.label)).toEqual(['#', 'Team', 'Balance', 'Profit', 'Sales', 'Released', 'Discarded']);
+      ['#', 'Team', 'Balance', 'Profit', 'Sales', 'Published', 'Discarded', 'Never sold', 'Costs']);
+    expect(boardColumns(false).map(c => c.label)).toEqual(['#', 'Team', 'Balance', 'Profit', 'Sales', 'Published', 'Discarded']);
   });
 });
 

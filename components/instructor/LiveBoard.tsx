@@ -15,7 +15,7 @@ const FEE_COLOR: Record<FeeKind, string> = {
   storage: 'var(--chart-storage)', discard: 'var(--chart-discards)',
 };
 const FEE_LABEL: Record<FeeKind, string> = {
-  listing: 'Release', hosting: 'Hosting', shipping: 'Shipping', storage: 'Storage', discard: 'Discard',
+  listing: 'Publishing', hosting: 'Hosting', shipping: 'Shipping', storage: 'Storage', discard: 'Discard',
 };
 
 export const QUIET_BUTTON =
@@ -37,7 +37,7 @@ export const ClassTotalsRow: React.FC<{ totals: ClassTotals; shown?: ShownFees }
   const lean = t.neverSold != null && t.fees != null;
   return (
     <div className={`grid grid-cols-2 gap-3 ${lean ? 'lg:grid-cols-4' : ''}`}>
-      <Kpi label="Sales, all teams" value={String(t.sales)} sub={`${t.released} ${t.released === 1 ? 'joke' : 'jokes'} released`} />
+      <Kpi label="Sales, all teams" value={String(t.sales)} sub={`${t.released} ${t.released === 1 ? 'joke' : 'jokes'} published`} />
       <Kpi
         label="Profit, all teams"
         value={formatProfit(t.profit)}
@@ -46,9 +46,9 @@ export const ClassTotalsRow: React.FC<{ totals: ClassTotals; shown?: ShownFees }
       {lean && (
         <>
           <Kpi
-            label="Released, never sold"
+            label="Published, never sold"
             value={String(t.neverSold)}
-            sub={t.neverSoldShare != null ? `${Math.round(t.neverSoldShare * 100)}% of released jokes` : undefined}
+            sub={t.neverSoldShare != null ? `${Math.round(t.neverSoldShare * 100)}% of published jokes` : undefined}
           />
           <Kpi label="Costs paid" value={fmtMoney(t.fees!)} sub={feeNames(shown)} />
         </>

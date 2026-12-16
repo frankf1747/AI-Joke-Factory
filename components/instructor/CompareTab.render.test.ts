@@ -31,7 +31,7 @@ describe('CompareTab', () => {
     expect(html).toContain('Run B');
     expect(html).toContain('Students · 2026-11-20 · 2 teams');
     expect(html).toContain('Remove');
-    const listing = html.indexOf('Round 1 · Release cost');
+    const listing = html.indexOf('Round 1 · Publishing cost');
     const fold = html.indexOf('Same in every run');
     expect(listing).toBeGreaterThan(-1);
     expect(fold).toBeGreaterThan(listing);
@@ -41,7 +41,7 @@ describe('CompareTab', () => {
     expect(html).toContain('Higher is better');
     expect(html).toContain('placeholder="Target"');
     expect(html).toContain('Save comparison (CSV)');
-    expect(html).toContain('Released jokes that sold, by batch');
+    expect(html).toContain('Published jokes that sold, by batch');
     expect(html).not.toContain('No runs loaded yet.');
     expect(html).not.toContain('Add one more run to compare.');
   });

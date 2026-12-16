@@ -124,7 +124,7 @@ export const BatchRow: React.FC<{
             <JokeCard key={position} joke={joke} batch={batch} position={position} now={now} />
           ))}
           {cards.length === 0 && (
-            <p className="text-xs" style={{ color: 'var(--ink-3)' }}>With Marketing. Its jokes show here once Marketing releases them.</p>
+            <p className="text-xs" style={{ color: 'var(--ink-3)' }}>With Marketing. Its jokes show here once Marketing publishes them.</p>
           )}
         </div>
       )}

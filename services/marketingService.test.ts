@@ -91,7 +91,7 @@ describe('marketingService.publish', () => {
     expect(err).toBeInstanceOf(ApiError);
     expect(err.field).toBe('note');
     expect(publishFailureMessage(err)).toBe(
-      'Your note to the Joke Maker was not sent: must be at most 500 characters. Shorten it and release again.',
+      'Your note to the Joke Maker was not sent: must be at most 500 characters. Shorten it and publish again.',
     );
   });
 });

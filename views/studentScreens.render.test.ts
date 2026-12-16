@@ -45,8 +45,8 @@ describe('Joke Maker screen', () => {
     expect(jokeMaker(2)).not.toContain('data-tour="jm-shipping"');
   });
 
-  it('says up to 10 jokes in Round 2, smaller allowed', () => {
-    expect(jokeMaker(2)).toContain('make up to 10 jokes per batch');
+  it('says 1 to 10 jokes in Round 2', () => {
+    expect(jokeMaker(2)).toContain('make 1 to 10 jokes per batch');
   });
 
   describe('Production line card', () => {
@@ -70,10 +70,10 @@ describe('Joke Maker screen', () => {
       expect(out).not.toContain('bg-blue-50');
     });
 
-    it('says up to 10 in Round 2', () => {
+    it('says 1 to 10 in Round 2', () => {
       const out = jokeMaker(2, { ...lean, round2BatchLimit: 10 });
       expect(out).toContain('Round 2:');
-      expect(out).toContain('make up to 10 jokes per batch with any AI tool');
+      expect(out).toContain('make 1 to 10 jokes per batch with any AI tool');
     });
 
     it('disables the gold Send to Marketing button while there is no text', () => {
@@ -150,7 +150,7 @@ describe('Value stream', () => {
     expect(out).toContain('#1');
     expect(out).toContain('The Self-Starter');
     expect(out).toContain('6 buyers');
-    expect(out).toContain('Not released by Marketing');
+    expect(out).toContain('Not published by Marketing');
     expect(out).toContain('joke-font');
   });
 
@@ -197,11 +197,11 @@ describe('Jokes by stage', () => {
     expect(row(out, 'Sold')).toBe('3');
     expect(out).not.toContain('Lost its buyers');
     expect(row(out, 'No buyer yet')).toBe('2');
-    expect(row(out, 'Not released')).toBe('1');
+    expect(row(out, 'Not published')).toBe('1');
     const at = (t: string) => out.indexOf(t);
     expect(at('With Marketing')).toBeLessThan(at('Sold'));
     expect(at('Sold')).toBeLessThan(at('No buyer yet'));
-    expect(at('No buyer yet')).toBeLessThan(at('Not released'));
+    expect(at('No buyer yet')).toBeLessThan(at('Not published'));
   });
 
   it('says "batches" for other counts and a dash while there is no summary', () => {
@@ -296,7 +296,7 @@ describe('Marketing screen', () => {
     vi.stubGlobal('localStorage', { getItem: () => '1' });
     const out = marketing({ shipping_cost: 8, storage_cost: 1.5, hosting_cost: 0.2, setup_cost: 8, carrying_cost: 1.7, avg_submit_to_publish_s: 161, avg_publish_to_first_sale_s: 52 });
     expect(out).toContain('Where your sales went');
-    for (const l of ['Shipping', 'Storage', 'Hosting', 'Release and discard costs']) expect(out).toContain(l);
+    for (const l of ['Shipping', 'Storage', 'Hosting', 'Publishing and discard costs']) expect(out).toContain(l);
     expect(out).toContain('$8.00');
     expect(out).toContain('$1.50');
     expect(out).toContain('$0.20');
@@ -312,7 +312,7 @@ describe('Marketing screen', () => {
       user: testUser(Role.QUALITY_CONTROL), config: TWO_COST_CONFIG,
       teamSummary: summary({ shipping_cost: 0, storage_cost: 0, hosting_cost: 0.2, avg_submit_to_publish_s: 161, avg_publish_to_first_sale_s: 52 }),
     }).replace(/<[^>]+>/g, ' ');
-    for (const l of ['Release costs', 'Hosting', 'With Marketing 2:41', 'Waiting for first buyer 0:52']) expect(out).toContain(l);
+    for (const l of ['Publishing costs', 'Hosting', 'With Marketing 2:41', 'Waiting for first buyer 0:52']) expect(out).toContain(l);
     for (const l of ['Shipping', 'Storage', 'storage is charged', 'discard fees']) expect(out).not.toContain(l);
   });
 
@@ -356,7 +356,7 @@ describe('Marketing desk card', () => {
     const out = deskGame();
     expect(out).toContain('Marketing desk');
     expect(out).toContain('B-5004');
-    for (const stage of ['Split', 'Choose', 'Release']) expect(out).toContain(`>${stage}</span>`);
+    for (const stage of ['Split', 'Choose', 'Publish']) expect(out).toContain(`>${stage}</span>`);
     expect(out).toContain('<kbd');
     expect(out).toContain('Enter</kbd>');
     expect(out).toContain('data-tour="mk-desk"');
@@ -426,7 +426,7 @@ describe('Desk clear', () => {
     expect(out).toContain('>Desk is clear</h3>');
     const t = text(out);
     expect(t).toContain("Your Joke Maker's next batch shows up here as soon as they send it.");
-    expect(t).toContain('Last release, B-5004');
+    expect(t).toContain('Last published, B-5004');
     expect(t).toContain('3 to market, 2 discarded');
     expect(t).not.toContain('note');
     expect(t).not.toContain('Round over');
@@ -436,8 +436,8 @@ describe('Desk clear', () => {
   });
 
   it('shows no recap row before anything is released, or for another team', () => {
-    expect(text(clear())).not.toContain('Last release');
-    expect(text(clear({ batches: [released({ team: '2' })] }))).not.toContain('Last release');
+    expect(text(clear())).not.toContain('Last published');
+    expect(text(clear({ batches: [released({ team: '2' })] }))).not.toContain('Last published');
     expect(text(clear())).toContain('Desk is clear');
   });
 
@@ -447,10 +447,10 @@ describe('Desk clear', () => {
       batches: [released()], config: { ...TEST_CONFIG, round: 2, isActive: false },
       roundStatuses: { 1: 'ENDED', 2: 'CONFIGURED' },
     }));
-    expect(out).toContain('Round over. Nothing more to release.');
+    expect(out).toContain('Round over. Nothing more to publish.');
     expect(out).not.toContain('Desk is clear');
     expect(out).not.toContain("next batch shows up here");
-    expect(out).toContain('Last release, B-5004');
+    expect(out).toContain('Last published, B-5004');
   });
 });
 
@@ -550,11 +550,18 @@ describe('Choose stage', () => {
     expect(cards(out)[2]).toContain('>Needs a title<');
   });
 
-  it('labels the two unselected cards Discard', () => {
+  it('puts no verdict on the cards not chosen, and no controls to reorder them', () => {
     const out = choose(THREE);
-    expect(out.match(/>Discard</g)).toHaveLength(2);
-    expect(cards(out)[3]).toContain('>Discard<');
-    expect(cards(out)[4]).toContain('>Discard<');
+    expect(out).not.toContain('>Discard<');
+    expect(out).not.toContain('Move joke');
+    expect(out).not.toContain('draggable');
+    // The chosen cards still say what they need.
+    expect(cards(out)[0]).toMatch(/To market|Needs a title/);
+  });
+
+  it('keeps the cards in the order the jokes were written, whichever are chosen', () => {
+    const order = (out: string) => [...out.matchAll(/data-pick="(\d+)"/g)].map(m => m[1]);
+    expect(order(choose(THREE))).toEqual(order(choose({})));
   });
 
   it('tallies the sale: Selling 3, discarding 2, costs $0.32', () => {
@@ -598,14 +605,14 @@ describe('Choose stage', () => {
   const releaseButton = (out: string) =>
     out.match(/<button[^>]*data-tour="mk-release"[^>]*>(?:(?!<\/button>).)*<\/button>/s)?.[0] ?? '';
 
-  it('keeps Release to market disabled until every selected joke has a title', () => {
+  it('keeps Publish to market disabled until every selected joke has a title', () => {
     const incomplete = releaseButton(choose(THREE));
-    expect(incomplete).toContain('Release to market');
+    expect(incomplete).toContain('Publish to market');
     expect(incomplete).toMatch(/\sdisabled=""/);
     const ready = releaseButton(choose({
       mkSelectedIds: [101], mkTitles: { 101: 'The Self-Starter' },
     }));
-    expect(ready).toContain('Release to market');
+    expect(ready).toContain('Publish to market');
     expect(ready).not.toMatch(/\sdisabled=""/);
   });
 

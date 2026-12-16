@@ -91,7 +91,7 @@ const JokeMaker: React.FC = () => {
   /* Stats. The Scoreboard shows rank, profit, jokes that found a buyer and sales
      (profit can and should go negative, so the team feels the cost of weak jokes). */
   const batchesCreated = teamSummary?.batches_created ?? myBatches.length;
-  // Waste = jokes Marketing did not release. It is the "Not released" row in Jokes by stage.
+  // Waste = jokes Marketing did not release. It is the "Not published" row in Jokes by stage.
   const waste = useMemo(() => stageCounts(myBatches).notReleased, [myBatches]);
 
   /* Created → Publish: average time this team's batches wait between submission
@@ -161,7 +161,7 @@ const JokeMaker: React.FC = () => {
                 <b className="font-semibold text-[color:var(--ink)]">{isRound1 ? 'Round 1:' : 'Round 2:'}</b>{' '}
                 {isRound1
                   ? `make exactly ${targetBatchSize} jokes per batch`
-                  : `make up to ${config.round2BatchLimit} jokes per batch`}
+                  : `make 1 to ${config.round2BatchLimit} jokes per batch`}
                 {' '}with any AI tool and paste the whole response below. Marketing will split it into individual jokes.
               </p>
 

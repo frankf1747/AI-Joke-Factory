@@ -13,6 +13,20 @@ export type Profile = Record<IdealDimension, string>;
 /** How many ideal dimensions Round 2's random customer differs from Round 1's on, at least. */
 export const ROUND2_MIN_DIFFERENCES = 3;
 
+/**
+ * Levels no random customer wants. "Other" and "None of the above" only say what a
+ * joke is not, so a team cannot aim for them and learns nothing from the feedback.
+ * The instructor can still pick them by hand, and a joke can still be graded as one.
+ */
+export const NEVER_RANDOM: Partial<Record<IdealDimension, readonly string[]>> = {
+  TOPIC: ['Other'],
+  HUMOR_STYLE: ['None of the above'],
+};
+
+/** The levels a random customer may want on a dimension. */
+const drawable = (d: { id: string; categories: readonly string[] }): string[] =>
+  d.categories.filter(c => !NEVER_RANDOM[d.id as IdealDimension]?.includes(c));
+
 const pick = <T,>(xs: readonly T[], rand: () => number): T => xs[Math.min(xs.length - 1, Math.floor(rand() * xs.length))];
 
 /** Fisher–Yates on a copy. */
@@ -25,10 +39,10 @@ function shuffled<T>(xs: readonly T[], rand: () => number): T[] {
   return out;
 }
 
-/** A profile with every ideal dimension drawn uniformly from its categories. */
+/** A profile with every ideal dimension drawn uniformly from the levels a customer may want. */
 export function randomIdealProfile(rand: () => number = Math.random): Profile {
   const out = {} as Profile;
-  for (const d of IDEAL_DIMENSIONS) out[d.id as IdealDimension] = pick(d.categories, rand);
+  for (const d of IDEAL_DIMENSIONS) out[d.id as IdealDimension] = pick(drawable(d), rand);
   return out;
 }
 
@@ -47,7 +61,7 @@ export function randomRound2Profile(round1: Profile, rand: () => number = Math.r
   const out = randomIdealProfile(rand);
   const differ = (id: IdealDimension) => {
     const spec = IDEAL_DIMENSIONS.find(d => d.id === id)!;
-    out[id] = pick(spec.categories.filter(c => c !== round1[id]), rand);
+    out[id] = pick(drawable(spec).filter(c => c !== round1[id]), rand);
   };
   differ('TOPIC');
   const others = shuffled(IDEAL_DIMENSIONS.map(d => d.id as IdealDimension).filter(id => id !== 'TOPIC'), rand);

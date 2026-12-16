@@ -33,8 +33,8 @@ const ROLES: { key: SeatRole; summary: string; steps: string[] }[] = [
   },
   {
     key: 'marketing',
-    summary: 'Splits each batch into jokes, picks the ones to sell, and releases them with a title.',
-    steps: ['Split the batch', 'Choose what to sell, with a title', 'Release it to market'],
+    summary: 'Splits each batch into jokes, picks the ones to sell, and publishes them with a title.',
+    steps: ['Split the batch', 'Choose what to sell, with a title', 'Publish it to market'],
   },
 ];
 
@@ -170,7 +170,7 @@ const WaitingRoom: React.FC = () => {
         <div className="mt-3.5 grid grid-cols-[auto_1fr] items-baseline gap-3.5 rounded-[12px] border px-5 py-4" style={SHEET}>
           <b className="text-[13px] font-semibold text-[color:var(--ink-3)]">The goal</b>
           <p className="m-0 text-sm text-[color:var(--ink-2)]">
-            Earn the most profit as a team. AI customers buy the jokes that fit their hidden taste, and every joke you release{config.costOfDiscard > 0 ? ' or discard' : ''} has a cost.
+            Earn the most profit as a team. AI customers buy the jokes that fit their hidden taste, and every joke you publish{config.costOfDiscard > 0 ? ' or discard' : ''} has a cost.
           </p>
         </div>
       </main>

@@ -1,8 +1,8 @@
 /* Which fees a round charges, and a team's fees by kind
    (docs/superpowers/specs/2026-11-10-two-costs-feedback-bots-design.md §2.2).
    The default round charges two costs, both Marketing's: listing
-   (cost_of_publishing, once per released joke) and hosting (per joke-minute a
-   released joke has not sold). A fee whose amount is 0 for the round is not
+   (cost_of_publishing, once per published joke) and hosting (per joke-minute a
+   published joke has not sold). A fee whose amount is 0 for the round is not
    shown anywhere, so an old round with shipping still shows shipping, and a
    class that sets storage back above 0 sees storage again. */
 import { leanFeesOf } from './leanMode';
@@ -70,7 +70,7 @@ export function feesTotal(f: TeamFees): number {
 
 /** What each cost is called in a sentence. */
 const COST_WORD: Record<FeeKind, string> = {
-  listing: 'release', hosting: 'hosting', shipping: 'shipping', storage: 'storage', discard: 'discard',
+  listing: 'publishing', hosting: 'hosting', shipping: 'shipping', storage: 'storage', discard: 'discard',
 };
 
 /** "release and hosting", "release, hosting and shipping": the shown costs in words; "no costs" when none. */

@@ -16,10 +16,10 @@ describe('tourPlan', () => {
     expect(r1.steps.find(s => s.id === 'jm-batch-size')!.body).toBe('In Round 1, every batch is exactly 5 jokes. Ask your AI tool for 5 at a time.');
     const r2 = tourPlan('JOKE_MAKER', { ...CONFIG, round: 2 });
     expect(r2.steps.find(s => s.id === 'jm-batch-size')!.body).toBe(
-      'In Round 2 you choose the size, up to 10 jokes per batch. Smaller batches reach customers and come back with feedback sooner.',
+      'In Round 2 you choose the size, 1 to 10 jokes per batch. Smaller batches reach customers and come back with feedback sooner.',
     );
     expect(tourPlan('QUALITY_CONTROL', CONFIG).steps.find(s => s.id === 'mk-fees')!.body)
-      .toContain('Every joke you release costs $0.10, plus 5¢ a minute while it sits unsold.');
+      .toContain('Every joke you publish costs $0.10, plus 5¢ a minute while it sits unsold.');
     expect(tourPlan('QUALITY_CONTROL', CONFIG).steps).toHaveLength(9);
   });
 

@@ -1,9 +1,9 @@
 /* The batch bar of Marketing's desk card: which batch is on the desk and where
-   the team is in Split, Choose, Release. No timer: the course asked for none. */
+   the team is in Split, Choose, Publish. No timer: the course asked for none. */
 import React from 'react';
 
 const MONO = "'IBM Plex Mono', ui-monospace, monospace";
-const STAGES = [['split', 'Split'], ['choose', 'Choose'], ['release', 'Release']] as const;
+const STAGES = [['split', 'Split'], ['choose', 'Choose'], ['release', 'Publish']] as const;
 
 export type DeskStage = (typeof STAGES)[number][0];
 

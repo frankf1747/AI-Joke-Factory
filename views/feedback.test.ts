@@ -121,7 +121,7 @@ describe('direction hints on missed dimensions', () => {
   });
 });
 
-describe('several jokes released as one', () => {
+describe('several jokes published as one', () => {
   const several = {
     jokes: [
       { joke_id: 3, joke_title: 'Three in a Trenchcoat', was_bought: false, good_dimensions: ['TOPIC'], improve_dimensions: ['LENGTH', 'WORDPLAY'], joke_count: 3 },
@@ -137,6 +137,6 @@ describe('several jokes released as one', () => {
   });
 
   it('says why it never sells and what to do, without naming any category', () => {
-    expect(severalJokesNote(3)).toBe('This is 3 jokes released as one, so no customer will buy it. Cut them apart before you release.');
+    expect(severalJokesNote(3)).toBe('This is 3 jokes published as one, so no customer will buy it. Cut them apart before you publish.');
   });
 });

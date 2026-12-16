@@ -1,7 +1,7 @@
-/* Chart 1, "% of jokes released but never sold" (instructor only). One bar
+/* Chart 1, "% of jokes published but never sold" (instructor only). One bar
    per team, highest share first, on a 0 to 100 % scale, with the count behind
    it ("3 of 8") at the end of the bar and the class's pooled share as a dashed
-   line. Teams that have released nothing yet sit at the bottom with a dash.
+   line. Teams that have published nothing yet sit at the bottom with a dash.
    Rows come from services/leanCharts.ts neverSoldRows. */
 import React from 'react';
 import { Card } from '../ui';
@@ -24,7 +24,7 @@ export const NeverSoldChart: React.FC<NeverSoldChartProps> = ({ data, teamNames,
   const rows = neverSoldRows(data, teamNames);
   const classShare = classNeverSoldShare(rows);
   return (
-    <Card title="% of jokes released but never sold" subtitle="Per team, highest first. Dashed line: the class." className={className}>
+    <Card title="% of jokes published but never sold" subtitle="Per team, highest first. Dashed line: the class." className={className}>
       {unavailable && <ChartNotice text={LEAN_CHARTS_UNAVAILABLE_TEXT} tone="warn" />}
       {classShare == null ? (
         <ChartNotice text={NO_RELEASES_TEXT} />
@@ -38,7 +38,7 @@ export const NeverSoldChart: React.FC<NeverSoldChartProps> = ({ data, teamNames,
                   <i
                     className="absolute inset-y-0 left-0 block rounded-[3px]"
                     style={{ width: `${r.share * 100}%`, minWidth: 4, background: LEAN_CHART_COLORS.neverSold }}
-                    title={`${r.team}: ${r.neverSold} of ${r.released} released jokes never sold`}
+                    title={`${r.team}: ${r.neverSold} of ${r.released} published jokes never sold`}
                   />
                 )}
                 <b
@@ -56,7 +56,7 @@ export const NeverSoldChart: React.FC<NeverSoldChartProps> = ({ data, teamNames,
       )}
       <ChartLegend
         items={[
-          { label: 'Released, never sold', color: LEAN_CHART_COLORS.neverSold, kind: 'square' },
+          { label: 'Published, never sold', color: LEAN_CHART_COLORS.neverSold, kind: 'square' },
           { label: 'Class', color: LEAN_CHART_COLORS.classAverage, kind: 'dashed' },
         ]}
       />

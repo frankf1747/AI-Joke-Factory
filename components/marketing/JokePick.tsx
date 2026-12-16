@@ -1,11 +1,14 @@
 /* One joke on Marketing's choose stage, and the title every joke you sell
    needs. A selected card is a navy-tinted sheet with its title field; an
-   unselected one is a dashed outline that will be discarded.
+   unselected one is a dashed outline with no label: the line above the list
+   says the rest are discarded, and a verdict on every card before Marketing has
+   decided reads as one already made. Cards stay in the order the jokes were
+   written. Nothing reorders them, because order has no effect on what sells.
 
    There is no Topic field: the AI customer reads a joke's topics (up to two)
    from its text, so Marketing only writes the title. */
 import React from 'react';
-import { Check, ChevronDown, ChevronUp, GripVertical } from 'lucide-react';
+import { Check } from 'lucide-react';
 export const TITLE_MAX = 120;
 
 const MONO = "'IBM Plex Mono', ui-monospace, monospace";
@@ -21,9 +24,8 @@ export function pickReady(title: string | undefined): boolean {
   return (title ?? '').trim().length > 0;
 }
 
-/** The status words of a card: what a selected joke still needs, or "Discard". */
-export function pickStatus(selected: boolean, title: string | undefined): string {
-  if (!selected) return 'Discard';
+/** The status words of a selected card: what the joke still needs. */
+export function pickStatus(title: string | undefined): string {
   return pickReady(title) ? 'To market' : 'Needs a title';
 }
 
@@ -51,50 +53,32 @@ export const PickFields: React.FC<{
   </div>
 );
 
-const MoveButton: React.FC<{ dir: 'up' | 'down'; disabled: boolean; onClick: () => void }> = ({ dir, disabled, onClick }) => (
-  <button
-    type="button"
-    onClick={onClick}
-    disabled={disabled}
-    title={dir === 'up' ? 'Move up' : 'Move down'}
-    className="text-[color:var(--ink-4)] hover:text-[color:var(--ink-2)] disabled:opacity-25 disabled:cursor-not-allowed"
-  >
-    {dir === 'up' ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
-  </button>
-);
-
 export const JokePick: React.FC<{
   index: number;
-  total: number;
   jokeId: number;
   text: string;
   selected: boolean;
   title?: string;
-  dragging: boolean;
   readOnly: boolean;
   onSelect: () => void;
   onToggle: () => void;
   onDeselect: () => void;
   onTitle: (title: string) => void;
-  onMove: (dir: -1 | 1) => void;
-  /** Drag-to-reorder handlers for the whole card. */
-  dragProps: React.HTMLAttributes<HTMLDivElement>;
 }> = ({
-  index, total, jokeId, text, selected, title, dragging, readOnly,
-  onSelect, onToggle, onDeselect, onTitle, onMove, dragProps,
+  index, jokeId, text, selected, title, readOnly,
+  onSelect, onToggle, onDeselect, onTitle,
 }) => {
   const complete = selected && pickReady(title);
   const checkboxRef = React.useRef<HTMLSpanElement>(null);
   return (
     <div
       data-pick={jokeId}
-      {...dragProps}
       onClick={(e) => {
         if (readOnly) return;
         if ((e.target as HTMLElement).closest('button, input, textarea, select, label, [role="checkbox"]')) return;
         if (!selected) onSelect();
       }}
-      className={`mt-2 transition-colors ${dragging ? 'opacity-40' : ''} ${readOnly || selected ? 'cursor-default' : 'cursor-pointer'}`}
+      className={`mt-2 transition-colors ${readOnly || selected ? 'cursor-default' : 'cursor-pointer'}`}
       style={{
         borderRadius: 'var(--r-md)',
         padding: selected ? '9.5px 13.5px 11.5px' : '10px 14px 12px',
@@ -102,10 +86,7 @@ export const JokePick: React.FC<{
         background: selected ? 'var(--navy-tint)' : 'transparent',
       }}
     >
-      <div className="grid grid-cols-[16px_18px_26px_1fr_auto_auto] items-baseline gap-2">
-        <span className="self-center cursor-grab text-[color:var(--ink-4)]" title="Drag to reorder" aria-hidden="true">
-          <GripVertical size={15} />
-        </span>
+      <div className="grid grid-cols-[18px_26px_1fr_auto] items-baseline gap-2">
         <span
           ref={checkboxRef}
           role="checkbox"
@@ -133,20 +114,18 @@ export const JokePick: React.FC<{
         >
           {text}
         </p>
-        <span
-          className="whitespace-nowrap text-[12.5px] font-medium"
-          style={{ color: !selected ? 'var(--ink-3)' : complete ? 'var(--navy)' : 'var(--warn)' }}
-        >
-          {pickStatus(selected, title)}
-        </span>
-        <span className="flex flex-col items-center self-center">
-          <MoveButton dir="up" disabled={index === 0} onClick={() => onMove(-1)} />
-          <MoveButton dir="down" disabled={index === total - 1} onClick={() => onMove(1)} />
-        </span>
+        {selected && (
+          <span
+            className="whitespace-nowrap text-[12.5px] font-medium"
+            style={{ color: complete ? 'var(--navy)' : 'var(--warn)' }}
+          >
+            {pickStatus(title)}
+          </span>
+        )}
       </div>
 
       {selected && (
-        <div data-tour="mk-title" className="mt-2.5 grid gap-2.5 sm:ml-[76px]">
+        <div data-tour="mk-title" className="mt-2.5 grid gap-2.5 sm:ml-[52px]">
           <PickFields title={title} onTitle={onTitle} />
           <div>
             <button

@@ -28,20 +28,20 @@ export const MEASURES: readonly MeasureDef[] = [
   { id: 'teams_in_profit', group: 'Money', label: 'Teams in profit', unit: 'percent', better: 'higher', scope: 'round' },
   { id: 'fees_total', group: 'Money', label: 'Total costs', unit: 'money', better: 'lower', scope: 'round' },
   { id: 'fees_pct_revenue', group: 'Money', label: 'Costs as % of revenue', unit: 'percent', better: 'lower', scope: 'round' },
-  { id: 'listing', group: 'Money', label: 'Release cost', unit: 'money', better: 'lower', scope: 'round' },
+  { id: 'listing', group: 'Money', label: 'Publishing cost', unit: 'money', better: 'lower', scope: 'round' },
   { id: 'hosting', group: 'Money', label: 'Hosting', unit: 'money', better: 'lower', scope: 'round' },
   { id: 'sold', group: 'Sales', label: 'Jokes sold', unit: 'count', better: 'higher', scope: 'round' },
-  { id: 'released', group: 'Sales', label: 'Released', unit: 'count', better: 'higher', scope: 'round' },
-  { id: 'sold_share', group: 'Sales', label: 'Released jokes that sold', unit: 'percent', better: 'higher', scope: 'round' },
+  { id: 'released', group: 'Sales', label: 'Published', unit: 'count', better: 'higher', scope: 'round' },
+  { id: 'sold_share', group: 'Sales', label: 'Published jokes that sold', unit: 'percent', better: 'higher', scope: 'round' },
   { id: 'never_sold', group: 'Sales', label: 'Never sold', unit: 'count', better: 'lower', scope: 'round' },
   { id: 'batches_per_team', group: 'Flow', label: 'Batches per team', unit: 'number', better: 'higher', scope: 'round' },
   { id: 'mean_batch_size', group: 'Flow', label: 'Mean batch size', unit: 'number', better: 'lower', scope: 'round' },
-  { id: 'sent_to_released_s', group: 'Flow', label: 'Sent → released', unit: 'seconds', better: 'lower', scope: 'round' },
+  { id: 'sent_to_released_s', group: 'Flow', label: 'Sent → published', unit: 'seconds', better: 'lower', scope: 'round' },
   { id: 'send_to_first_sale_s', group: 'Flow', label: 'Send → first sale', unit: 'seconds', better: 'lower', scope: 'round' },
   { id: 'first_sale_in_round_s', group: 'Flow', label: 'First sale in the round', unit: 'seconds', better: 'lower', scope: 'round' },
   { id: 'profit_change', group: 'Round 1 → 2', label: 'Mean profit change', unit: 'money', better: 'higher', scope: 'change' },
   { id: 'teams_improved', group: 'Round 1 → 2', label: 'Teams that improved', unit: 'percent', better: 'higher', scope: 'change' },
-  { id: 'sold_share_change', group: 'Round 1 → 2', label: 'Released jokes that sold, change', unit: 'points', better: 'higher', scope: 'change' },
+  { id: 'sold_share_change', group: 'Round 1 → 2', label: 'Published jokes that sold, change', unit: 'points', better: 'higher', scope: 'change' },
   { id: 'fit_gain', group: 'Bots only', label: 'Fit, first → last Round 2 batch', unit: 'number', better: 'higher', scope: 'bots' },
 ];
 
@@ -61,7 +61,7 @@ const pct = (a: number, b: number): number | null => (b === 0 ? null : (a / b) *
 
 const roundOf = (record: RunRecord, n: 1 | 2): RunRound | undefined => record.rounds.find(r => r.round === n);
 
-/** Released jokes that sold at least once ÷ released, as a percent (the batch curve's measure). Each
+/** Published jokes that sold at least once ÷ released, as a percent (the batch curve's measure). Each
     joke counts once however many copies sold, so it never passes 100%. Teams whose never_sold is
     unknown (a Classic round) are left out; null when none is known. */
 function soldShare(round: RunRound): number | null {

@@ -107,9 +107,9 @@ export const SetupTab: React.FC<SetupTabProps> = ({
           </Group>
           <Group title="Costs">
             <div className={FIELDS}>
-              <SetupField label="Release cost" htmlFor="cfg-publishing" hint="Once for every joke Marketing releases.">
+              <SetupField label="Publishing cost" htmlFor="cfg-publishing" hint="Once for every joke Marketing publishes.">
                 <SetupInput
-                  id="cfg-publishing" label="Release cost per joke" value={local.costOfPublishing} step="0.01" min="0" prefix="$" suffix="per joke"
+                  id="cfg-publishing" label="Publishing cost per joke" value={local.costOfPublishing} step="0.01" min="0" prefix="$" suffix="per joke"
                   disabled={!canEditLean} changed={changed.has('costOfPublishing')} onChange={set('costOfPublishing')}
                 />
               </SetupField>
@@ -119,7 +119,7 @@ export const SetupTab: React.FC<SetupTabProps> = ({
           <Group title="Batches">
             <div className="grid grid-cols-1 gap-x-4 gap-y-2 text-[14px] sm:grid-cols-2" style={{ color: 'var(--ink-2)' }}>
               <span>Round 1: exactly <b className="font-mono font-semibold" style={{ color: 'var(--ink)' }}>{config.round1BatchSize}</b> jokes</span>
-              <span>Round 2: up to <b className="font-mono font-semibold" style={{ color: 'var(--ink)' }}>{config.round2BatchLimit}</b> jokes</span>
+              <span>Round 2: <b className="font-mono font-semibold" style={{ color: 'var(--ink)' }}>{`1 to ${config.round2BatchLimit}`}</b> jokes</span>
             </div>
           </Group>
           <div className="flex items-center justify-between gap-3 rounded-b-[var(--r-3)] border-t px-[18px] py-3.5" style={{ borderColor: 'var(--rule)', background: 'var(--paper)' }}>

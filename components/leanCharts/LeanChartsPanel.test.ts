@@ -18,8 +18,8 @@ describe('LeanChartsPanel', () => {
   it('renders the four cards in order', () => {
     const out = render();
     const titles = [
-      '% of jokes released but never sold', 'Work-in-process inventory',
-      'Jokes discarded by Marketing over time', '% of released jokes sold, by minute sent',
+      '% of jokes published but never sold', 'Work-in-process inventory',
+      'Jokes discarded by Marketing over time', '% of published jokes sold, by minute sent',
     ];
     const at = titles.map(t => out.indexOf(t));
     expect(at.every(i => i >= 0)).toBe(true);
@@ -48,6 +48,6 @@ describe('LeanChartsPanel', () => {
     const out = render({ lean: false });
     expect(out).toContain('Lean charts appear in Lean rounds.');
     expect(out).not.toContain('Work-in-process inventory');
-    expect(out).not.toContain('% of jokes released but never sold');
+    expect(out).not.toContain('% of jokes published but never sold');
   });
 });

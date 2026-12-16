@@ -1,9 +1,9 @@
 /* Marketing's "Customer feedback" card and the "What customers judge" list
    below it (views/QualityControl.tsx).
 
-   Every joke the team released, newest first, in a list that scrolls. Each
+   Every joke the team published, newest first, in a list that scrolls. Each
    joke shows its title (hover or focus it for the full joke) and, top right,
-   how many times it sold. Every released joke, sold or not, then shows one
+   how many times it sold. Every published joke, sold or not, then shows one
    box per criterion. A missed one is red with a thumbs down and the joke's
    own level on it (Humor Style "Pun"): that is why it did not sell, or did
    not sell more. A landed one is green with a thumbs up and the criterion's
@@ -65,7 +65,7 @@ export const GuideTip: React.FC<{ guide: DimensionGuide; level?: FeedbackLevel }
   </>
 );
 
-/** One criterion of a released joke: the label with the thumb at the right. A missed one
+/** One criterion of a published joke: the label with the thumb at the right. A missed one
     also shows the joke's level below, across the box's full width (a long level such as
     "Self-deprecating" needs it); a landed one shows the label only. */
 export const LevelBox: React.FC<{ level: FeedbackLevel }> = ({ level }) => {
@@ -99,7 +99,7 @@ export const LevelBox: React.FC<{ level: FeedbackLevel }> = ({ level }) => {
   );
 };
 
-/** One released joke: title, sale count, and a box per criterion (red with the level when missed, green when landed). */
+/** One published joke: title, sale count, and a box per criterion (red with the level when missed, green when landed). */
 export const FeedbackItem: React.FC<{ row: FeedbackRow }> = ({ row }) => {
   const title = row.joke_title || 'Untitled joke';
   const sold = row.sold_count > 0;
@@ -144,7 +144,7 @@ export const FeedbackItem: React.FC<{ row: FeedbackRow }> = ({ row }) => {
   );
 };
 
-const subtitle = (n: number) => `${n} released ${n === 1 ? 'joke' : 'jokes'}, newest first. Hover or tap a title to read the joke.`;
+const subtitle = (n: number) => `${n} published ${n === 1 ? 'joke' : 'jokes'}, newest first. Hover or tap a title to read the joke.`;
 
 export const CustomerFeedbackCard: React.FC<{ rows: FeedbackRow[] }> = ({ rows }) => (
   <Card
@@ -154,7 +154,7 @@ export const CustomerFeedbackCard: React.FC<{ rows: FeedbackRow[] }> = ({ rows }
   >
     {rows.length === 0 ? (
       <p className="py-4 text-center text-sm italic" style={{ color: 'var(--ink-3)' }}>
-        No feedback yet. Release jokes to start uncovering the target.
+        No feedback yet. Publish jokes to start uncovering the target.
       </p>
     ) : (
       <div className="max-h-[560px] overflow-y-auto pr-1 [&>*+*]:border-t [&>*+*]:border-[color:var(--rule)]">

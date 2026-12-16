@@ -119,7 +119,7 @@ export function buildSteps(): Step[] {
     },
     {
       t: `The ${MAX_FIT} criteria`,
-      b: `Every released joke is judged on ${MAX_FIT} criteria. ${IDEAL_DIMENSIONS.length} of them are matched against the hidden ideal joke you set; Title Fit grades itself, so there is nothing to set for it. The more criteria a joke matches outright, the more customers buy it.`,
+      b: `Every published joke is judged on ${MAX_FIT} criteria. ${IDEAL_DIMENSIONS.length} of them are matched against the hidden ideal joke you set; Title Fit grades itself, so there is nothing to set for it. The more criteria a joke matches outright, the more customers buy it.`,
       v: () => <CriteriaGrid />,
     },
     {

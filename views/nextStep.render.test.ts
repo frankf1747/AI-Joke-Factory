@@ -59,6 +59,6 @@ describe('the Next step line on the student screens', () => {
     expect(gap).not.toContain('join the debrief');
     // Marketing's empty desk says the round is over in its own words.
     const mk = renderWithGame(QualityControl, { user: testUser(Role.QUALITY_CONTROL), config: over, teamSummary: summary, roundStatuses: { 1: 'ENDED', 2: 'ENDED' } });
-    expect(mk).toContain('Round over. Nothing more to release.');
+    expect(mk).toContain('Round over. Nothing more to publish.');
   });
 });

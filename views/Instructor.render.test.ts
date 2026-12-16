@@ -34,7 +34,7 @@ describe('Instructor screen, the Setup tab', () => {
     for (const group of ['Customers', 'Money', 'Costs', 'Batches']) expect(out).toContain(`>${group}</h3>`);
     expect(out).not.toMatch(/nudge/i);
     expect(out).toMatch(/Round 1: exactly <b[^>]*>5<\/b> jokes/);
-    expect(out).toMatch(/Round 2: up to <b[^>]*>10<\/b> jokes/);
+    expect(out).toMatch(/Round 2: <b[^>]*>1 to 10<\/b> jokes/);
     for (const gone of ['Market mode', 'Lean class preset', 'WIP limit', 'Setup cost', 'Carrying cost', 'R1 Batch Size', 'Config:',
       'cfg-arrival-window', 'cfg-customers-per-team', 'Customers per team']) {
       expect(out).not.toContain(gone);
@@ -60,8 +60,7 @@ describe('Instructor screen, the Setup tab', () => {
     expect(out).toMatch(/id="cfg-market-price"[^>]*value="1"/);
     expect(out).toMatch(/id="cfg-publishing"[^>]*value="0.1"/);
     expect(out).toContain('Price per sale');
-    expect(out).toContain('Release cost');
-    expect(out).not.toContain('Publishing');
+    expect(out).toContain('Publishing cost');
     expect(out).not.toContain('Listing');
     expect(out).toContain('per joke-minute');
   });

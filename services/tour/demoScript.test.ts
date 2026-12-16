@@ -108,7 +108,7 @@ describe('joke states in the demo (publish_status, published_at, first_sold_at)'
     expect(statesOf(s)).toEqual(['sold', 'not-released', 'no-buyer', 'not-released', 'no-buyer'] satisfies JokeState[]);
     const details = sentBatch(s).jokes.map(j => jokeDetail(j, s.ui.clockMs, sentBatch(s)));
     expect(details).toEqual([
-      '1 buyer', 'Not released by Marketing', 'No buyer yet, on market 20 s', 'Not released by Marketing', 'No buyer yet, on market 20 s',
+      '1 buyer', 'Not published by Marketing', 'No buyer yet, on market 20 s', 'Not published by Marketing', 'No buyer yet, on market 20 s',
     ]);
   });
 
@@ -266,7 +266,7 @@ describe('buildDemoState', () => {
     expect(lean.storage).toBeGreaterThan(0);
     expect(lean.hosting).toBeGreaterThan(0);
     const jokes = at(o, 'mk-feedback').game.teamFeedback!.jokes;
-    // The three released jokes come first, newest (highest id) first; each carries its levels, sold or not.
+    // The three published jokes come first, newest (highest id) first; each carries its levels, sold or not.
     expect(jokes.slice(0, 3).map(j => j.joke_title)).toEqual(['Wi-Fi Icebreaker', 'Stressed Smartwatch', 'To-Do Overload']);
     const sold = jokes[2];
     expect(sold).toMatchObject({ was_bought: true, sold_count: 1 });
@@ -383,7 +383,7 @@ describe('demoOptionsFor', () => {
     const o = demoOptionsFor('JOKE_MAKER', {
       ...TEST_CONFIG, marketPrice: Number.NaN, costOfPublishing: -1, shippingFeeStandard: Number.NaN, storageFeePerJokeMinute: -0.5,
     });
-    expect(o.fees).toMatchObject({ marketPrice: 1, costOfPublishing: 0.1, shippingFeeStandard: 0, storageFeePerJokeMinute: 0 });
+    expect(o.fees).toMatchObject({ marketPrice: 2, costOfPublishing: 0.1, shippingFeeStandard: 0, storageFeePerJokeMinute: 0 });
   });
 
   it('builds the same demo whether or not the live round has started', () => {

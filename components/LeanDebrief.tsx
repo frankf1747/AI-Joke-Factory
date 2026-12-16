@@ -46,7 +46,7 @@ const ratesOf = (rates: DebriefRates | null | undefined, key: 'r1' | 'r2'): List
  * One row per team across both rounds, sorted by Round 2 profit; a team with
  * no Round 2 row goes to the bottom, by Round 1 profit. `teamNames` holds the
  * instructor's renames, the same map the Live board reads. `rates` prices each
- * round's release and discard costs: pass each round's own so its Costs match its profit.
+ * round's publishing and discard costs: pass each round's own so its Costs match its profit.
  */
 export function debriefRows(
   r1: DebriefStats | null,
@@ -96,7 +96,7 @@ export const LeanDebrief: React.FC<{
   /** Round 2 is ACTIVE or ENDED; before then there is nothing to compare. */
   round2Started: boolean;
   teamNames?: Record<string, string>;
-  /** Release and discard costs: one list, or each round's own stored ones. */
+  /** Publishing and discard costs: one list, or each round's own stored ones. */
   rates?: DebriefRates | null;
 }> = ({ r1, r2, round2Started, teamNames, rates }) => {
   if (!round2Started) {

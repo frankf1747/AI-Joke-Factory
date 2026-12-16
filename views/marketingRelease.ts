@@ -39,6 +39,6 @@ export function releaseOutcome(i: ReleaseOutcomeInput): ReleaseOutcome {
   const charge = cost > 0 ? ` · −${fmt$(cost)}` : '';
   const base = i.releasedCount === 0
     ? `Passed on this batch · ${i.batchSize} joke${i.batchSize > 1 ? 's' : ''} discarded${charge}`
-    : `Released ${i.releasedCount} joke${i.releasedCount > 1 ? 's' : ''}${discarded > 0 ? ` · ${discarded} discarded` : ''}${charge}`;
+    : `Published ${i.releasedCount} joke${i.releasedCount > 1 ? 's' : ''}${discarded > 0 ? ` · ${discarded} discarded` : ''}${charge}`;
   return { toast: base, cost };
 }

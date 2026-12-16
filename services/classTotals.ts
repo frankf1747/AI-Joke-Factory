@@ -15,7 +15,7 @@ export interface ClassTotals {
   worst: number | null;
   /** Jokes released (published_jokes). */
   released: number;
-  /** Released jokes that never sold (neverSold per row); null in a Classic round. */
+  /** Published jokes that never sold (neverSold per row); null in a Classic round. */
   neverSold: number | null;
   /** neverSold over the jokes the same batch series released (at most 1); null in a
       Classic round or before any batch released a joke. published_jokes comes from

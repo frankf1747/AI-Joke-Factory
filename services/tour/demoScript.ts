@@ -18,11 +18,11 @@
      shippingFeeFor; an unsplit batch ships as the standard 5);
    - storage: jokes × minutes each batch waited on Marketing's desk, up to its
      release or, while it still waits, up to the demo clock;
-   - hosting: released jokes still unsold × minutes since their release.
+   - hosting: published jokes still unsold × minutes since their release.
 
    Timeline (seconds after T0): batch #101 sent at 0 and released at 60 with
    4 of its 5 jokes sold since (10 sales); the tour opens at 240; the Joke Maker sends
-   #102 at 250; Marketing releases it at 310 (3 kept, 2 dropped), and in the Joke
+   #102 at 250; Marketing publishes it at 310 (3 kept, 2 dropped), and in the Joke
    Maker tour the batch's row is opened at 330 to show each joke. In the Marketing
    tour a third batch, #103, is sent at 252, waits in the queue left of the desk
    while #102 is worked on, and reaches the desk when #102 is released; the costs
@@ -288,7 +288,7 @@ function soldDims(...levels: [Level, Level, Level, Level, Level, Level]): NonNul
   return levels.map(([category, landed], i) => ({ dimension: ids[i], category, landed }));
 }
 
-/* What customers said about each earlier joke, newest first: every released joke,
+/* What customers said about each earlier joke, newest first: every published joke,
    how many times it sold, and, sold or not, its level on all six criteria and
    whether it landed (the card shows missed ones in red with the level, landed ones in green by name). The levels are what the AI customer would read in these
    texts; landed or not follows one hidden profile (Medium, Work, Observational,
@@ -433,7 +433,7 @@ export const minuteLater = (s: DemoState) => clockAt(s, DEMO_TIMES.nextSeen);
 
 /* ---------------------------------------------------------------- both tours */
 
-/** Marketing releases #102: 3 jokes on the market, 2 dropped. The next batch in the queue, if any, reaches the desk. */
+/** Marketing publishes #102: 3 jokes on the market, 2 dropped. The next batch in the queue, if any, reaches the desk. */
 export function releaseSentBatch(s: DemoState): DemoState {
   const keep = new Map(DEMO_KEEP.map(k => [k.index, k.title]));
   const released = mapBatch(s, SENT_BATCH_ID, b => ({
@@ -470,7 +470,7 @@ const UNSOLD_KEPT_DIMS: Readonly<Record<number, NonNullable<FeedbackJoke['dimens
   4: soldDims(['Short', false], ['Work', true], ['Irony', false], ['Simple', false], ['None', false], ['Perfect', true]),
 };
 
-/** The three jokes Marketing released reach its feedback card, newest first, above the earlier ones;
+/** The three jokes Marketing published reach its feedback card, newest first, above the earlier ones;
     each shows the criteria it missed. */
 export function customersReport(s: DemoState): DemoState {
   const sent = s.game.batches.find(b => b.batch_id === SENT_BATCH_ID);

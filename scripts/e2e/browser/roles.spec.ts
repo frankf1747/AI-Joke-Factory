@@ -313,7 +313,7 @@ export class JokeMakerPage {
    * A "Jokes by stage" row: `<label> <count>` with no role and no test id, so
    * the label text is the only anchor, hence label → parent row.
    */
-  stageRow(label: 'With Marketing' | 'Sold' | 'No buyer yet' | 'Not released'): Locator {
+  stageRow(label: 'With Marketing' | 'Sold' | 'No buyer yet' | 'Not published'): Locator {
     return this.jokesByStage.getByText(label, { exact: true }).locator('xpath=..');
   }
 
@@ -346,8 +346,8 @@ export class JokeMakerPage {
   }
 
   /**
-   * The Joke Maker's own view of "Marketing released the batch": the
-   * Scoreboard's "of N on market" counts the released jokes, and "With
+   * The Joke Maker's own view of "Marketing published the batch": the
+   * Scoreboard's "of N on market" counts the published jokes, and "With
    * Marketing" drops to 0 batches once the batch has left Marketing's desk.
    *
    * The Joke Maker no longer has a Customer feedback card (it hears from
@@ -387,10 +387,10 @@ export class MarketingPage {
     return this.page.getByRole('button', { name: /Confirm, next/ });
   }
   get releaseToMarket(): Locator {
-    return this.page.getByRole('button', { name: /Release to market/ });
+    return this.page.getByRole('button', { name: /Publish to market/ });
   }
   get customerFeedbackEmpty(): Locator {
-    return this.page.getByText('No feedback yet. Release jokes to start uncovering the target.');
+    return this.page.getByText('No feedback yet. Publish jokes to start uncovering the target.');
   }
 
   /**
@@ -517,7 +517,7 @@ export class MarketingPage {
     await expect(this.releaseToMarket).toBeEnabled();
     await this.releaseToMarket.click();
     /* WHAT PUBLISH ACTUALLY LOOKS LIKE. An earlier version of this waited for a
-       "Released N jokes" toast. No such text exists — the app has no publish
+       "Published N jokes" toast. No such text exists — the app has no publish
        confirmation at all. What it does instead is drop the desk straight back
        to its empty state, because the batch has left Marketing's queue. That
        transition IS the receipt, so assert on it rather than on a message the

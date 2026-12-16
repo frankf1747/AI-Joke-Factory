@@ -51,7 +51,7 @@ describe('jokeState and jokeDetail', () => {
   it('DISCARDED is not released', () => {
     const j = joke({ publish_status: 'DISCARDED' });
     expect(jokeState(j)).toBe('not-released');
-    expect(jokeDetail(j, NOW)).toBe('Not released by Marketing');
+    expect(jokeDetail(j, NOW)).toBe('Not published by Marketing');
   });
 
   describe('legacy mock without publish_status', () => {
@@ -95,8 +95,8 @@ describe('batchSummary', () => {
     expect(batchSummary(batch('PROCESSED', [pub(0)]))).toBe('1 on market, no buyers yet');
   });
 
-  it('says "None released" when Marketing released nothing', () => {
-    expect(batchSummary(batch('PROCESSED', [joke({ publish_status: 'DISCARDED' })]))).toBe('None released');
+  it('says "None published" when Marketing published nothing', () => {
+    expect(batchSummary(batch('PROCESSED', [joke({ publish_status: 'DISCARDED' })]))).toBe('None published');
   });
 });
 

@@ -251,8 +251,8 @@ const Instructor: React.FC<{ initialTab?: ScreenTab }> = ({ initialTab }) => {
             {/*   (a non-breaking space) keeps "Round" and its number on one line. */}
             <p className="text-sm [text-wrap:balance]" style={{ color: 'var(--ink-2)' }}>
               {endConfirmRound === 1
-                ? 'Students stop sending and releasing jokes. Start Round 2 when you are ready.'
-                : 'Students stop sending and releasing jokes. Both rounds are then over.'}
+                ? 'Students stop sending and publishing jokes. Start Round 2 when you are ready.'
+                : 'Students stop sending and publishing jokes. Both rounds are then over.'}
             </p>
             <div className="grid grid-cols-2 gap-3 mt-6">
               <Button variant="outline" onClick={() => setEndConfirmOpen(false)} className="w-full">

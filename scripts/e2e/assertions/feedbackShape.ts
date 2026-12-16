@@ -12,7 +12,7 @@
  * still "works" end to end and the teaching is wrong.
  *
  * EVERY PUBLISHED JOKE, NOT THE LATEST N. Since the December 2026 course
- * feedback the panel lists all of a team's released jokes (Marketing scrolls
+ * feedback the panel lists all of a team's published jokes (Marketing scrolls
  * through them); `feedback_joke_count` no longer caps it. A panel missing a
  * published joke is a failure.
  *

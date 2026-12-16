@@ -14,7 +14,7 @@ export const SIM_CONFIG = {
   // JM creates for free. Marketing pays to publish, and pays a smaller amount
   // to throw a joke away — so they prioritise without JM under-producing.
   economics: {
-    marketPrice:      1.00,
+    marketPrice:      2.00,
     costOfPublishing: 0.10,
     costOfDiscard:    0.01,
     buyerBudget:      3.00,
