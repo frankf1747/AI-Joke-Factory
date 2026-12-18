@@ -41,7 +41,7 @@ type LeanRoundKey =
   | 'carrying_cost_per_joke_minute' | 'wip_limit'
   | 'shipping_fee_small' | 'shipping_fee_standard' | 'shipping_fee_large'
   | 'storage_fee_per_joke_minute' | 'hosting_fee_per_joke_minute' | 'customers_per_team'
-  | 'customers_per_minute_per_team' | 'market_teams' | 'starting_balance';
+  | 'customers_per_minute_per_team' | 'market_teams' | 'starting_balance' | 'max_sales_per_joke';
 const PUBLIC_ROUND_KEYS = keysOf<Omit<PublicRound, LeanRoundKey>>({
   id: true, round_number: true, status: true, batch_size: true, max_batch_size: true,
   customer_budget: true, market_price: true, cost_of_publishing: true, cost_of_discard: true,
@@ -54,6 +54,7 @@ const PUBLIC_ROUND_OPTIONAL_KEYS = keysOf<Pick<PublicRound, LeanRoundKey>>({
   shipping_fee_small: true, shipping_fee_standard: true, shipping_fee_large: true,
   storage_fee_per_joke_minute: true, hosting_fee_per_joke_minute: true, customers_per_team: true,
   customers_per_minute_per_team: true, market_teams: true, starting_balance: true,
+  max_sales_per_joke: true,
 });
 
 type Envelope = 'raw' | 'wrapped';

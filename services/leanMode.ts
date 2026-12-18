@@ -27,6 +27,8 @@ export interface LeanRoundFields {
   customers_per_minute_per_team?: number;
   /** Each team's cash at the start; absent on an older backend. */
   starting_balance?: number;
+  /** Times one joke can sell before it is sold out (0 = no limit); absent on an older backend. */
+  max_sales_per_joke?: number;
   /** Instructor round only (GET/POST /config); the public round never carries it. */
   buy_threshold?: number;
   /** Instructor round only, like buy_threshold. */
@@ -70,6 +72,8 @@ export interface LeanConfig extends LeanFeeConfig {
   customersPerMinutePerTeam: number;
   /** Each team's cash at the start; a team's balance is this plus its profit. */
   startingBalance: number;
+  /** Times one joke can sell before it is sold out; a team's copies of it share this. 0 = no limit. */
+  maxSalesPerJoke: number;
   /** The fit (of MAX_FIT) a customer needs before buying. Instructor-only. */
   buyThreshold: number;
   /** How far each customer's own threshold may stray from buyThreshold, either way. Instructor-only. */
@@ -80,7 +84,8 @@ export interface LeanConfig extends LeanFeeConfig {
 export const LEAN_DEFAULTS: LeanConfig = {
   marketMode: 'CLASSIC', arrivalWindowSeconds: 900, setupCostPerBatch: 0, carryingCostPerJokeMinute: 0, wipLimit: 0,
   shippingFeeSmall: 0, shippingFeeStandard: 0, shippingFeeLarge: 0, storageFeePerJokeMinute: 0, hostingFeePerJokeMinute: 0,
-  customersPerTeam: 0, customersPerMinutePerTeam: 2, startingBalance: 20, buyThreshold: 4, jitter: 0,
+  customersPerTeam: 0, customersPerMinutePerTeam: 2, startingBalance: 20, maxSalesPerJoke: 20,
+  buyThreshold: 3.5, jitter: 0.5,
 };
 
 /** True when customers arrive at a steady rate until the round is ended, rather than over a window. */
@@ -110,7 +115,7 @@ export function isLeanRound(round: LeanRoundFields | null | undefined): boolean 
  * The settings read only when the round carries them: the public round never
  * has the buy threshold or jitter, and an older backend lacks the others.
  */
-type OptionalRoundKey = 'customersPerTeam' | 'customersPerMinutePerTeam' | 'startingBalance' | 'buyThreshold' | 'jitter';
+type OptionalRoundKey = 'customersPerTeam' | 'customersPerMinutePerTeam' | 'startingBalance' | 'maxSalesPerJoke' | 'buyThreshold' | 'jitter';
 
 /** LeanConfig, with the optional settings present only when the round carried them. */
 export type LeanConfigFromRound = Omit<LeanConfig, OptionalRoundKey> & Partial<Pick<LeanConfig, OptionalRoundKey>>;
@@ -119,6 +124,7 @@ const OPTIONAL_ROUND_FIELDS: ReadonlyArray<[OptionalRoundKey, keyof LeanRoundFie
   ['customersPerTeam', 'customers_per_team'],
   ['customersPerMinutePerTeam', 'customers_per_minute_per_team'],
   ['startingBalance', 'starting_balance'],
+  ['maxSalesPerJoke', 'max_sales_per_joke'],
   ['buyThreshold', 'buy_threshold'],
   ['jitter', 'jitter'],
 ];
@@ -367,6 +373,7 @@ export interface LeanConfigBody {
   customers_per_team?: number;
   customers_per_minute_per_team?: number;
   starting_balance?: number;
+  max_sales_per_joke?: number;
   buy_threshold?: number;
   jitter?: number;
   shipping_fee_small?: number;
@@ -393,6 +400,7 @@ export function leanConfigToBody(c: LeanConfigUpdate): LeanConfigBody {
   if (c.customersPerTeam !== undefined) body.customers_per_team = c.customersPerTeam;
   if (c.customersPerMinutePerTeam !== undefined) body.customers_per_minute_per_team = c.customersPerMinutePerTeam;
   if (c.startingBalance !== undefined) body.starting_balance = c.startingBalance;
+  if (c.maxSalesPerJoke !== undefined) body.max_sales_per_joke = c.maxSalesPerJoke;
   if (c.buyThreshold !== undefined) body.buy_threshold = c.buyThreshold;
   if (c.jitter !== undefined) body.jitter = c.jitter;
   if (c.shippingFeeSmall !== undefined) body.shipping_fee_small = c.shippingFeeSmall;

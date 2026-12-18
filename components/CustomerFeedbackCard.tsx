@@ -25,8 +25,9 @@ import { severalJokesNote, type FeedbackLevel, type FeedbackRow } from '../views
 
 export const CUSTOMER_FEEDBACK_TITLE = 'Customer feedback';
 
-/** The top-right count: "Not sold yet", "Sold once", "Sold 3 times". */
-export function soldText(n: number): string {
+/** The top-right count: "Not sold yet", "Sold once", "Sold 3 times", "Sold out, 20 sales". */
+export function soldText(n: number, soldOut = false): string {
+  if (soldOut) return n <= 0 ? 'Sold out' : `Sold out, ${n} ${n === 1 ? 'sale' : 'sales'}`;
   if (n <= 0) return 'Not sold yet';
   return n === 1 ? 'Sold once' : `Sold ${n} times`;
 }
@@ -99,8 +100,12 @@ export const LevelBox: React.FC<{ level: FeedbackLevel }> = ({ level }) => {
   );
 };
 
+/** Why a joke is sold out below the limit: the team published its text more than once. */
+export const copiesNote = (maxSales: number): string =>
+  `You published this joke more than once. Its copies share one limit of ${maxSales} sales.`;
+
 /** One published joke: title, sale count, and a box per criterion (red with the level when missed, green when landed). */
-export const FeedbackItem: React.FC<{ row: FeedbackRow }> = ({ row }) => {
+export const FeedbackItem: React.FC<{ row: FeedbackRow; maxSales?: number }> = ({ row, maxSales = 0 }) => {
   const title = row.joke_title || 'Untitled joke';
   const sold = row.sold_count > 0;
   return (
@@ -126,11 +131,14 @@ export const FeedbackItem: React.FC<{ row: FeedbackRow }> = ({ row }) => {
             ? { color: 'var(--selling)', background: 'var(--selling-bg)' }
             : { color: 'var(--ink-3)', background: 'var(--paper)' }}
         >
-          {soldText(row.sold_count)}
+          {soldText(row.sold_count, row.sold_out)}
         </span>
       </div>
       {row.joke_count != null && row.joke_count > 1 && (
         <p className="mt-1.5 text-[13px] font-medium" style={{ color: 'var(--warn)' }}>{severalJokesNote(row.joke_count)}</p>
+      )}
+      {row.sold_out && row.sold_count < maxSales && (
+        <p className="mt-1.5 text-[13px]" style={{ color: 'var(--ink-2)' }}>{copiesNote(maxSales)}</p>
       )}
       {row.levels.length > 0 && (
         <ul
@@ -144,13 +152,18 @@ export const FeedbackItem: React.FC<{ row: FeedbackRow }> = ({ row }) => {
   );
 };
 
-const subtitle = (n: number) => `${n} published ${n === 1 ? 'joke' : 'jokes'}, newest first. Hover or tap a title to read the joke.`;
+const subtitle = (n: number, maxSales: number) =>
+  `${n} published ${n === 1 ? 'joke' : 'jokes'}, newest first. ${maxSales > 0 ? `A joke sells out after ${maxSales} ${maxSales === 1 ? 'sale' : 'sales'}. ` : ''}Hover or tap a title to read the joke.`;
 
-export const CustomerFeedbackCard: React.FC<{ rows: FeedbackRow[] }> = ({ rows }) => (
+export const CustomerFeedbackCard: React.FC<{
+  rows: FeedbackRow[];
+  /** The round's most sales per joke; 0 = no limit, and the card does not mention one. */
+  maxSales?: number;
+}> = ({ rows, maxSales = 0 }) => (
   <Card
     tour="mk-feedback"
     title={CUSTOMER_FEEDBACK_TITLE}
-    subtitle={rows.length === 0 ? undefined : subtitle(rows.length)}
+    subtitle={rows.length === 0 ? undefined : subtitle(rows.length, maxSales)}
   >
     {rows.length === 0 ? (
       <p className="py-4 text-center text-sm italic" style={{ color: 'var(--ink-3)' }}>
@@ -158,7 +171,7 @@ export const CustomerFeedbackCard: React.FC<{ rows: FeedbackRow[] }> = ({ rows }
       </p>
     ) : (
       <div className="max-h-[560px] overflow-y-auto pr-1 [&>*+*]:border-t [&>*+*]:border-[color:var(--rule)]">
-        {rows.map(r => <FeedbackItem key={r.joke_id} row={r} />)}
+        {rows.map(r => <FeedbackItem key={r.joke_id} row={r} maxSales={maxSales} />)}
       </div>
     )}
   </Card>

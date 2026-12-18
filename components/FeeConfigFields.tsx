@@ -65,6 +65,12 @@ export const FeeConfigFields: React.FC<{
             step="0.25" min="0" prefix="±" {...common('jitter')} onChange={set('jitter')}
           />
         </SetupField>
+        <SetupField label="Most sales per joke" htmlFor="cfg-max-sales" hint="Then the joke is sold out. A team's copies of it count together. 0 means no limit.">
+          <SetupInput
+            id="cfg-max-sales" label="Most sales per joke" value={values.maxSalesPerJoke}
+            step="1" min="0" suffix="sales" {...common('maxSalesPerJoke')} onChange={set('maxSalesPerJoke')}
+          />
+        </SetupField>
       </>
     );
   }

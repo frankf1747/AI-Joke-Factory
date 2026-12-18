@@ -81,6 +81,7 @@ export const SETTING_FIELDS: ReadonlyArray<readonly [string, string]> = [
   ['customers_per_minute_per_team', 'Customers per minute per team'],
   ['customers_per_team', 'Customers per team'],
   ['starting_balance', 'Starting balance'],
+  ['max_sales_per_joke', 'Most sales per joke'],
   ['customer_count', 'Customers'],
   ['buy_threshold', 'Buy threshold'],
   ['jitter', 'Uncertainty'],

@@ -263,4 +263,13 @@ describe('Instructor Live tab, the live market', () => {
     expect(out).toContain('Show more');
     expect(out).toContain('Show top 5');
   });
+
+  it('marks a joke that is sold out, and only that one', () => {
+    const item = (id: number, sold_out: boolean) => ({
+      joke_id: id, joke_text: 'x', joke_title: `Title ${id}`, team_id: 1, team_name: 'Team 1', sold_count: sold_out ? 20 : 3, sold_out,
+    });
+    const out = renderToStaticMarkup(createElement(LiveMarket, { items: [item(1, true), item(2, false)], open: true, teamNames: {} }));
+    expect(out.match(/Sold out/g)?.length).toBe(1);
+    expect(out.indexOf('Sold out')).toBeLessThan(out.indexOf('Title 2'));
+  });
 });

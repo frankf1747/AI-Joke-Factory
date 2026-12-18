@@ -6,7 +6,7 @@ import { FeeConfigFields, SHIPPING_ORDER_TEXT, changedFees, feeValuesOf, shippin
 const config: FeeConfigValues = {
   shippingFeeSmall: 1, shippingFeeStandard: 2, shippingFeeLarge: 3,
   storageFeePerJokeMinute: 0.05, hostingFeePerJokeMinute: 0.05,
-  customersPerMinutePerTeam: 2, buyThreshold: 4, jitter: 0, startingBalance: 20,
+  customersPerMinutePerTeam: 2, buyThreshold: 4, jitter: 0, maxSalesPerJoke: 20, startingBalance: 20,
 };
 
 type Part = 'customers' | 'money' | 'costs';
@@ -37,13 +37,15 @@ describe('FeeConfigFields', () => {
     expect(out).not.toContain('Shipping fee (1–4 / 5 / 6–10 jokes):');
   });
 
-  it('customers: the arrival rate, the buy threshold out of 6 and the uncertainty', () => {
+  it('customers: the arrival rate, the buy threshold out of 6, the uncertainty and the most sales per joke', () => {
     const out = render(false, config, 3, 'customers');
     expect(out).toMatch(/id="cfg-arrival-rate"[^>]*value="2"/);
     expect(out).toContain('About 6 a minute for 3 teams. They keep coming until you end the round.');
     expect(out).toMatch(/id="cfg-buy-threshold"[^>]*step="0.25"[^>]*value="4"/);
     expect(out).toContain('>of 6<');
     expect(out).toMatch(/id="cfg-jitter"[^>]*value="0"/);
+    expect(out).toMatch(/id="cfg-max-sales"[^>]*step="1"[^>]*value="20"/);
+    expect(out).toContain('0 means no limit.');
   });
 
   it('money: the starting balance per team', () => {
@@ -62,7 +64,7 @@ describe('FeeConfigFields', () => {
 
   it('locks every input with the hint once the round has started', () => {
     expect(render(true).match(/disabled=""/g)?.length).toBe(5);
-    expect(render(true, config, undefined, 'customers').match(/disabled=""/g)?.length).toBe(3);
+    expect(render(true, config, undefined, 'customers').match(/disabled=""/g)?.length).toBe(4);
     expect(render(true, config, undefined, 'money').match(/disabled=""/g)?.length).toBe(1);
     expect(render(true)).toContain('title="Settings lock once the round starts"');
   });
@@ -84,6 +86,8 @@ describe('FeeConfigFields', () => {
     expect(changedFees({ ...config, jitter: -1 }, config)).toEqual({ jitter: 0 });
     expect(changedFees({ ...config, customersPerMinutePerTeam: 100 }, config)).toEqual({ customersPerMinutePerTeam: 60 });
     expect(changedFees({ ...config, startingBalance: -5 }, config)).toEqual({ startingBalance: 0 });
+    expect(changedFees({ ...config, maxSalesPerJoke: 12.4 }, config)).toEqual({ maxSalesPerJoke: 12 });
+    expect(changedFees({ ...config, maxSalesPerJoke: -3 }, config)).toEqual({ maxSalesPerJoke: 0 });
   });
 
   it('accepts shipping fees that rise (or stay level) with batch size, and refuses any that fall', () => {

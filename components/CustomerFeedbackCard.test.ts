@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { CustomerFeedbackCard, WhatCustomersJudge, soldText } from './CustomerFeedbackCard';
+import { CustomerFeedbackCard, WhatCustomersJudge, copiesNote, soldText } from './CustomerFeedbackCard';
 import { DIMENSIONS } from '../config/dimensions';
 import { toFeedbackRows, jokeTextsOf } from '../views/feedback';
 import type { TeamFeedbackResponse } from '../types/api';
@@ -55,6 +55,19 @@ describe('CustomerFeedbackCard', () => {
     expect(out).not.toContain('Pop out');
     expect(out).not.toContain('mk-expand');
     expect(out).toContain('overflow-y-auto');
+  });
+
+  it('marks a sold-out joke, states the limit, and explains a copy that sold out below it', () => {
+    const card = (maxSales: number, sold: number) => renderToStaticMarkup(createElement(CustomerFeedbackCard, {
+      maxSales, rows: toFeedbackRows({ jokes: [{ ...PAYLOAD.jokes[0], sold_count: sold, sold_out: true }] }, TEXTS),
+    }));
+    expect(card(20, 20)).toContain('Sold out, 20 sales');
+    expect(card(20, 20)).toContain('A joke sells out after 20 sales.');
+    expect(card(20, 20)).not.toContain(copiesNote(20));
+    expect(card(20, 8)).toContain('Sold out, 8 sales');
+    expect(card(20, 8)).toContain(copiesNote(20));
+    expect(soldText(0, true)).toBe('Sold out');
+    expect(render()).not.toMatch(/sold out|sells out/i);
   });
 
   it('shows how many times each joke sold, top right', () => {

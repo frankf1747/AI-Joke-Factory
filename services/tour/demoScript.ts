@@ -118,6 +118,8 @@ export interface TourRound {
   round1BatchSize?: number;
   /** Round 2's batch cap; absent reads as 10. */
   round2BatchLimit?: number;
+  /** Times one joke can sell; absent or 0 means no limit, and no caption names one. */
+  maxSalesPerJoke?: number;
 }
 
 /** A batch size the tour may quote: a whole number of at least 1, else the game's default. */
@@ -149,6 +151,7 @@ export function demoOptionsFor(role: TourRole, config: GameConfig): DemoOptions 
     roundNumber: config.round === 2 ? 2 : 1,
     round1BatchSize: batchCount(config.round1BatchSize, 5),
     round2BatchLimit: batchCount(config.round2BatchLimit, 10),
+    maxSalesPerJoke: amount(config.maxSalesPerJoke, 0),
     fees: {
       marketPrice: amount(config.marketPrice, econ.marketPrice),
       costOfPublishing: amount(config.costOfPublishing, econ.costOfPublishing),
@@ -277,7 +280,8 @@ function demoConfig(o: DemoOptions): GameConfig {
     shippingFeeSmall: o.fees.shippingFeeSmall, shippingFeeStandard: o.fees.shippingFeeStandard,
     shippingFeeLarge: o.fees.shippingFeeLarge, storageFeePerJokeMinute: o.fees.storageFeePerJokeMinute,
     hostingFeePerJokeMinute: o.fees.hostingFeePerJokeMinute, customersPerTeam: 0,
-    customersPerMinutePerTeam: 2, startingBalance: 20, buyThreshold: 4, jitter: 0,
+    customersPerMinutePerTeam: 2, startingBalance: 20, maxSalesPerJoke: amount(o.maxSalesPerJoke, 0),
+    buyThreshold: 3.5, jitter: 0.5,
   };
 }
 

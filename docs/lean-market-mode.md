@@ -39,14 +39,16 @@ sooner, so Marketing sees sooner which criteria the sold jokes landed.
 | Work-in-progress limit | none | none |
 | Costs | the same | the same |
 | Customers | **2 a minute per team**, from Start until you end the round | the same, as a fresh market |
-| Buy threshold | 4 of 6 | 4 of 6 |
-| Uncertainty around the threshold | 0 | 0 |
-| Customer budget, price per sale | $5, $2 | $5, $2 |
+| Buy threshold | 3.5 of 6 | 3.5 of 6 |
+| Uncertainty around the threshold | ±0.5 | ±0.5 |
+| Customer budget, price per sale | $5, $1 | $5, $1 |
+| Most sales per joke | 20, then it is sold out | 20, then it is sold out |
 | Starting balance | $20 per team | $20 per team |
 
 **Reset game** sets all of this: both rounds Lean, Round 1 batches of exactly 5, Round 2 batches of
 1 to 10, the publishing cost of section 3 (every other cost 0), 2 customers a minute per team, buy
-threshold 4, uncertainty 0, customer budget $5, price $2, starting balance $20, no WIP limit. It also
+threshold 3.5, uncertainty 0.5, customer budget $5, price $1, 20 sales at most per joke, starting
+balance $20, no WIP limit. It also
 clears practice, every team, batch and sale, both rounds' hidden ideal jokes, and every student account, so
 students log in again after a reset.
 
@@ -71,15 +73,16 @@ customers who arrived since the last refresh still shop before the round closes.
 
 | Cost | When it is charged | Who | Default |
 |---|---|---|---|
-| **Publishing cost** | Once for each joke Marketing publishes | Marketing | **$0.50 per joke** |
+| **Publishing cost** | Once for each joke Marketing publishes | Marketing | **$0.25 per joke** |
 
 ```
-profit  = sales × $2 − publishing cost
+profit  = sales × $1 − publishing cost
 balance = $20 starting balance + profit
 ```
 
-A joke can be bought by many customers, and each sale earns $2, so one sale covers the cost of
-publishing four jokes. A published joke that never sells costs $0.50 and earns nothing.
+A joke can be bought by up to 20 customers, and each sale earns $1, so one sale covers the cost of
+publishing four jokes and one joke can earn $20 at most. A published joke that never sells costs $0.25
+and earns nothing.
 
 Every other cost is 0 by default: hosting, shipping, storage and discard. **A cost that is 0 is not
 shown**: not on the leaderboard, Marketing's screen or the tour, and the Setup tab shows only the
@@ -100,10 +103,10 @@ back. A published joke also reaches the market only after the AI customer has cl
 **Worked example** (illustrative numbers, at the default amounts):
 
 *A pushing team in Round 1.* Sends 8 batches of 5 and Marketing publishes all 40 jokes: publishing cost
-40 × $0.50 = $20.00. With 25 sales: profit $50.00 − $20.00 = $30.00, balance $50.00.
+40 × $0.25 = $10.00. With 60 sales: profit $60.00 − $10.00 = $50.00, balance $70.00.
 
-*A team that learned, in Round 2.* Publishes 20 jokes ($10.00) that are better aimed. With 30 sales:
-profit $50.00, balance $70.00. It published less and earned more.
+*A team that learned, in Round 2.* Publishes 20 jokes ($5.00) that are better aimed. With 80 sales:
+profit $75.00, balance $95.00. It published less and earned more.
 
 ---
 
@@ -149,6 +152,7 @@ fields come in four groups:
 | Customers | **Customers arriving each minute** (per team) | Customers per staffed team who arrive every minute. The hint gives the class total for the teams in the lobby, for example "About 40 a minute for 20 teams. They keep coming until you end the round." |
 | Customers | **Buy threshold** (of 6) | The fit a customer needs before buying a joke. |
 | Customers | **Uncertainty** (±) | Each customer's threshold may differ by up to this much. 0 means all use the buy threshold. |
+| Customers | **Most sales per joke** | How many times one joke can sell; then it is sold out. 0 means no limit. |
 | Customers | **Customer budget** | What each customer can spend. |
 | Money | **Starting balance** (per team) | Each team's cash at the start. Balance is this plus profit. |
 | Money | **Price per sale** | What a customer pays for a joke. |
@@ -160,7 +164,7 @@ The Customers group also says "Rounds don't end on their own." Costs shows **Pub
 Marketing** appear only while the round charges them, that is when their stored amount is above 0.
 
 Changes take effect when you press **Apply**, which shows how many changes it will send; changed
-fields are outlined. The shared settings (arrival rate, buy threshold, uncertainty, starting balance
+fields are outlined. The shared settings (arrival rate, buy threshold, uncertainty, most sales per joke, starting balance
 and the costs) are written to every round that has not started yet (both rounds before Round 1), and
 the note beside the button says so, for example "Settings applied to Rounds 1 and 2". Customer
 budget and price per sale go to the round in play. The shared settings lock once a round has
@@ -192,7 +196,8 @@ and **Costs**:
 Profit already has every cost subtracted. **Present** opens a full-screen, large-type copy for the
 room. Below it, **Work-in-process inventory** shows the jokes waiting for Marketing in the round in
 view, one row per team, most first: the pile right now with a class-average tick, and its trend.
-Click a team for its full chart. Then **Live market** lists the published jokes, best sellers first.
+Click a team for its full chart. Then **Live market** lists the published jokes, best sellers first,
+and marks the ones that are sold out.
 The plots that compare the rounds are in the Debrief.
 
 **Debrief tab.** Read it top to bottom. Round 1 stands alone until Round 2 starts.
@@ -231,7 +236,7 @@ first that applies:
 
 The **Value stream** has one row per batch sent, newest first, each joke a square: outlined while
 with Marketing, green once sold, amber while on the market with no buyer yet, grey when Marketing
-did not publish it. Opening a row shows each joke with its state ("1 buyer", "No buyer yet", "Not
+did not publish it. Opening a row shows each joke with its state ("1 buyer", "Sold out, 20 buyers", "No buyer yet", "Not
 published by Marketing"). **Jokes by stage** counts the batches still with Marketing, then the jokes
 on the market (Sold, No buyer yet) and those Not published. A joke that sold stays Sold.
 
@@ -301,7 +306,8 @@ The **Customer feedback** card lists every joke the team published, newest first
 scrolls ("{n} published jokes, newest first. Hover or tap a title to read the joke."):
 
 - Each joke shows its title; hover (or tap) it to read the joke. Top right is how often it sold:
-  "Not sold yet", "Sold once" or "Sold {n} times".
+  "Not sold yet", "Sold once", "Sold {n} times" or, at the limit, "Sold out, 20 sales". The line under
+  the card's title gives the limit ("A joke sells out after 20 sales.").
 - Every published joke, sold or not, shows a red box with a thumbs down for each criterion it
   missed, with the joke's own level on it (Humor Style "Pun"), and a green box with a thumbs up
   and the criterion's name only (no level, so the card does not spell out the ideal) for each one
@@ -329,8 +335,8 @@ nothing opens by itself. Seat
 students before you press Start and everyone sees it first. Each step
 plays a short demo, then waits for **Next**; nothing advances on its own. The last step's button is
 **Start**. The question-mark button in the header ("Replay the 1-minute tour") plays it again.
-Marketing's tour names only the costs the round charges ("Every joke you publish costs $0.50.
-Publish jokes that will sell." at the defaults).
+Marketing's tour names only the costs the round charges ("Every joke you publish costs $0.25.
+Publish jokes that will sell." at the defaults). Both tours say that a joke sells out after 20 sales.
 
 ---
 
@@ -351,8 +357,8 @@ criteria, from 0 to 6.
 **Customers want different topics.** A round has three topics. Of every ten customers, five want the
 first, three the second and two the third, always in that split and spread evenly over the round.
 They agree on the other five criteria. So a joke's fit can differ by one point between customers: a
-Work joke that scores 3.5 on everything else is a 4.5 for a customer who wants Work, who may buy it,
-and a 3.5 for everyone else, who will not. A joke about two of the topics suits customers of both,
+Work joke that scores 3 on everything else is a 4 for a customer who wants Work, who may buy it,
+and a 3 for everyone else, who will not. A joke about two of the topics suits customers of both,
 and a joke that scores 4 without its topic can sell to anyone. Sales follow the 50/30/20 split only
 as far as teams publish jokes on those topics.
 
@@ -365,10 +371,15 @@ offered to a customer.
   40 a minute. Each round creates its own customers as they arrive, so Round 2 starts with a fresh
   market.
 - **Shopping once.** An arriving customer looks at every published joke that has been classified
-  and whose fit for them is at least their threshold (4, since the uncertainty is 0), and buys up to 2
-  (budget ÷ price, rounded down: $5 ÷ $2; a $10 budget buys up to 5), one weighted pick at a time: a joke's weight is 5 to the power of its fit, so one
+  and whose fit for them is at least their threshold (somewhere from 3 to 4: 3.5 give or take 0.5), and
+  buys up to 5 (budget ÷ price, rounded down: $5 ÷ $1), one weighted pick at a time: a joke's weight is 5 to the power of its fit, so one
   fit point higher is five times as likely to be picked. A customer never buys two jokes with the
-  same text. Then they leave for good; there are no swaps. Many customers can buy the same joke.
+  same text. Then they leave for good; there are no swaps. Many customers can buy the same joke, up to its limit.
+- **Selling out.** A joke leaves the market after 20 sales (**Most sales per joke** on the Setup tab;
+  0 means no limit). A team that publishes the same text again shares the same 20, whatever its title,
+  capitals or spacing; a reworded joke counts as new, and so does another team's joke. A customer who
+  finds a joke sold out picks another one they like. This is why one lucky joke cannot carry a team:
+  tell students before Round 1, so "Sold out" reads as a hit and not as a fault.
 - **Lost demand.** A customer who finds nothing good enough leaves with their money. Once the round
   ends, no more customers arrive.
 
@@ -386,13 +397,15 @@ within a few seconds of their arrival time.
 - [ ] Seat the pairs on the Teams tab: one Joke Maker and one Marketing pair per team.
 - [ ] Set the hidden ideal joke and its three topics on the Setup tab; a round will not start without every choice set.
 - [ ] Check the Setup tab: Round 1 exactly 5 jokes, Round 2 1 to 10; Costs showing only Publishing
-      cost ($0.50); 2 customers arriving each minute per team; buy threshold 4 of 6; uncertainty 0;
-      customer budget $5; price per sale $2; starting balance $20.
+      cost ($0.25); 2 customers arriving each minute per team; buy threshold 3.5 of 6; uncertainty 0.5;
+      20 sales at most per joke; customer budget $5; price per sale $1; starting balance $20.
+- [ ] Tell students that a joke sells out after 20 sales, and that a copy of it does not start again.
 
 ### Cues to call out during a round
 
 - "Look at Work-in-process inventory: whose pile is waiting on Marketing's desk?"
 - "Customers are arriving now. If your shelf is empty, those sales are gone."
+- "Has one of your jokes sold out? That was a hit. What is your next one?"
 - "Every joke you publish costs money. How many of yours have never sold?"
 - Round 2: "Smaller batches are allowed now. What does that do to your feedback?"
 - "Marketing: your customer feedback shows what each joke missed. Have you told your Joke Maker?"
@@ -432,9 +445,10 @@ pilots (`feedback-pilot`, `cost-sweep`) write their records automatically, one p
 
 ## 7. Limits and open questions
 
-- **The defaults have not been piloted.** The publishing cost ($0.50), price $2, 2 customers a minute per team,
-  buy threshold 4 of 6, customer budget $5 and starting balance $20 are the backend's defaults
-  (`src/core/domain/defaults.go`). No report in `docs/pilots/` was run at these settings. The cost
+- **The defaults have not been piloted.** The publishing cost ($0.25), price $1, 2 customers a minute per team,
+  buy threshold 3.5 of 6 (±0.5), 20 sales per joke, customer budget $5 and starting balance $20 are the backend's defaults
+  (`src/core/domain/defaults.go`). They were chosen with a
+  simulation of made-up jokes. No report in `docs/pilots/` was run at these settings. The cost
   sweep (`scripts/pilot/cost-sweep.mts`) sweeps a listing × hosting grid and has no report in
   `docs/pilots/`. Human play will not match bot numbers exactly.
 - **Evidence that feedback matters: the feedback pilot.** `scripts/pilot/feedback-pilot.mts` plays

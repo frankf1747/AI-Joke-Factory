@@ -1,5 +1,5 @@
 /**
- * CLAIM 7 — the money adds up: $0.50 per published joke, discards free.
+ * CLAIM 7 — the money adds up: $0.25 per published joke, discards free.
  *
  * WHY THE ARITHMETIC AND NOT JUST THE PRICES. The two prices are the whole
  * teaching mechanic of the round — every published joke costs money and a
@@ -35,7 +35,7 @@ import { fail, MONEY_EPSILON, money, pass, type Assertion } from './types';
  *  restores every round to its CONFIGURED defaults and this run does not
  *  override either price, so anything else here is drift in the backend's
  *  defaults and is worth knowing about before a class rather than during one. */
-const EXPECTED_COST_OF_PUBLISHING = 0.5;
+const EXPECTED_COST_OF_PUBLISHING = 0.25;
 const EXPECTED_COST_OF_DISCARD = 0;
 
 export const economics: Assertion = (evidence) => {
@@ -144,7 +144,7 @@ export const economics: Assertion = (evidence) => {
   if (problems.length === 0 && rows.length > 0) {
     return pass({
       id: 7,
-      name: 'economics — $0.50 per published joke, discards free',
+      name: 'economics — $0.25 per published joke, discards free',
       layer: 'economics',
       summary:
         `both prices are as documented and all ${rows.length} team(s) balance to within half a cent`,
@@ -155,7 +155,7 @@ export const economics: Assertion = (evidence) => {
 
   return fail({
     id: 7,
-    name: 'economics — $0.50 per published joke, discards free',
+    name: 'economics — $0.25 per published joke, discards free',
     layer: 'economics',
     summary:
       rows.length === 0

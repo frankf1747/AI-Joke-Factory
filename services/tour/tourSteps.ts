@@ -1,7 +1,7 @@
 /* The two student tours (spec §4): the Joke Maker's and Marketing's, about a
    minute each. Captions are the spec's copy; every amount in them is read from
    the round (stepsFor fills them in), formatted as the game formats money:
-   fmtFee for prices and fees ("$2", "$0.10"), cents for per-minute rates
+   fmtFee for prices and fees ("$1", "$0.25"), cents for per-minute rates
    ("5¢"). The Joke Maker pays nothing, so its tour names no cost; the only
    round-dependent copy in it is the batch-size step. Marketing's captions name
    only the fees the round charges (an amount above 0): listing and hosting by
@@ -69,7 +69,7 @@ export const JOKE_MAKER_STEPS: readonly DemoStep[] = [
   {
     id: 'jm-customers', target: null, durationMs: 9000,
     title: 'How customers buy.',
-    body: 'AI customers are picky: they judge every joke on 6 criteria and only buy the ones that fit what they like. They do not all want the same topic. Better-aimed jokes beat lots of random ones.',
+    body: ({ maxSalesPerJoke }) => `AI customers are picky: they judge every joke on 6 criteria and only buy the ones that fit what they like. They do not all want the same topic.${sellsOut(maxSalesPerJoke, ' Better-aimed jokes beat lots of random ones.', 'so even a hit needs a follow-up.')}`,
   },
   {
     id: 'jm-goal', target: null, finishLabel: 'Start',
@@ -107,7 +107,7 @@ export const MARKETING_STEPS: readonly DemoStep[] = [
   {
     id: 'mk-release', target: 'mk-release', durationMs: 5000,
     title: 'Publish.',
-    body: 'Publish to market puts the jokes you ticked on the market, where customers start buying. The tally beside it shows what it costs.',
+    body: ({ maxSalesPerJoke }) => `Publish to market puts the jokes you ticked on the market, where customers start buying. The tally beside it shows what it costs.${sellsOut(maxSalesPerJoke, '', 'and publishing the same joke again does not restart the count.')}`,
   },
   {
     id: 'mk-scoreboard', target: 'mk-stats',
@@ -134,9 +134,13 @@ export const MARKETING_STEPS: readonly DemoStep[] = [
   },
 ];
 
+/** " Each joke sells out after 20 sales, {rest}", or `without` in a round with no limit. */
+const sellsOut = (max: number | undefined, without: string, rest: string): string =>
+  (max ? ` Each joke sells out after ${max} ${max === 1 ? 'sale' : 'sales'}, ${rest}` : without);
+
 /**
  * Marketing's costs step: the publishing cost and hosting ("Every joke you publish
- * costs $0.50, plus 5¢ a minute while it sits unsold. Publish jokes that will
+ * costs $0.25, plus 5¢ a minute while it sits unsold. Publish jokes that will
  * sell."), then shipping and storage only in a round that still charges them.
  * A cost that is 0 is never named.
  */

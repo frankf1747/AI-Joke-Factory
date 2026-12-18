@@ -75,6 +75,8 @@ export interface FeedbackRow {
   was_bought: boolean;
   /** How many times it sold this round, returns included. Older backends: 1 if bought, else 0. */
   sold_count: number;
+  /** Reached the round's most sales per joke (with the team's copies of it). */
+  sold_out: boolean;
   /** Six boxes for a joke that sold; [] otherwise. Never a score, only landed or not. */
   levels: FeedbackLevel[];
   good: FeedbackDim[];
@@ -112,6 +114,7 @@ export function toFeedbackRows(
     joke_text: texts.get(j.joke_id) ?? '',
     was_bought: j.was_bought,
     sold_count: j.sold_count ?? (j.was_bought ? 1 : 0),
+    sold_out: j.sold_out ?? false,
     levels: (j.dimensions ?? []).map(d => ({
       id: d.dimension, label: dimById(d.dimension)?.label ?? d.dimension, category: d.category, landed: d.landed,
     })),

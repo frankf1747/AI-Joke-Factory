@@ -104,7 +104,8 @@ const Instructor: React.FC<{ initialTab?: ScreenTab }> = ({ initialTab }) => {
   useEffect(
     () => setSetupLocal(l => ({ ...l, fees: feeValuesOf(config) })),
     [config.shippingFeeSmall, config.shippingFeeStandard, config.shippingFeeLarge, config.storageFeePerJokeMinute,
-      config.hostingFeePerJokeMinute, config.customersPerMinutePerTeam, config.buyThreshold, config.jitter, config.startingBalance],
+      config.hostingFeePerJokeMinute, config.customersPerMinutePerTeam, config.buyThreshold, config.jitter,
+      config.maxSalesPerJoke, config.startingBalance],
   );
 
   // Config edit rules:

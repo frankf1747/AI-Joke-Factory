@@ -48,6 +48,15 @@ describe('jokeState and jokeDetail', () => {
     expect(jokeDetail(j, NOW)).toBe('No buyer yet');
   });
 
+  it('a joke at the sales limit is sold out; a copy of one says so instead of waiting for a buyer', () => {
+    const j = joke({ publish_status: 'PUBLISHED', sold_count: 20, sold_out: true });
+    expect(jokeState(j)).toBe('sold');
+    expect(jokeDetail(j, NOW)).toBe('Sold out, 20 buyers');
+    const copy = joke({ publish_status: 'PUBLISHED', sold_count: 0, sold_out: true, published_at: PUBLISHED_AT });
+    expect(jokeState(copy)).toBe('no-buyer');
+    expect(jokeDetail(copy, NOW)).toBe('Copy of a sold-out joke');
+  });
+
   it('DISCARDED is not released', () => {
     const j = joke({ publish_status: 'DISCARDED' });
     expect(jokeState(j)).toBe('not-released');

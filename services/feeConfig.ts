@@ -1,6 +1,6 @@
 /* The shared market settings and costs on the instructor's Setup tab as pure
    values: the costs, the customers' arrival rate and buy threshold, the
-   uncertainty and the starting balance; what Apply sends for them, the
+   uncertainty, the most sales per joke and the starting balance; what Apply sends for them, the
    shipping order rule and the arrival minutes box. Kept out of
    FeeConfigFields so services/roundConfig.ts can use them without importing a
    component. */
@@ -19,13 +19,15 @@ export interface FeeConfigValues {
   buyThreshold: number;
   /** How far each customer's own threshold strays from buyThreshold, either way. */
   jitter: number;
+  /** Times one joke can sell before it is sold out; 0 = no limit. */
+  maxSalesPerJoke: number;
   /** Each team's cash at the start. */
   startingBalance: number;
 }
 
 export const FEE_KEYS = [
   'shippingFeeSmall', 'shippingFeeStandard', 'shippingFeeLarge', 'storageFeePerJokeMinute', 'hostingFeePerJokeMinute',
-  'customersPerMinutePerTeam', 'buyThreshold', 'jitter', 'startingBalance',
+  'customersPerMinutePerTeam', 'buyThreshold', 'jitter', 'maxSalesPerJoke', 'startingBalance',
 ] as const satisfies ReadonlyArray<keyof FeeConfigValues>;
 
 export function feeValuesOf(config: FeeConfigValues): FeeConfigValues {
@@ -37,13 +39,15 @@ export function feeValuesOf(config: FeeConfigValues): FeeConfigValues {
 /** The server's ranges (usecase/instructor.go), applied before a value is sent. */
 export const MAX_CUSTOMERS_PER_MINUTE_PER_TEAM = 60;
 export const MAX_STARTING_BALANCE = 1_000_000;
+export const MAX_SALES_PER_JOKE = 100_000;
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 /**
  * The updateConfig patch for what changed, each value held to the server's
  * range: the buy threshold 0 to MAX_FIT, the arrival rate 0 to 60, the starting
- * balance 0 to 1,000,000, every cost and the uncertainty at least 0. A value
+ * balance 0 to 1,000,000, the most sales per joke a whole number from 0 to
+ * 100,000, every cost and the uncertainty at least 0. A value
  * that is not a number is left out, so the server keeps its own.
  */
 export function changedFees(local: FeeConfigValues, config: FeeConfigValues): Partial<GameConfig> {
@@ -53,6 +57,7 @@ export function changedFees(local: FeeConfigValues, config: FeeConfigValues): Pa
     if (v === config[k] || !Number.isFinite(v)) continue;
     out[k] = k === 'buyThreshold' ? clamp(v, 0, MAX_FIT)
       : k === 'customersPerMinutePerTeam' ? clamp(v, 0, MAX_CUSTOMERS_PER_MINUTE_PER_TEAM)
+      : k === 'maxSalesPerJoke' ? clamp(Math.round(v), 0, MAX_SALES_PER_JOKE)
       : k === 'startingBalance' ? clamp(v, 0, MAX_STARTING_BALANCE)
       : Math.max(0, v);
   }

@@ -70,6 +70,7 @@ export const LiveMarket: React.FC<LiveMarketProps> = ({ items, open, teamNames, 
                       </td>
                       <td className="whitespace-nowrap py-2.5 text-right align-top font-mono text-[15px] font-semibold tabular-nums" style={{ ...border, color: 'var(--ink)' }}>
                         <span>{buyersText(Number(it.sold_count ?? 0))}</span>
+                        {it.sold_out && <span className="block font-sans text-[12px] font-medium" style={{ color: 'var(--ink-3)' }}>Sold out</span>}
                       </td>
                     </tr>
                   );

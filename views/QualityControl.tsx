@@ -460,7 +460,7 @@ const QualityControl: React.FC = () => {
             )}
           </div>
 
-          <CustomerFeedbackCard rows={feedbackRows} />
+          <CustomerFeedbackCard rows={feedbackRows} maxSales={config.maxSalesPerJoke} />
           <WhatCustomersJudge />
         </div>
       </div>

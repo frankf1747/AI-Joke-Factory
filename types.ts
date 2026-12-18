@@ -71,6 +71,8 @@ export interface Joke {
 
   // Market / publishing info (if provided by backend)
   sold_count?: number;
+  /** No customer can buy it any more: it reached the round's most sales per joke. */
+  sold_out?: boolean;
   is_bought?: boolean;
   is_published?: boolean;
   // Straight from the team batch list. publish_status is the backend's word;
@@ -156,6 +158,8 @@ export interface GameConfig {
   customersPerMinutePerTeam: number;
   /** Each team's cash at the start; balance = this + profit. */
   startingBalance: number;
+  /** Times one joke can sell before it is sold out, a team's copies of it counted together; 0 = no limit. */
+  maxSalesPerJoke: number;
   /** Instructor-only: the fit (of 6) a customer needs before buying. */
   buyThreshold: number;
   /** Instructor-only: the spread of each customer's own threshold around buyThreshold. */
@@ -319,6 +323,7 @@ export interface ApiTeamBatchesResponse {
       publish_status?: 'PENDING' | 'PUBLISHED' | 'DISCARDED';
       published_at?: string | null;
       sold_count?: number;
+      sold_out?: boolean;
       first_sold_at?: string | null;
     }>;
     // Marketing's note to the Joke Maker; absent on backends before migration 0004.
@@ -398,6 +403,8 @@ export interface ApiMarketItem {
   team_id: TeamId;
   team_name: string;
   sold_count: number;
+  /** Reached the round's most sales per joke. Absent on a backend that predates it. */
+  sold_out?: boolean;
   published_at?: string;
 }
 

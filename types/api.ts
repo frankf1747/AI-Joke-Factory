@@ -350,6 +350,8 @@ export interface PublicRound {
   market_teams?: number;
   /** Each team's cash at the start of the round; balance = this + profit. */
   starting_balance?: number;
+  /** Times one joke can sell before it is sold out (0 = no limit). Absent on a backend that predates it. */
+  max_sales_per_joke?: number;
 }
 
 /**
@@ -508,6 +510,9 @@ export interface TeamBatchJoke {
    * emits neither sold_count nor first_sold_at, so no wire type is affected.
    */
   sold_count: number;
+  /** A published joke that, with the team's copies of the same text, has sold
+   *  max_sales_per_joke times. Absent on a backend that predates it. */
+  sold_out?: boolean;
   /**
    * DRIFT FIXED 2026-09-16 — app/http/handler/batch.go:90 emits it and this
    * type did not declare it. `*time.Time` on domain.Joke
@@ -632,6 +637,8 @@ export interface FeedbackJoke {
   /** How many times the joke sold this round, returns included (the
    *  purchase_events log). Absent on older backends. */
   sold_count?: number;
+  /** As TeamBatchJoke.sold_out. Absent on older backends. */
+  sold_out?: boolean;
   /** For a joke that sold: all six criteria in rubric order, each with the
    *  joke's level and whether it landed. [] for a joke that never sold.
    *  Absent on older backends. */
@@ -679,6 +686,8 @@ export interface MarketItem {
    * returned. Read TeamBatchJoke.first_sold_at for "did it ever sell".
    */
   sold_count: number;
+  /** As TeamBatchJoke.sold_out. Absent on older backends. */
+  sold_out?: boolean;
   published_at?: string;
 }
 
@@ -1016,6 +1025,8 @@ export interface ConfigRequest {
   customers_per_minute_per_team?: number;
   /** >= 0, each team's cash at the start; locked once the round starts. */
   starting_balance?: number;
+  /** Integer 0-100000 (0 = no limit); locked once the round starts. */
+  max_sales_per_joke?: number;
   /** Lean fees: each >= 0, and shipping small <= standard <= large, or 400 on the field. Locked once the round starts. */
   shipping_fee_small?: number;
   shipping_fee_standard?: number;

@@ -197,6 +197,18 @@ describe('captions (spec §4, verbatim)', () => {
     expect(JOKE_MAKER_STEPS.filter(s => /\bnote\b/i.test(captionText(s, R1)))).toEqual([]);
   });
 
+  it('says when a joke sells out, in the round that has a limit, and nothing otherwise', () => {
+    const body = (role: 'JOKE_MAKER' | 'QUALITY_CONTROL', id: string, max?: number) =>
+      stepsFor(role, { ...R1, maxSalesPerJoke: max }).find(s => s.id === id)!.body as string;
+    expect(body('JOKE_MAKER', 'jm-customers', 20)).toContain('Each joke sells out after 20 sales, so even a hit needs a follow-up.');
+    expect(body('QUALITY_CONTROL', 'mk-release', 20))
+      .toContain('Each joke sells out after 20 sales, and publishing the same joke again does not restart the count.');
+    for (const max of [0, undefined]) {
+      expect(body('JOKE_MAKER', 'jm-customers', max)).not.toMatch(/sells? out/);
+      expect(body('QUALITY_CONTROL', 'mk-release', max)).not.toMatch(/sells? out/);
+    }
+  });
+
   it('captionText leaves a plain caption alone', () => {
     expect(captionText(JOKE_MAKER_STEPS[0], R1)).toBe(JOKE_MAKER_STEPS[0].body);
   });

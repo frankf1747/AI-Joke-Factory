@@ -276,22 +276,22 @@ describe('saving settings to the rounds', () => {
 });
 
 describe('the market settings defaults', () => {
-  it('match the backend: 2 customers a minute per team, a $20 balance, threshold 4, no uncertainty', () => {
+  it('match the backend: 2 customers a minute per team, a $20 balance, threshold 3.5 give or take 0.5, 20 sales per joke', () => {
     expect(LEAN_DEFAULTS).toMatchObject({
-      customersPerTeam: 0, customersPerMinutePerTeam: 2, startingBalance: 20, buyThreshold: 4, jitter: 0, hostingFeePerJokeMinute: 0,
+      customersPerTeam: 0, customersPerMinutePerTeam: 2, startingBalance: 20, maxSalesPerJoke: 20, buyThreshold: 3.5, jitter: 0.5, hostingFeePerJokeMinute: 0,
     });
   });
 
   it('reads each one off the round only when it carries it, so a poll keeps what was known', () => {
-    const full = { ...lean, customers_per_minute_per_team: 3, starting_balance: 25, buy_threshold: 4.5, jitter: 0.25 };
-    expect(leanConfigFromRound(full)).toMatchObject({ customersPerMinutePerTeam: 3, startingBalance: 25, buyThreshold: 4.5, jitter: 0.25 });
+    const full = { ...lean, customers_per_minute_per_team: 3, starting_balance: 25, max_sales_per_joke: 8, buy_threshold: 4.5, jitter: 0.25 };
+    expect(leanConfigFromRound(full)).toMatchObject({ customersPerMinutePerTeam: 3, startingBalance: 25, maxSalesPerJoke: 8, buyThreshold: 4.5, jitter: 0.25 });
     const got = leanConfigFromRound(lean);
-    for (const k of ['customersPerMinutePerTeam', 'startingBalance', 'buyThreshold', 'jitter']) expect(k in got).toBe(false);
+    for (const k of ['customersPerMinutePerTeam', 'startingBalance', 'maxSalesPerJoke', 'buyThreshold', 'jitter']) expect(k in got).toBe(false);
   });
 
   it('sends each one under its backend name', () => {
-    expect(leanConfigToBody({ customersPerMinutePerTeam: 0, startingBalance: 20, buyThreshold: 3.5, jitter: 0.5 }))
-      .toEqual({ customers_per_minute_per_team: 0, starting_balance: 20, buy_threshold: 3.5, jitter: 0.5 });
+    expect(leanConfigToBody({ customersPerMinutePerTeam: 0, startingBalance: 20, maxSalesPerJoke: 0, buyThreshold: 3.5, jitter: 0.5 }))
+      .toEqual({ customers_per_minute_per_team: 0, starting_balance: 20, max_sales_per_joke: 0, buy_threshold: 3.5, jitter: 0.5 });
   });
 });
 

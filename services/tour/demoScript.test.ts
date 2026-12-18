@@ -359,8 +359,8 @@ describe('demoOptionsFor', () => {
   it('reads the round number, prices and fees from the round, never fixed text', () => {
     // TEST_CONFIG starts each team at $20.
     expect(demoOptionsFor('QUALITY_CONTROL', { ...TEST_CONFIG, round: 2, ...ODD_FEES }))
-      .toEqual({ ...opts('QUALITY_CONTROL', 2, { ...ODD_FEES, startingBalance: 20 }), round1BatchSize: TEST_CONFIG.round1BatchSize, round2BatchLimit: TEST_CONFIG.round2BatchLimit });
-    expect(demoOptionsFor('JOKE_MAKER', TEST_CONFIG)).toEqual({ ...opts('JOKE_MAKER', 1, { ...DEFAULT_FEES, startingBalance: 20 }), round1BatchSize: TEST_CONFIG.round1BatchSize, round2BatchLimit: TEST_CONFIG.round2BatchLimit });
+      .toEqual({ ...opts('QUALITY_CONTROL', 2, { ...ODD_FEES, startingBalance: 20 }), round1BatchSize: TEST_CONFIG.round1BatchSize, round2BatchLimit: TEST_CONFIG.round2BatchLimit, maxSalesPerJoke: 20 });
+    expect(demoOptionsFor('JOKE_MAKER', TEST_CONFIG)).toEqual({ ...opts('JOKE_MAKER', 1, { ...DEFAULT_FEES, startingBalance: 20 }), round1BatchSize: TEST_CONFIG.round1BatchSize, round2BatchLimit: TEST_CONFIG.round2BatchLimit, maxSalesPerJoke: 20 });
   });
 
   it('reads the batch rule from the round, falling back to 5 and 10 when it is missing or broken', () => {
@@ -383,7 +383,7 @@ describe('demoOptionsFor', () => {
     const o = demoOptionsFor('JOKE_MAKER', {
       ...TEST_CONFIG, marketPrice: Number.NaN, costOfPublishing: -1, shippingFeeStandard: Number.NaN, storageFeePerJokeMinute: -0.5,
     });
-    expect(o.fees).toMatchObject({ marketPrice: 2, costOfPublishing: 0.1, shippingFeeStandard: 0, storageFeePerJokeMinute: 0 });
+    expect(o.fees).toMatchObject({ marketPrice: 1, costOfPublishing: 0.25, shippingFeeStandard: 0, storageFeePerJokeMinute: 0 });
   });
 
   it('builds the same demo whether or not the live round has started', () => {

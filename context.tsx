@@ -229,6 +229,7 @@ export function mapBatchFromTeamList(
         joke_title: j.joke_title ?? null,
         publish_status: j.publish_status,
         sold_count: j.sold_count ?? (j as any)?.soldCount ?? undefined,
+        sold_out: j.sold_out,
         is_bought: (j as any)?.is_bought ?? (j as any)?.isBought ?? undefined,
         // The backend sends publish_status: PENDING | PUBLISHED | DISCARDED. is_published is
         // kept as the UI's vocabulary, derived here at the boundary.
@@ -1195,7 +1196,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
                     if (
                       a.joke_id !== b.joke_id ||
                       a.team_id !== b.team_id ||
-                      Number(a.sold_count ?? 0) !== Number(b.sold_count ?? 0)
+                      Number(a.sold_count ?? 0) !== Number(b.sold_count ?? 0) ||
+                      Boolean(a.sold_out) !== Boolean(b.sold_out)
                     ) {
                       return items;
                     }

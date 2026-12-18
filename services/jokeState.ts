@@ -35,9 +35,12 @@ export function jokeDetail(j: Joke, now: number, batch?: Batch): string {
     case 'sold': {
       const n = buyersOf(j);
       if (n === 0) return 'Sold before';
-      return n === 1 ? '1 buyer' : `${n} buyers`;
+      const buyers = n === 1 ? '1 buyer' : `${n} buyers`;
+      return j.sold_out ? `Sold out, ${buyers}` : buyers;
     }
     case 'no-buyer': {
+      // Its text sold out under an earlier copy, so this one will never find a buyer.
+      if (j.sold_out) return 'Copy of a sold-out joke';
       const since = j.published_at ? Date.parse(j.published_at) : NaN;
       return Number.isNaN(since)
         ? 'No buyer yet'
